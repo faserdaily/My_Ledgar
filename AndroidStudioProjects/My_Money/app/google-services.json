@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "406059923871",
+    "project_id": "my-ledger-733d5",
+    "storage_bucket": "my-ledger-733d5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:406059923871:android:9c710a2c9d97a3236ba5aa",
+        "android_client_info": {
+          "package_name": "com.example.my_money"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAGPj2BntETEiZ2FeJtXYuCsYqa1eWlwuU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
