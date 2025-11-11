@@ -1,0 +1,153 @@
+package com.example.my_money.ui.register
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+// ============================================================================
+// RegisterRoute
+// ============================================================================
+// 註冊畫面入口，提供給 NavHost 使用。
+// 設計原理：
+// 1. 將導航事件透過 lambda 傳入，保持 UI 與導航解耦
+// 2. 註冊成功後觸發 onRegistrationSuccess 用以返回登入或導向主畫面
+// 3. resetSuccessFlag 讓 ViewModel 重置 success 旗標，避免重新組成後重複觸發
+// ============================================================================
+@Composable
+fun RegisterRoute(
+    onNavigateBack: () -> Unit,
+    viewModel: RegisterViewModel = viewModel()
+) {
+    val uiState = viewModel.uiState
+
+    LaunchedEffect(uiState.registrationSuccess) {
+        if (uiState.registrationSuccess) {
+            onNavigateBack()
+            viewModel.resetSuccessFlag()
+        }
+    }
+
+    RegisterScreen(
+        uiState = uiState,
+        onAccountChanged = viewModel::onAccountChanged,
+        onPasswordChanged = viewModel::onPasswordChanged,
+        onConfirmPasswordChanged = viewModel::onConfirmPasswordChanged,
+        onRegisterClick = viewModel::onRegisterClick,
+        onNavigateBack = onNavigateBack
+    )
+}
+
+// ============================================================================
+// RegisterScreen
+// ============================================================================
+// 註冊頁面 UI，負責顯示表單與錯誤訊息。
+// 設計原理：
+// 1. 集中處理輸入欄位與驗證訊息顯示
+// 2. 保持無狀態 (stateless)，所有狀態由 ViewModel 傳入
+// 3. 用 LocalFocusManager 在送出時收起鍵盤
+// ============================================================================
+@Composable
+fun RegisterScreen(
+    uiState: RegisterUiState,
+    onAccountChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onConfirmPasswordChanged: (String) -> Unit,
+    onRegisterClick: () -> Unit,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val focusManager = LocalFocusManager.current
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "建立帳號",
+            style = MaterialTheme.typography.headlineSmall
+        )
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            OutlinedTextField(
+                value = uiState.account,
+                onValueChange = onAccountChanged,
+                label = { Text("帳號") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = uiState.password,
+                onValueChange = onPasswordChanged,
+                label = { Text("密碼") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = uiState.confirmPassword,
+                onValueChange = onConfirmPasswordChanged,
+                label = { Text("確認密碼") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (uiState.errorMessage != null) {
+            Text(
+                text = uiState.errorMessage,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        Button(
+            onClick = {
+                focusManager.clearFocus()
+                onRegisterClick()
+            },
+            enabled = !uiState.isLoading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (uiState.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .height(20.dp)
+                )
+            } else {
+                Text("註冊")
+            }
+        }
+
+        TextButton(onClick = onNavigateBack) {
+            Text("已有帳號？返回登入")
+        }
+    }
+}
+

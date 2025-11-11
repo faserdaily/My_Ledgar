@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.my_money.ui.login.LoginRoute
+import com.example.my_money.ui.register.RegisterRoute
 
 // ============================================================================
 // AppNavHost
@@ -30,7 +31,7 @@ fun AppNavHost(
                     // TODO: 登入後導向主畫面
                 },
                 onRegister = {
-                    // TODO: 導向註冊畫面
+                    navController.navigate(AppDestination.Register.route)
                 },
                 onForgotPassword = {
                     // TODO: 導向忘記密碼畫面
@@ -38,8 +39,12 @@ fun AppNavHost(
             )
         }
 
-        // Note: Register / ForgotPassword 目前尚未實作畫面，預留 Route 以便未來擴充。
-        // TODO: composable(AppDestination.Register.route) { ... }
+        composable(AppDestination.Register.route) {
+            RegisterRoute(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
         // TODO: composable(AppDestination.ForgotPassword.route) { ... }
     }
 }

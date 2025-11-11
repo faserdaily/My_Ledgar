@@ -11,14 +11,16 @@ data/
 │   ├── CategoryModel.kt         - 類別資料模型
 │   ├── AccountModel.kt          - 帳戶資料模型
 │   ├── BudgetModel.kt           - 預算資料模型
-│   └── ReminderModel.kt         - 提醒資料模型
+│   ├── ReminderModel.kt         - 提醒資料模型
+│   └── UserModel.kt             - 使用者資料模型
 └── repositories/            # Repository
     ├── FirestoreRepository.kt   - 通用 Firestore 操作
     ├── TransactionRepository.kt - 交易 Repository
     ├── CategoryRepository.kt    - 類別 Repository
     ├── AccountRepository.kt     - 帳戶 Repository
     ├── BudgetRepository.kt      - 預算 Repository
-    └── ReminderRepository.kt    - 提醒 Repository
+    ├── ReminderRepository.kt    - 提醒 Repository
+    └── UserRepository.kt        - 使用者 Repository
 ```
 
 **Package 結構：**
@@ -112,6 +114,15 @@ data/
 - `completedAt: Any?` - 完成時間
 
 **Firestore 集合：** `reminders`
+
+### 6. User（使用者）
+
+**欄位：**
+- `id: String?` - 主鍵
+- `account: String` - 使用者帳號
+- `passwordHash: String` - 密碼雜湊值（SHA-256）
+
+**Firestore 集合：** `users`
 
 ## 🔧 Repository 使用方式
 
@@ -258,6 +269,21 @@ val reminderId = repo.addReminder(reminder)
 
 // 取得待處理提醒
 val openReminders = repo.getRemindersByStatus(ReminderStatus.Open)
+
+### UserRepository
+
+```kotlin
+import com.example.my_money.data.repositories.UserRepository
+
+val repo = UserRepository()
+
+// 註冊使用者
+val user = repo.registerUser(
+    account = "demo@user.com",
+    password = "123456"
+)
+println("新使用者 ID = ${user.id}")
+```
 ```
 ```
 

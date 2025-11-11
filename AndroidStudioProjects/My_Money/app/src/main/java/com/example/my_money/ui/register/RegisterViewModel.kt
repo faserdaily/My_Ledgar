@@ -1,0 +1,81 @@
+package com.example.my_money.ui.register
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.my_money.data.repositories.UserRepository
+import kotlinx.coroutines.launch
+
+// ============================================================================
+// ViewModel (RegisterViewModel)
+// ============================================================================
+// 處理註冊流程的商業邏輯。
+// 設計原理：
+// 1. ViewModel 負責狀態管理與 Repository 互動
+// 2. 所有耗時工作透過 viewModelScope.launch 執行，避免阻塞 UI thread
+// 3. 註冊結果透過 RegisterUiState 傳回 UI 顯示訊息
+// ============================================================================
+class RegisterViewModel(
+    private val userRepository: UserRepository = UserRepository()
+) : ViewModel() {
+
+    var uiState by mutableStateOf(RegisterUiState())
+        private set
+
+    // Compose 不會自動追蹤一般屬性，需要手動通知
+    private fun updateState(update: RegisterUiState.() -> RegisterUiState) {
+        uiState = uiState.update()
+    }
+
+    fun onAccountChanged(newValue: String) {
+        updateState { copy(account = newValue, errorMessage = null) }
+    }
+
+    fun onPasswordChanged(newValue: String) {
+        updateState { copy(password = newValue, errorMessage = null) }
+    }
+
+    fun onConfirmPasswordChanged(newValue: String) {
+        updateState { copy(confirmPassword = newValue, errorMessage = null) }
+    }
+
+    fun onRegisterClick() {
+        val account = uiState.account.trim()
+        val password = uiState.password
+        val confirmPassword = uiState.confirmPassword
+
+        if (account.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
+            updateState { copy(errorMessage = "請完整輸入帳號與密碼") }
+            return
+        }
+
+        if (password != confirmPassword) {
+            updateState { copy(errorMessage = "兩次輸入的密碼不一致") }
+            return
+        }
+
+        updateState { copy(isLoading = true, errorMessage = null) }
+
+        viewModelScope.launch {
+            try {
+                userRepository.registerUser(account, password)
+                updateState { copy(isLoading = false, registrationSuccess = true) }
+            } catch (e: Exception) {
+                updateState {
+                    copy(
+                        isLoading = false,
+                        errorMessage = e.message ?: "註冊失敗，請稍後再試",
+                        registrationSuccess = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun resetSuccessFlag() {
+        updateState { copy(registrationSuccess = false) }
+    }
+}
+
