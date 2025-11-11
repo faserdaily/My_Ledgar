@@ -28,6 +28,9 @@ data class Budget(
     val period: BudgetPeriod,                           // 期間類型：DAILY、WEEKLY、MONTHLY、YEARLY
                                                          // 決定預算的計算週期
     val amount: Double,                                  // 預算金額，必須為正數
+    val spentAmount: Double = 0.0,                       // 已花費金額（系統可即時計算或同步更新）
+    val remainingAmount: Double = amount - spentAmount,  // 剩餘金額，可於同步時計算
+    val alertThreshold: Double? = null,                  // 提醒閾值：接近該金額時發出通知（例如 500 元或 10%）
     val startDate: Any = FieldValue.serverTimestamp(),  // 開始日期，預設為建立時間
                                                          // 型別為 Any，可能是 FieldValue 或 Timestamp
     val endDate: Any? = null,                            // 結束日期，可選
@@ -41,8 +44,11 @@ data class Budget(
     fun toMap(): Map<String, Any> {
         return mapOf(
             "categoryId" to categoryId,                  // 類別 ID，必填
-            "period" to period.name,                     // enum 轉為字串（"DAILY"、"WEEKLY" 等）
+            "period" to period.value,                    // sealed class 轉為字串（"DAILY"、"WEEKLY" 等）
             "amount" to amount,                          // 預算金額，Double 型別
+            "spentAmount" to spentAmount,                // 已花費金額
+            "remainingAmount" to remainingAmount,        // 剩餘金額
+            "alertThreshold" to (alertThreshold ?: ""),  // 提醒閾值，null 時轉為空字串
             "startDate" to startDate,                    // 開始日期
             "endDate" to (endDate ?: ""),                // 結束日期，null 時轉為空字串
             "notes" to (notes ?: "")                     // 備註，null 時轉為空字串
@@ -67,10 +73,15 @@ data class Budget(
             return Budget(
                 id = id,                                                       // 文件 ID
                 categoryId = data["categoryId"] as? String ?: "",           // 類別 ID，必填
-                period = BudgetPeriod.valueOf(                                 // enum 轉換
-                    data["period"] as? String ?: "MONTHLY"                    // 預設為每月
+                period = BudgetPeriod.fromValue(                              // sealed class 轉換
+                    data["period"] as? String
                 ),
                 amount = (data["amount"] as? Number)?.toDouble() ?: 0.0,      // 預算金額，預設為 0
+                spentAmount = (data["spentAmount"] as? Number)?.toDouble() ?: 0.0,
+                remainingAmount = (data["remainingAmount"] as? Number)?.toDouble()
+                    ?: ((data["amount"] as? Number)?.toDouble() ?: 0.0) - ((data["spentAmount"] as? Number)?.toDouble()
+                    ?: 0.0),
+                alertThreshold = (data["alertThreshold"] as? Number)?.toDouble(),
                 startDate = data["startDate"] ?: FieldValue.serverTimestamp(), // 開始日期
                 endDate = data["endDate"],                                    // 結束日期，可能為 null
                 notes = data["notes"] as? String                              // 備註，可選
@@ -80,28 +91,27 @@ data class Budget(
 }
 
 // ============================================================================
-// 預算期間類型枚舉 (BudgetPeriod Enum)
+// 預算期間類型 sealed class (BudgetPeriod)
 // ============================================================================
-// 定義預算的計算週期
-//
-// 設計考量：
-// 1. 使用 enum 確保型別安全
-// 2. 涵蓋常見的預算週期需求
-// 3. 方便未來擴充（如可新增 QUARTERLY 季度）
-//
-// 使用場景：
-// - DAILY：每日預算，適合短期追蹤
-// - WEEKLY：每週預算，適合規律性支出
-// - MONTHLY：每月預算，最常見的預算類型
-// - YEARLY：每年預算，適合長期規劃
-//
-// 計算邏輯：
-// 根據 period 和 startDate 計算預算期間
-// 例如：MONTHLY + 2024-01-15 → 預算期間為 2024-01-01 到 2024-01-31
+// 定義預算的計算週期，保留擴充彈性（例如季度、雙週等）
 // ============================================================================
-enum class BudgetPeriod {
-    DAILY,      // 每日：預算以天為單位計算，適合短期追蹤
-    WEEKLY,     // 每週：預算以週為單位計算，適合規律性支出（如通勤費）
-    MONTHLY,    // 每月：預算以月為單位計算，最常見的預算類型
-    YEARLY      // 每年：預算以年為單位計算，適合長期規劃（如年度保險費）
+sealed class BudgetPeriod(
+    val value: String,
+    val description: String
+) {
+    object Daily : BudgetPeriod("DAILY", "每日：預算以天為單位計算，適合短期追蹤")
+    object Weekly : BudgetPeriod("WEEKLY", "每週：預算以週為單位計算，適合規律性支出")
+    object Monthly : BudgetPeriod("MONTHLY", "每月：預算以月為單位計算，最常見的預算類型")
+    object Yearly : BudgetPeriod("YEARLY", "每年：預算以年為單位計算，適合長期規劃")
+
+    companion object {
+        fun fromValue(raw: String?): BudgetPeriod = when (raw?.uppercase()) {
+            Daily.value -> Daily
+            Weekly.value -> Weekly
+            Yearly.value -> Yearly
+            else -> Monthly
+        }
+
+        fun values(): List<BudgetPeriod> = listOf(Daily, Weekly, Monthly, Yearly)
+    }
 }

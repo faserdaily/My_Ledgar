@@ -21,6 +21,11 @@ data class Account(
     val name: String,               // 帳戶名稱，例如："現金"、"台新銀行"、"信用卡"
     val type: AccountType,          // 帳戶類型，用於分類和篩選
     val balance: Double = 0.0,      // 目前餘額，預設為 0.0（新帳戶初始餘額）
+    val currency: String = "TWD",   // 帳戶幣別，使用 ISO 4217 代碼（如 TWD、USD）
+    val creditLimit: Double? = null,// 信用額度，信用卡或貸款帳戶使用，null 表示不適用
+    val billingCycle: BillingCycle? = null, // 帳單週期資訊，用於信用卡或循環信用
+    val isHidden: Boolean = false,  // 是否在一般 UI 中隱藏（例如歷史帳戶）
+    val isClosed: Boolean = false,  // 帳戶是否已結清/停用
     val notes: String? = null       // 備註資訊，可選欄位，用於記錄額外說明
 ) {
     // 將 Account 物件轉換為 Map<String, Any> 格式
@@ -28,12 +33,18 @@ data class Account(
     // 使用 mapOf() 建立不可變的 Map，確保資料一致性
     // 空值處理：notes 為 null 時轉為空字串，避免 Firestore 儲存 null 值
     fun toMap(): Map<String, Any> {
-        return mapOf(
+        val map = mutableMapOf<String, Any>(
             "name" to name,                    // 直接對應，String 型別
-            "type" to type.name,               // enum 轉為字串（如 "CASH"），Firestore 不支援 enum
+            "type" to type.value,              // sealed class 轉為字串（如 "CASH"）
             "balance" to balance,               // Double 型別，Firestore 支援
+            "currency" to currency,             // 幣別
+            "isHidden" to isHidden,             // UI 隱藏與否
+            "isClosed" to isClosed,             // 是否停用
             "notes" to (notes ?: "")            // 空值安全處理：null 時轉為空字串
         )
+        creditLimit?.let { map["creditLimit"] = it }
+        billingCycle?.let { map["billingCycle"] = it.toMap() }
+        return map
     }
 
     // Companion Object：類似 Java 的 static，用於存放不需要實例的方法
@@ -49,8 +60,13 @@ data class Account(
             return Account(
                 id = id,                                                       // 使用傳入的文件 ID
                 name = data["name"] as? String ?: "",                         // 安全轉型，失敗時使用空字串
-                type = AccountType.valueOf(data["type"] as? String ?: "CASH"), // enum 轉換，失敗時預設為 CASH
+                type = AccountType.fromValue(data["type"] as? String),        // sealed class 轉換
                 balance = (data["balance"] as? Number)?.toDouble() ?: 0.0,     // 支援 Number 型別（Int/Double），轉為 Double
+                currency = data["currency"] as? String ?: "TWD",
+                creditLimit = (data["creditLimit"] as? Number)?.toDouble(),
+                billingCycle = BillingCycle.fromMap(data["billingCycle"] as? Map<String, Any>),
+                isHidden = data["isHidden"] as? Boolean ?: false,
+                isClosed = data["isClosed"] as? Boolean ?: false,
                 notes = data["notes"] as? String                               // 可選欄位，null 時保持 null
             )
         }
@@ -58,23 +74,63 @@ data class Account(
 }
 
 // ============================================================================
-// 帳戶類型枚舉 (AccountType Enum)
+// 帳戶類型 sealed class (AccountType)
 // ============================================================================
-// 定義所有支援的帳戶類型
-// 使用 enum 可以：
-// 1. 限制只能使用預定義的值，避免輸入錯誤
-// 2. 提供型別安全，編譯時檢查
-// 3. 方便在 UI 中顯示和篩選
-//
-// 設計考量：
-// - 使用大寫命名符合 Kotlin enum 慣例
-// - 每個值都有中文註解說明用途
-// - OTHER 作為兜底選項，處理特殊情況
+// 使用 sealed class 表達帳戶的類型，保留擴充彈性並提供描述資訊
 // ============================================================================
-enum class AccountType {
-    CASH,           // 現金：實體貨幣，最常見的帳戶類型
-    BANK,           // 銀行帳戶：儲蓄帳戶、支票帳戶等
-    CREDIT_CARD,    // 信用卡：需要追蹤信用額度和欠款
-    E_WALLET,       // 電子支付：Line Pay、街口支付、悠遊卡等
-    OTHER           // 其他：不屬於上述類型的特殊帳戶
+sealed class AccountType(
+    val value: String,
+    val description: String
+) {
+    object Cash : AccountType("CASH", "現金：實體貨幣，最常見的帳戶類型")
+    object Bank : AccountType("BANK", "銀行帳戶：儲蓄帳戶、支票帳戶等")
+    object CreditCard : AccountType("CREDIT_CARD", "信用卡：需要追蹤信用額度和帳單")
+    object EWallet : AccountType("E_WALLET", "電子支付：Line Pay、街口支付、悠遊卡等")
+    object Other : AccountType("OTHER", "其他：不屬於上述類型的特殊帳戶")
+
+    companion object {
+        fun fromValue(raw: String?): AccountType = when (raw?.uppercase()) {
+            Cash.value -> Cash
+            Bank.value -> Bank
+            CreditCard.value -> CreditCard
+            EWallet.value -> EWallet
+            Other.value -> Other
+            else -> Other
+        }
+
+        fun values(): List<AccountType> = listOf(Cash, Bank, CreditCard, EWallet, Other)
+    }
+}
+
+// ============================================================================
+// 帳單週期資料類別 (BillingCycle)
+// ============================================================================
+// 用於描述信用卡或循環信用的結帳日與繳款日設定
+// - statementDay：結帳日（1~31）
+// - paymentDueDay：繳款日（1~31，可選）
+// - cycleLengthInDays：週期長度，部分金融機構採固定天數
+// ============================================================================
+data class BillingCycle(
+    val statementDay: Int,
+    val paymentDueDay: Int? = null,
+    val cycleLengthInDays: Int? = null
+) {
+    fun toMap(): Map<String, Any> {
+        val map = mutableMapOf<String, Any>(
+            "statementDay" to statementDay
+        )
+        paymentDueDay?.let { map["paymentDueDay"] = it }
+        cycleLengthInDays?.let { map["cycleLengthInDays"] = it }
+        return map
+    }
+
+    companion object {
+        fun fromMap(data: Map<String, Any>?): BillingCycle? {
+            data ?: return null
+            val statement = (data["statementDay"] as? Number)?.toInt() ?: return null
+            val due = (data["paymentDueDay"] as? Number)?.toInt()
+            val length = (data["cycleLengthInDays"] as? Number)?.toInt()
+            return BillingCycle(statementDay = statement, paymentDueDay = due, cycleLengthInDays = length)
+        }
+    }
 }

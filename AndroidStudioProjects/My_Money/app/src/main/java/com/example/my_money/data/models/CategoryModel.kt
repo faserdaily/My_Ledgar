@@ -23,9 +23,10 @@ data class Category(
     val icon: String? = null,                  // 圖示名稱或資源 ID，可選
                                                // 例如："restaurant"、"car"、"salary"
                                                // 可用於顯示圖示，提升視覺識別度
-    val color: String? = null                  // 顏色代碼，可選
+    val color: String? = null,                 // 顏色代碼，可選
                                                // 格式：十六進位色碼，如 "#FF5722"（橘紅色）
                                                // 用於 UI 顯示，讓不同類別有視覺區分
+    val sortOrder: Int = 0                     // 自訂排序權重，數值越小越優先顯示
 ) {
     // 將 Category 物件轉換為 Map，用於儲存到 Firestore
     // 原理：Firestore 不支援自訂物件，需要轉換為基本型別
@@ -33,9 +34,10 @@ data class Category(
     fun toMap(): Map<String, Any> {
         return mapOf(
             "name" to name,                    // 類別名稱，必填
-            "type" to type.name,                // enum 轉為字串（"INCOME" 或 "EXPENSE"）
+            "type" to type.value,              // sealed class 轉字串
             "icon" to (icon ?: ""),            // 圖示名稱，null 時轉為空字串
-            "color" to (color ?: "")           // 顏色代碼，null 時轉為空字串
+            "color" to (color ?: ""),          // 顏色代碼，null 時轉為空字串
+            "sortOrder" to sortOrder           // 自訂排序，預設為 0
         )
     }
 
@@ -57,11 +59,12 @@ data class Category(
             return Category(
                 id = id,                                                       // 文件 ID
                 name = data["name"] as? String ?: "",                         // 類別名稱，預設空字串
-                type = TransactionType.valueOf(                               // enum 轉換
-                    data["type"] as? String ?: "EXPENSE"                      // 預設為支出
+                type = TransactionType.fromValue(                             // sealed class 轉換
+                    data["type"] as? String
                 ),
                 icon = data["icon"] as? String,                               // 圖示，可選
-                color = data["color"] as? String                              // 顏色，可選
+                color = data["color"] as? String,                             // 顏色，可選
+                sortOrder = (data["sortOrder"] as? Number)?.toInt() ?: 0      // 自訂排序，預設 0
             )
         }
     }

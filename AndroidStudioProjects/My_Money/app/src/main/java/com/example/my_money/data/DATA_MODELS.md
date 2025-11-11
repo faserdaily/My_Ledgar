@@ -10,13 +10,15 @@ data/
 │   ├── TransactionModel.kt      - 交易資料模型
 │   ├── CategoryModel.kt         - 類別資料模型
 │   ├── AccountModel.kt          - 帳戶資料模型
-│   └── BudgetModel.kt           - 預算資料模型
+│   ├── BudgetModel.kt           - 預算資料模型
+│   └── ReminderModel.kt         - 提醒資料模型
 └── repositories/            # Repository
     ├── FirestoreRepository.kt   - 通用 Firestore 操作
     ├── TransactionRepository.kt - 交易 Repository
     ├── CategoryRepository.kt    - 類別 Repository
     ├── AccountRepository.kt     - 帳戶 Repository
-    └── BudgetRepository.kt      - 預算 Repository
+    ├── BudgetRepository.kt      - 預算 Repository
+    └── ReminderRepository.kt    - 提醒 Repository
 ```
 
 **Package 結構：**
@@ -30,11 +32,14 @@ data/
 **欄位：**
 - `id: String?` - 主鍵（Firestore 文件 ID）
 - `amount: Double` - 金額
-- `type: TransactionType` - 類型（INCOME 或 EXPENSE）
+- `type: TransactionType` - 類型（sealed class，Income / Expense）
 - `categoryId: String` - 類別參照
 - `accountId: String?` - 帳戶參照（可選）
+- `paymentMethod: PaymentMethod` - 付款方式（sealed class）
+- `status: TransactionStatus` - 交易狀態（sealed class）
 - `date: Any` - 日期時間（使用 serverTimestamp）
 - `notes: String?` - 備註（可選）
+- `attachments: List<Attachment>` - 憑證附件資訊
 - `createdAt: Any` - 建立時間
 - `updatedAt: Any?` - 更新時間
 
@@ -45,9 +50,10 @@ data/
 **欄位：**
 - `id: String?` - 主鍵
 - `name: String` - 類別名稱（如：餐飲、交通、薪資）
-- `type: TransactionType` - 類型（INCOME 或 EXPENSE）
+- `type: TransactionType` - 類型（sealed class，Income / Expense）
 - `icon: String?` - 圖示名稱（可選）
 - `color: String?` - 顏色代碼（可選，如 "#FF5722"）
+- `sortOrder: Int` - 自訂排序權重（數值越小越優先）
 
 **Firestore 集合：** `categories`
 
@@ -56,16 +62,20 @@ data/
 **欄位：**
 - `id: String?` - 主鍵
 - `name: String` - 帳戶名稱（如：現金、銀行帳戶）
-- `type: AccountType` - 帳戶類型
+- `type: AccountType` - 帳戶類型（sealed class）
 - `balance: Double` - 目前餘額
+- `currency: String` - 帳戶幣別（ISO 4217 代碼）
+- `creditLimit: Double?` - 信用額度（信用卡/貸款帳戶）
+- `billingCycle: BillingCycle?` - 帳單週期設定
+- `isHidden: Boolean` - 是否於 UI 隱藏
+- `isClosed: Boolean` - 是否已結清/停用
 - `notes: String?` - 備註（可選）
 
-**AccountType 枚舉：**
-- `CASH` - 現金
-- `BANK` - 銀行帳戶
-- `CREDIT_CARD` - 信用卡
-- `E_WALLET` - 電子支付
-- `OTHER` - 其他
+**AccountType（sealed class）**
+- `Cash` / `Bank` / `CreditCard` / `EWallet` / `Other`
+
+**BillingCycle**
+- `statementDay`、`paymentDueDay`、`cycleLengthInDays`
 
 **Firestore 集合：** `accounts`
 
@@ -74,19 +84,34 @@ data/
 **欄位：**
 - `id: String?` - 主鍵
 - `categoryId: String` - 目標類別
-- `period: BudgetPeriod` - 期間類型
+- `period: BudgetPeriod` - 期間類型（sealed class）
 - `amount: Double` - 預算金額
+- `spentAmount: Double` - 已花費金額
+- `remainingAmount: Double` - 剩餘金額
+- `alertThreshold: Double?` - 提醒閾值（接近時通知）
 - `startDate: Any` - 開始日期
 - `endDate: Any?` - 結束日期（可選）
 - `notes: String?` - 備註（可選）
 
-**BudgetPeriod 枚舉：**
-- `DAILY` - 每日
-- `WEEKLY` - 每週
-- `MONTHLY` - 每月
-- `YEARLY` - 每年
+**BudgetPeriod（sealed class）**
+- `Daily` / `Weekly` / `Monthly` / `Yearly`
 
 **Firestore 集合：** `budgets`
+
+### 5. Reminder（提醒）
+
+**欄位：**
+- `id: String?` - 主鍵
+- `title: String` - 提醒標題
+- `message: String?` - 補充訊息
+- `transactionId: String?` - 關聯交易（可選）
+- `accountId: String?` - 關聯帳戶（可選）
+- `remindAt: Any` - 提醒時間
+- `status: ReminderStatus` - 狀態（Open / Completed / Overdue）
+- `createdAt: Any` - 建立時間
+- `completedAt: Any?` - 完成時間
+
+**Firestore 集合：** `reminders`
 
 ## 🔧 Repository 使用方式
 
@@ -96,16 +121,28 @@ data/
 import com.example.my_money.data.repositories.TransactionRepository
 import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionType
+import com.example.my_money.data.models.TransactionStatus
+import com.example.my_money.data.models.PaymentMethod
+import com.example.my_money.data.models.Attachment
 
 val repo = TransactionRepository()
 
 // 新增交易
 val transaction = Transaction(
     amount = 100.0,
-    type = TransactionType.EXPENSE,
+    type = TransactionType.Expense,
     categoryId = "category_id_here",
     accountId = "account_id_here",
-    notes = "午餐"
+    paymentMethod = PaymentMethod.CreditCard,
+    status = TransactionStatus.Pending,
+    notes = "午餐",
+    attachments = listOf(
+        Attachment(
+            name = "receipt.jpg",
+            url = "https://storage.example.com/receipt.jpg",
+            mimeType = "image/jpeg"
+        )
+    )
 )
 val id = repo.addTransaction(transaction)
 
@@ -134,9 +171,10 @@ val repo = CategoryRepository()
 // 新增類別
 val category = Category(
     name = "餐飲",
-    type = TransactionType.EXPENSE,
+    type = TransactionType.Expense,
     icon = "restaurant",
-    color = "#FF5722"
+    color = "#FF5722",
+    sortOrder = 10
 )
 val id = repo.addCategory(category)
 
@@ -153,14 +191,18 @@ val expenseCategories = repo.getCategoriesByType(TransactionType.EXPENSE)
 import com.example.my_money.data.repositories.AccountRepository
 import com.example.my_money.data.models.Account
 import com.example.my_money.data.models.AccountType
+import com.example.my_money.data.models.BillingCycle
 
 val repo = AccountRepository()
 
 // 新增帳戶
 val account = Account(
     name = "現金",
-    type = AccountType.CASH,
-    balance = 1000.0
+    type = AccountType.Cash,
+    balance = 1000.0,
+    currency = "TWD",
+    creditLimit = null,
+    billingCycle = BillingCycle(statementDay = 5, paymentDueDay = 25)
 )
 val id = repo.addAccount(account)
 
@@ -183,8 +225,9 @@ val repo = BudgetRepository()
 // 新增預算
 val budget = Budget(
     categoryId = "category_id",
-    period = BudgetPeriod.MONTHLY,
-    amount = 5000.0
+    period = BudgetPeriod.Monthly,
+    amount = 5000.0,
+    alertThreshold = 4500.0
 )
 val id = repo.addBudget(budget)
 
@@ -193,6 +236,29 @@ val budgets = repo.getAllBudgets()
 
 // 取得特定類別的預算
 val categoryBudgets = repo.getBudgetsByCategory("category_id")
+
+### ReminderRepository
+
+```kotlin
+import com.example.my_money.data.repositories.ReminderRepository
+import com.example.my_money.data.models.Reminder
+import com.example.my_money.data.models.ReminderStatus
+import com.google.firebase.firestore.FieldValue
+
+val repo = ReminderRepository()
+
+// 建立提醒
+val reminder = Reminder(
+    title = "信用卡帳單",
+    message = "11/25 前繳款",
+    transactionId = "txn_id",
+    remindAt = FieldValue.serverTimestamp()
+)
+val reminderId = repo.addReminder(reminder)
+
+// 取得待處理提醒
+val openReminders = repo.getRemindersByStatus(ReminderStatus.Open)
+```
 ```
 
 ## 🔗 資料關聯
