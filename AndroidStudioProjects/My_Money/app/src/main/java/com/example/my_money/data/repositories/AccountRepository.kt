@@ -55,7 +55,8 @@ class AccountRepository {
         // 將 Account 物件轉換為 Map
         val data = account.toMap()
         // 新增文件並返回 ID
-        return firestoreRepo.addDocument(collectionName, data)
+        val result = firestoreRepo.addDocument(collectionName, data)
+        return result
     }
 
     // ========================================================================
@@ -79,9 +80,10 @@ class AccountRepository {
         // 取得所有文件的資料
         val documents = firestoreRepo.getDocuments(collectionName)
         // 將每個文件轉換為 Account 物件
-        return documents.map { (id, data) ->
+        val result = documents.map { (id, data) ->
             Account.fromMap(id, data)
         }
+        return result
     }
 
     // ========================================================================
@@ -108,7 +110,8 @@ class AccountRepository {
         // 取得所有帳戶
         val allAccounts = getAllAccounts()
         // 篩選出 type 符合的帳戶
-        return allAccounts.filter { it.type == type }
+        val result = allAccounts.filter { it.type == type }
+        return result
     }
 
     // ========================================================================
@@ -136,7 +139,12 @@ class AccountRepository {
         // 取得文件資料
         val data = firestoreRepo.getDocument(collectionName, id)
         // 如果資料存在，轉換為 Account 物件
-        return data?.let { Account.fromMap(id, it) }
+        if (data != null) {
+            val result = Account.fromMap(id, data)
+            return result
+        } else {
+            return null
+        }
     }
 
     // ========================================================================
@@ -233,6 +241,7 @@ class AccountRepository {
     // ========================================================================
     suspend fun deleteAccount(id: String): Boolean {
         // 呼叫底層方法刪除文件
-        return firestoreRepo.deleteDocument(collectionName, id)
+        val result = firestoreRepo.deleteDocument(collectionName, id)
+        return result
     }
 }

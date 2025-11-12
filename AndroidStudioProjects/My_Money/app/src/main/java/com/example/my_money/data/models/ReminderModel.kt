@@ -33,37 +33,68 @@ data class Reminder(
     // - 空字串代表未設定，可保持欄位存在以方便查詢
     // - remindAt/createdAt/ completedAt 可能是 FieldValue 或 Timestamp，Firestore 會自動轉換
     fun toMap(): Map<String, Any> {
-        val map = mutableMapOf<String, Any>(
-            "title" to title,
-            "message" to (message ?: ""),
-            "transactionId" to (transactionId ?: ""),
-            "accountId" to (accountId ?: ""),
-            "remindAt" to remindAt,
-            "status" to status.value,
-            "createdAt" to createdAt,
-            "completedAt" to (completedAt ?: "")
-        )
+        val map: MutableMap<String, Any> = mutableMapOf()
+        
+        map["title"] = title
+        map["remindAt"] = remindAt
+        map["status"] = status.value
+        map["createdAt"] = createdAt
+        
+        if (message != null) {
+            map["message"] = message
+        } else {
+            map["message"] = ""
+        }
+        
+        if (transactionId != null) {
+            map["transactionId"] = transactionId
+        } else {
+            map["transactionId"] = ""
+        }
+        
+        if (accountId != null) {
+            map["accountId"] = accountId
+        } else {
+            map["accountId"] = ""
+        }
+        
+        if (completedAt != null) {
+            map["completedAt"] = completedAt
+        } else {
+            map["completedAt"] = ""
+        }
+        
         return map
     }
 
     companion object {
         // 將 Firestore 資料重建為 Reminder 物件
         // 原理：Firestore 讀取結果為 Map<String, Any>
-        // - 使用 takeIf 避免空字串轉回有效字串
+        // - 使用 if 判斷避免空字串轉回有效字串
         // - 若時間戳記遺失，預設 fallback 為 serverTimestamp()
         // - status 使用 sealed class 的 fromValue() 轉換字串
         fun fromMap(id: String, data: Map<String, Any>): Reminder {
-            return Reminder(
+            val messageString = data["message"] as? String
+            val message = if (messageString != null && messageString.isNotBlank()) messageString else null
+            
+            val transactionIdString = data["transactionId"] as? String
+            val transactionId = if (transactionIdString != null && transactionIdString.isNotBlank()) transactionIdString else null
+            
+            val accountIdString = data["accountId"] as? String
+            val accountId = if (accountIdString != null && accountIdString.isNotBlank()) accountIdString else null
+            
+            val reminder = Reminder(
                 id = id,
                 title = data["title"] as? String ?: "",
-                message = (data["message"] as? String)?.takeIf { it.isNotBlank() },
-                transactionId = (data["transactionId"] as? String)?.takeIf { it.isNotBlank() },
-                accountId = (data["accountId"] as? String)?.takeIf { it.isNotBlank() },
+                message = message,
+                transactionId = transactionId,
+                accountId = accountId,
                 remindAt = data["remindAt"] ?: FieldValue.serverTimestamp(),
                 status = ReminderStatus.fromValue(data["status"] as? String),
                 createdAt = data["createdAt"] ?: FieldValue.serverTimestamp(),
                 completedAt = data["completedAt"]
             )
+            return reminder
         }
     }
 }

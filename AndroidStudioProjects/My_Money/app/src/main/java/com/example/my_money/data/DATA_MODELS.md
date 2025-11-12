@@ -41,7 +41,6 @@ data/
 - `status: TransactionStatus` - 交易狀態（sealed class）
 - `date: Any` - 日期時間（使用 serverTimestamp）
 - `notes: String?` - 備註（可選）
-- `attachments: List<Attachment>` - 憑證附件資訊
 - `createdAt: Any` - 建立時間
 - `updatedAt: Any?` - 更新時間
 
@@ -134,7 +133,6 @@ import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.PaymentMethod
-import com.example.my_money.data.models.Attachment
 
 val repo = TransactionRepository()
 
@@ -146,14 +144,7 @@ val transaction = Transaction(
     accountId = "account_id_here",
     paymentMethod = PaymentMethod.CreditCard,
     status = TransactionStatus.Pending,
-    notes = "午餐",
-    attachments = listOf(
-        Attachment(
-            name = "receipt.jpg",
-            url = "https://storage.example.com/receipt.jpg",
-            mimeType = "image/jpeg"
-        )
-    )
+    notes = "午餐"
 )
 val id = repo.addTransaction(transaction)
 

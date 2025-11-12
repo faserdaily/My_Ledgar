@@ -1,0 +1,152 @@
+# Cursor AI 規則設定檔
+# 此檔案定義了 AI 助手在此專案中應遵循的規則和規範
+
+## 語言偏好
+- 所有回應、註解、文件都必須使用繁體中文
+- 與使用者溝通時一律使用繁體中文
+
+## 程式碼風格規則
+
+### Kotlin 程式碼風格
+- **禁止使用 `let` 函數**：所有空值檢查和條件判斷都必須使用 `if` 判斷，不使用 `?.let { }` 或 `.let { }`
+- **禁止使用 `takeIf`**：改用 `if` 判斷來處理條件過濾
+- **空值處理**：使用明確的 `if (value != null)` 判斷，不使用 `?.let` 或 `?.takeIf`
+- **Map 操作**：在 `toMap()` 方法中，先建立空的 `mutableMapOf<String, Any>()`，然後依序加入必填欄位，可選欄位使用 `if` 判斷加入
+- **Return 語句規範**：所有 `return` 後面接單行表達式的地方，必須先用變數接收表達式，再 return 變數。禁止直接 `return expression`，應改為 `val result = expression; return result`
+
+### 範例格式
+```kotlin
+// ✅ 正確：使用 if 判斷
+if (data != null) {
+    return Model.fromMap(id, data)
+} else {
+    return null
+}
+
+// ❌ 錯誤：使用 let
+return data?.let { Model.fromMap(id, it) }
+
+// ✅ 正確：toMap() 格式
+fun toMap(): Map<String, Any> {
+    val map: MutableMap<String, Any> = mutableMapOf()
+    map["requiredField"] = requiredField
+    if (optionalField != null) {
+        map["optionalField"] = optionalField
+    }
+    val result = map
+    return result
+}
+
+// ✅ 正確：return 語句格式
+fun getData(): String {
+    val result = fetchData()
+    return result
+}
+
+// ❌ 錯誤：直接 return 表達式
+fun getData(): String {
+    return fetchData()
+}
+```
+
+## 註解規範
+
+### 註解風格
+- **統一使用 `//` 單行註解**：不使用 `/* */` 區塊註解
+- **註解內容**：必須包含原理說明和詳細解釋，參考 `AccountModel.kt` 的註解風格
+- **註解位置**：
+  - 類別上方：說明類別的用途、設計原理、資料關聯
+  - 方法上方：說明方法的功能、原理、參數、返回值、錯誤處理
+  - 重要欄位：說明欄位的用途和設計考量
+
+### 註解範例
+```kotlin
+// ============================================================================
+// 資料模型說明
+// ============================================================================
+// 這是資料模型的說明，包含設計原理和使用場景
+//
+// 設計原理：
+// 1. 說明設計考量
+// 2. 說明資料關聯
+//
+// 使用場景：
+// - 場景一
+// - 場景二
+// ============================================================================
+
+// 方法功能說明
+// 原理：說明方法的實作原理
+// 參數：
+//   - param1: 參數說明
+// 返回：返回值說明
+fun methodName(param1: String): String {
+    // 實作細節
+}
+```
+
+## 架構規範
+
+### MVVM 架構
+- **嚴格遵循 MVVM 架構模式**：
+  - **Model**：資料模型和 Repository，放在 `data/models/` 和 `data/repositories/`
+  - **View**：UI 層，使用 Jetpack Compose，放在 `ui/` 目錄下
+  - **ViewModel**：業務邏輯和狀態管理，放在對應的 `ui/` 子目錄中
+
+### 檔案組織
+- **資料模型**：`app/src/main/java/com/example/my_money/data/models/`
+- **Repository**：`app/src/main/java/com/example/my_money/data/repositories/`
+- **UI 畫面**：`app/src/main/java/com/example/my_money/ui/{feature}/`
+  - `{Feature}Screen.kt`：UI Composable
+  - `{Feature}ViewModel.kt`：ViewModel
+  - `{Feature}UiState.kt`：UI 狀態資料類別
+- **導航**：`app/src/main/java/com/example/my_money/navigation/`
+
+### ViewModel 規範
+- ViewModel 必須繼承 `ViewModel`
+- 使用 `mutableStateOf` 管理 UI 狀態
+- 所有非同步操作使用 `viewModelScope.launch`
+- ViewModel 不直接持有 View 引用
+
+### UI 規範
+- 使用 Jetpack Compose 建立 UI
+- 畫面分為 `{Feature}Route`（導航入口）和 `{Feature}Screen`（純 UI）
+- 使用 `LaunchedEffect` 處理副作用（如導航）
+
+## Firebase Firestore 規範
+
+### 資料轉換
+- 所有 Model 必須實作 `toMap()` 和 `fromMap()` 方法
+- 使用 `FieldValue.serverTimestamp()` 處理時間戳記
+- 空值處理：可選欄位為 null 時，在 `toMap()` 中轉為空字串（維持 Firestore 相容性）
+
+### Repository 規範
+- 所有 Repository 方法都是 `suspend` 函數
+- 透過 `FirestoreRepository` 處理底層 CRUD 操作
+- 提供專用的查詢方法（如 `getByCategory`, `getByType` 等）
+
+## 其他規範
+
+### 命名規範
+- 類別名稱：使用 PascalCase（如 `TransactionModel`, `AccountRepository`）
+- 方法名稱：使用 camelCase（如 `getAllTransactions`, `addAccount`）
+- 檔案名稱：與類別名稱一致（如 `TransactionModel.kt`）
+
+### 錯誤處理
+- 使用安全轉型（`as?`）和 Elvis 運算子（`?:`）處理空值
+- 型別轉換失敗時使用預設值，避免應用程式崩潰
+- 在註解中說明錯誤處理邏輯
+
+### Git 提交規範
+- 提交訊息使用繁體中文
+- 清楚描述變更內容
+
+## 檢查清單
+
+在修改或新增程式碼時，請確認：
+- [ ] 沒有使用 `let` 或 `takeIf`
+- [ ] 所有註解使用 `//` 風格
+- [ ] 註解包含原理說明
+- [ ] 遵循 MVVM 架構
+- [ ] 檔案放在正確的目錄結構中
+- [ ] 回應使用繁體中文

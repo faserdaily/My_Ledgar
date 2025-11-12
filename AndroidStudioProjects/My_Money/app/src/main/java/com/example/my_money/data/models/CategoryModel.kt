@@ -32,13 +32,25 @@ data class Category(
     // 原理：Firestore 不支援自訂物件，需要轉換為基本型別
     // 空值處理：可選欄位為 null 時轉為空字串，避免 Firestore 儲存 null
     fun toMap(): Map<String, Any> {
-        return mapOf(
-            "name" to name,                    // 類別名稱，必填
-            "type" to type.value,              // sealed class 轉字串
-            "icon" to (icon ?: ""),            // 圖示名稱，null 時轉為空字串
-            "color" to (color ?: ""),          // 顏色代碼，null 時轉為空字串
-            "sortOrder" to sortOrder           // 自訂排序，預設為 0
-        )
+        val map: MutableMap<String, Any> = mutableMapOf()
+        
+        map["name"] = name
+        map["type"] = type.value
+        map["sortOrder"] = sortOrder
+        
+        if (icon != null) {
+            map["icon"] = icon
+        } else {
+            map["icon"] = ""
+        }
+        
+        if (color != null) {
+            map["color"] = color
+        } else {
+            map["color"] = ""
+        }
+        
+        return map
     }
 
     // Companion Object：存放靜態方法
@@ -56,7 +68,7 @@ data class Category(
         //   - 型別轉換失敗時使用預設值
         //   - type 轉換失敗時預設為 EXPENSE（支出）
         fun fromMap(id: String, data: Map<String, Any>): Category {
-            return Category(
+            val category = Category(
                 id = id,                                                       // 文件 ID
                 name = data["name"] as? String ?: "",                         // 類別名稱，預設空字串
                 type = TransactionType.fromValue(                             // sealed class 轉換
@@ -66,6 +78,7 @@ data class Category(
                 color = data["color"] as? String,                             // 顏色，可選
                 sortOrder = (data["sortOrder"] as? Number)?.toInt() ?: 0      // 自訂排序，預設 0
             )
+            return category
         }
     }
 }

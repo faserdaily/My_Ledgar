@@ -48,14 +48,54 @@ class UserRepository(
             .add(user.toMap())
             .await()
 
-        return user.copy(id = docRef.id)
+        val result = user.copy(id = docRef.id)
+        return result
+    }
+
+    // 重設密碼
+    // 功能：將指定帳號的密碼重設為 "1111"
+    // 原理：
+    // 1. 查找帳號是否存在
+    // 2. 如果存在，將密碼雜湊更新為 "1111" 的雜湊值
+    // 3. 如果不存在，返回 false
+    // 參數：
+    //   - account: 使用者帳號
+    // 返回：
+    //   - Boolean: 成功時返回 true，帳號不存在時返回 false
+    suspend fun resetPassword(account: String): Boolean {
+        // 1. 查找帳號是否存在
+        val querySnapshot = db.collection(collectionName)
+            .whereEqualTo("account", account)
+            .limit(1)
+            .get()
+            .await()
+
+        if (querySnapshot.isEmpty) {
+            return false // 帳號不存在
+        }
+
+        // 2. 取得使用者文件 ID
+        val document = querySnapshot.documents.first()
+        val userId = document.id
+
+        // 3. 產生新密碼雜湊（"1111"）
+        val newPasswordHash = hashPassword("1111")
+
+        // 4. 更新密碼
+        db.collection(collectionName)
+            .document(userId)
+            .update("passwordHash", newPasswordHash)
+            .await()
+
+        return true // 成功重設
     }
 
     // 密碼雜湊，目前採用 SHA-256
     private fun hashPassword(password: String): String {
         val digest = MessageDigest.getInstance("SHA-256")
         val hashedBytes = digest.digest(password.toByteArray())
-        return hashedBytes.joinToString("") { "%02x".format(it).lowercase(Locale.US) }
+        val result = hashedBytes.joinToString("") { "%02x".format(it).lowercase(Locale.US) }
+        return result
     }
 }
 

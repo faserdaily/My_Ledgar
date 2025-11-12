@@ -56,7 +56,8 @@ class BudgetRepository {
         // 將 Budget 物件轉換為 Map
         val data = budget.toMap()
         // 新增文件並返回 ID
-        return firestoreRepo.addDocument(collectionName, data)
+        val result = firestoreRepo.addDocument(collectionName, data)
+        return result
     }
 
     // ========================================================================
@@ -80,9 +81,10 @@ class BudgetRepository {
         // 取得所有文件的資料
         val documents = firestoreRepo.getDocuments(collectionName)
         // 將每個文件轉換為 Budget 物件
-        return documents.map { (id, data) ->
+        val result = documents.map { (id, data) ->
             Budget.fromMap(id, data)
         }
+        return result
     }
 
     // ========================================================================
@@ -112,7 +114,8 @@ class BudgetRepository {
         // 取得所有預算
         val allBudgets = getAllBudgets()
         // 篩選出 categoryId 符合的預算
-        return allBudgets.filter { it.categoryId == categoryId }
+        val result = allBudgets.filter { it.categoryId == categoryId }
+        return result
     }
 
     // ========================================================================
@@ -139,7 +142,8 @@ class BudgetRepository {
         // 取得所有預算
         val allBudgets = getAllBudgets()
         // 篩選出 period 符合的預算
-        return allBudgets.filter { it.period == period }
+        val result = allBudgets.filter { it.period == period }
+        return result
     }
 
     // ========================================================================
@@ -166,7 +170,12 @@ class BudgetRepository {
         // 取得文件資料
         val data = firestoreRepo.getDocument(collectionName, id)
         // 如果資料存在，轉換為 Budget 物件
-        return data?.let { Budget.fromMap(id, it) }
+        if (data != null) {
+            val result = Budget.fromMap(id, data)
+            return result
+        } else {
+            return null
+        }
     }
 
     // ========================================================================
@@ -222,6 +231,7 @@ class BudgetRepository {
     // ========================================================================
     suspend fun deleteBudget(id: String): Boolean {
         // 呼叫底層方法刪除文件
-        return firestoreRepo.deleteDocument(collectionName, id)
+        val result = firestoreRepo.deleteDocument(collectionName, id)
+        return result
     }
 }

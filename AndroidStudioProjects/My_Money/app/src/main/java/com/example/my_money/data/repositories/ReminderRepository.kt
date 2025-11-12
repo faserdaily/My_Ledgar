@@ -25,7 +25,8 @@ class ReminderRepository {
     // 返回：成功時為文件 ID，失敗時為 null
     suspend fun addReminder(reminder: Reminder): String? {
         val data = reminder.toMap()
-        return firestoreRepo.addDocument(collectionName, data)
+        val result = firestoreRepo.addDocument(collectionName, data)
+        return result
     }
 
     // 取得所有提醒
@@ -36,35 +37,44 @@ class ReminderRepository {
     // 注意：若資料量大，建議改為使用分頁或查詢條件
     suspend fun getAllReminders(): List<Reminder> {
         val documents = firestoreRepo.getDocuments(collectionName)
-        return documents.map { (id, data) ->
+        val result = documents.map { (id, data) ->
             Reminder.fromMap(id, data)
         }
+        return result
     }
 
     // 依狀態篩選提醒
     // 功能：取得特定狀態（例如待處理）的提醒
     // 原理：目前採用客戶端篩選，後續可改為 Firestore where 條件
     suspend fun getRemindersByStatus(status: ReminderStatus): List<Reminder> {
-        return getAllReminders().filter { it.status == status }
+        val result = getAllReminders().filter { it.status == status }
+        return result
     }
 
     // 根據交易 ID 取得提醒
     // 功能：找到與特定交易相關的所有提醒（如同一筆分期付款）
     suspend fun getRemindersByTransaction(transactionId: String): List<Reminder> {
-        return getAllReminders().filter { it.transactionId == transactionId }
+        val result = getAllReminders().filter { it.transactionId == transactionId }
+        return result
     }
 
     // 根據帳戶 ID 取得提醒
     // 功能：找到同一帳戶（例如某張信用卡）下的所有提醒
     suspend fun getRemindersByAccount(accountId: String): List<Reminder> {
-        return getAllReminders().filter { it.accountId == accountId }
+        val result = getAllReminders().filter { it.accountId == accountId }
+        return result
     }
 
     // 取得單一提醒
     // 功能：讀取指定 ID 的提醒，若不存在則返回 null
     suspend fun getReminder(id: String): Reminder? {
         val data = firestoreRepo.getDocument(collectionName, id)
-        return data?.let { Reminder.fromMap(id, it) }
+        if (data != null) {
+            val result = Reminder.fromMap(id, data)
+            return result
+        } else {
+            return null
+        }
     }
 
     // 更新提醒
@@ -83,7 +93,8 @@ class ReminderRepository {
     // 功能：從集合中移除指定 ID 的提醒
     // 使用情境：提醒完成且不需要保留歷史紀錄時
     suspend fun deleteReminder(id: String): Boolean {
-        return firestoreRepo.deleteDocument(collectionName, id)
+        val result = firestoreRepo.deleteDocument(collectionName, id)
+        return result
     }
 }
 

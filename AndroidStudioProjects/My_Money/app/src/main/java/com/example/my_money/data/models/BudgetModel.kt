@@ -42,17 +42,34 @@ data class Budget(
     // 原理：Firestore 需要基本型別，需要轉換物件
     // 空值處理：可選欄位為 null 時轉為空字串
     fun toMap(): Map<String, Any> {
-        return mapOf(
-            "categoryId" to categoryId,                  // 類別 ID，必填
-            "period" to period.value,                    // sealed class 轉為字串（"DAILY"、"WEEKLY" 等）
-            "amount" to amount,                          // 預算金額，Double 型別
-            "spentAmount" to spentAmount,                // 已花費金額
-            "remainingAmount" to remainingAmount,        // 剩餘金額
-            "alertThreshold" to (alertThreshold ?: ""),  // 提醒閾值，null 時轉為空字串
-            "startDate" to startDate,                    // 開始日期
-            "endDate" to (endDate ?: ""),                // 結束日期，null 時轉為空字串
-            "notes" to (notes ?: "")                     // 備註，null 時轉為空字串
-        )
+        val map: MutableMap<String, Any> = mutableMapOf()
+        
+        map["categoryId"] = categoryId
+        map["period"] = period.value
+        map["amount"] = amount
+        map["spentAmount"] = spentAmount
+        map["remainingAmount"] = remainingAmount
+        map["startDate"] = startDate
+        
+        if (alertThreshold != null) {
+            map["alertThreshold"] = alertThreshold
+        } else {
+            map["alertThreshold"] = ""
+        }
+        
+        if (endDate != null) {
+            map["endDate"] = endDate
+        } else {
+            map["endDate"] = ""
+        }
+        
+        if (notes != null) {
+            map["notes"] = notes
+        } else {
+            map["notes"] = ""
+        }
+        
+        return map
     }
 
     // Companion Object：存放靜態方法
@@ -70,22 +87,29 @@ data class Budget(
         //   - 型別轉換失敗時使用預設值
         //   - period 轉換失敗時預設為 MONTHLY（每月）
         fun fromMap(id: String, data: Map<String, Any>): Budget {
-            return Budget(
+            // 提取基本數值，避免重複轉換
+            val amount = (data["amount"] as? Number)?.toDouble() ?: 0.0
+            val spentAmount = (data["spentAmount"] as? Number)?.toDouble() ?: 0.0
+            
+            // 優先使用資料庫中的 remainingAmount，否則計算 amount - spentAmount
+            val remainingAmount = (data["remainingAmount"] as? Number)?.toDouble()
+                ?: (amount - spentAmount)
+            
+            val budget = Budget(
                 id = id,                                                       // 文件 ID
                 categoryId = data["categoryId"] as? String ?: "",           // 類別 ID，必填
                 period = BudgetPeriod.fromValue(                              // sealed class 轉換
                     data["period"] as? String
                 ),
-                amount = (data["amount"] as? Number)?.toDouble() ?: 0.0,      // 預算金額，預設為 0
-                spentAmount = (data["spentAmount"] as? Number)?.toDouble() ?: 0.0,
-                remainingAmount = (data["remainingAmount"] as? Number)?.toDouble()
-                    ?: ((data["amount"] as? Number)?.toDouble() ?: 0.0) - ((data["spentAmount"] as? Number)?.toDouble()
-                    ?: 0.0),
+                amount = amount,                                               // 預算金額，預設為 0
+                spentAmount = spentAmount,                                     // 已花費金額，預設為 0
+                remainingAmount = remainingAmount,                             // 剩餘金額
                 alertThreshold = (data["alertThreshold"] as? Number)?.toDouble(),
                 startDate = data["startDate"] ?: FieldValue.serverTimestamp(), // 開始日期
                 endDate = data["endDate"],                                    // 結束日期，可能為 null
                 notes = data["notes"] as? String                              // 備註，可選
             )
+            return budget
         }
     }
 }

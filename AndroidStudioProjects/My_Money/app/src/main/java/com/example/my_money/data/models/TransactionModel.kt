@@ -15,7 +15,7 @@ import com.google.firebase.firestore.FieldValue
 //    優點：避免資料重複，類別或帳戶更新時不需要更新所有交易
 // 2. 時間戳記使用 FieldValue.serverTimestamp()，由 Firestore 伺服器產生
 //    優點：避免時區問題，確保時間準確性
-// 3. 加入付款方式、狀態、附件等欄位，支援更複雜的記帳情境（信用卡、電子支付、憑證存檔）
+// 3. 加入付款方式、狀態等欄位，支援更複雜的記帳情境（信用卡、電子支付等）
 //
 // 資料流程：
 // 新增交易 → toMap() → Firestore → fromMap() → 顯示在 UI
@@ -35,7 +35,6 @@ data class Transaction(
                                                          // FieldValue：新增時使用，Firestore 會轉換為 Timestamp
                                                          // Timestamp：讀取時 Firestore 返回的型別
     val notes: String? = null,                           // 備註，可選欄位
-    val attachments: List<Attachment> = emptyList(),     // 憑證附件（照片、收據、發票等）的描述資訊
     val createdAt: Any = FieldValue.serverTimestamp(), // 建立時間，自動記錄資料建立時間
     val updatedAt: Any? = null                           // 更新時間，null 表示尚未更新過
 ) {
@@ -43,19 +42,35 @@ data class Transaction(
     // 原理：Firestore 是 NoSQL 資料庫，只支援基本型別和巢狀結構
     // 需要將 Kotlin 物件轉換為 Firestore 可接受的格式
     fun toMap(): Map<String, Any> {
-        return mapOf(
-            "amount" to amount,                          // Double 型別，Firestore 原生支援
-            "type" to type.value,                        // sealed class 轉為字串，保持資料一致性
-            "categoryId" to categoryId,                 // String 型別，參照 Category 文件 ID
-            "accountId" to (accountId ?: ""),            // 可選欄位，null 時轉為空字串
-            "paymentMethod" to paymentMethod.value,      // 付款方式字串
-            "status" to status.value,                    // 交易狀態字串
-            "date" to date,                              // 可能是 FieldValue 或 Timestamp
-            "notes" to (notes ?: ""),                    // 空值安全處理
-            "attachments" to attachments.map { it.toMap() }, // 將附件轉為 Map 列表
-            "createdAt" to createdAt,                    // 建立時間戳記
-            "updatedAt" to (updatedAt ?: "")            // 更新時間，null 時轉為空字串
-        )
+        val map: MutableMap<String, Any> = mutableMapOf()
+        
+        map["amount"] = amount
+        map["type"] = type.value
+        map["categoryId"] = categoryId
+        map["paymentMethod"] = paymentMethod.value
+        map["status"] = status.value
+        map["date"] = date
+        map["createdAt"] = createdAt
+        
+        if (accountId != null) {
+            map["accountId"] = accountId
+        } else {
+            map["accountId"] = ""
+        }
+        
+        if (notes != null) {
+            map["notes"] = notes
+        } else {
+            map["notes"] = ""
+        }
+        
+        if (updatedAt != null) {
+            map["updatedAt"] = updatedAt
+        } else {
+            map["updatedAt"] = ""
+        }
+        
+        return map
     }
 
     // Companion Object：存放靜態方法，不需要實例即可呼叫
@@ -74,7 +89,7 @@ data class Transaction(
         //   - 型別轉換失敗時使用預設值，避免應用程式崩潰
         //   - 使用安全轉型（as?）和 Elvis 運算子（?:）處理空值
         fun fromMap(id: String, data: Map<String, Any>): Transaction {
-            return Transaction(
+            val transaction = Transaction(
                 id = id,                                                       // 文件 ID
                 amount = (data["amount"] as? Number)?.toDouble() ?: 0.0,      // 支援 Int/Double，統一轉為 Double
                 type = TransactionType.fromValue(data["type"] as? String),     // sealed class 轉換
@@ -84,12 +99,10 @@ data class Transaction(
                 status = TransactionStatus.fromValue(data["status"] as? String), // 狀態還原
                 date = data["date"] ?: FieldValue.serverTimestamp(),         // 日期，預設使用伺服器時間
                 notes = data["notes"] as? String,                             // 備註，可選
-                attachments = (data["attachments"] as? List<*>)
-                    ?.mapNotNull { Attachment.fromMap(it as? Map<String, Any>) }
-                    ?: emptyList(),                                          // 附件列表
                 createdAt = data["createdAt"] ?: FieldValue.serverTimestamp(), // 建立時間
                 updatedAt = data["updatedAt"]                                  // 更新時間，可能為 null
             )
+            return transaction
         }
     }
 }
@@ -179,45 +192,5 @@ sealed class TransactionStatus(
         }
 
         fun values(): List<TransactionStatus> = listOf(Pending, Cleared, Overdue, Cancelled)
-    }
-}
-
-// ============================================================================
-// 附件資料類別 (Attachment)
-// ============================================================================
-// 用於描述交易相關的憑證，例如照片、收據、電子發票等
-// - Firestore 中採用 Map 儲存 metadata，實際檔案可放在 Cloud Storage
-// ============================================================================
-data class Attachment(
-    val id: String? = null,            // 附件 ID，可對應到雲端儲存的檔案名稱
-    val name: String,                  // 顯示名稱，例如「午餐發票」
-    val url: String,                   // 下載或預覽網址
-    val mimeType: String? = null,      // MIME 類型，方便判斷顯示方式
-    val sizeInBytes: Long? = null      // 檔案大小（Bytes），可用於顯示或限制
-) {
-    fun toMap(): Map<String, Any> {
-        val map = mutableMapOf<String, Any>(
-            "name" to name,
-            "url" to url
-        )
-        id?.takeIf { it.isNotBlank() }?.let { map["id"] = it }
-        mimeType?.takeIf { it.isNotBlank() }?.let { map["mimeType"] = it }
-        sizeInBytes?.let { map["sizeInBytes"] = it }
-        return map
-    }
-
-    companion object {
-        fun fromMap(data: Map<String, Any>?): Attachment? {
-            data ?: return null
-            val name = data["name"] as? String ?: return null
-            val url = data["url"] as? String ?: return null
-            return Attachment(
-                id = (data["id"] as? String)?.takeIf { it.isNotBlank() },
-                name = name,
-                url = url,
-                mimeType = (data["mimeType"] as? String)?.takeIf { it.isNotBlank() },
-                sizeInBytes = (data["sizeInBytes"] as? Number)?.toLong()
-            )
-        }
     }
 }

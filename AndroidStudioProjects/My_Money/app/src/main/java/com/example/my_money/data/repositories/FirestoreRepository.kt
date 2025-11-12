@@ -56,7 +56,8 @@ class FirestoreRepository {
             val result = db.collection(collection)
                 .add(data)
                 .await()  // await() 會暫停 Coroutine，等待操作完成
-            result.id     // 返回自動產生的文件 ID
+            val documentId = result.id     // 返回自動產生的文件 ID
+            return documentId
         } catch (e: Exception) {
             // 錯誤處理：印出堆疊追蹤，方便除錯
             e.printStackTrace()
@@ -97,9 +98,10 @@ class FirestoreRepository {
             // 將查詢結果轉換為 Pair 列表
             // document.id: 文件 ID（從文件路徑取得）
             // document.data: 文件資料（Map 格式），可能為 null
-            result.documents.map { document ->
+            val documents = result.documents.map { document ->
                 Pair(document.id, document.data ?: emptyMap())  // null 時使用空 Map
             }
+            return documents
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()  // 失敗時返回空列表
@@ -134,7 +136,8 @@ class FirestoreRepository {
                 .document(documentId)
                 .get()
                 .await()
-            result.data  // 返回文件資料，不存在時為 null
+            val data = result.data  // 返回文件資料，不存在時為 null
+            return data
         } catch (e: Exception) {
             e.printStackTrace()
             null  // 失敗時返回 null
@@ -174,7 +177,8 @@ class FirestoreRepository {
                 .document(documentId)
                 .set(data)  // set() 會完全替換文件資料
                 .await()
-            true  // 成功時返回 true
+            val success = true  // 成功時返回 true
+            return success
         } catch (e: Exception) {
             e.printStackTrace()
             false  // 失敗時返回 false
@@ -209,7 +213,8 @@ class FirestoreRepository {
                 .document(documentId)
                 .delete()  // 永久刪除文件
                 .await()
-            true  // 成功時返回 true
+            val success = true  // 成功時返回 true
+            return success
         } catch (e: Exception) {
             e.printStackTrace()
             false  // 失敗時返回 false
@@ -239,6 +244,7 @@ class FirestoreRepository {
     //   - 伺服器時間可能與本地時間有差異
     // ========================================================================
     fun serverTimestamp(): FieldValue {
-        return FieldValue.serverTimestamp()
+        val result = FieldValue.serverTimestamp()
+        return result
     }
 }

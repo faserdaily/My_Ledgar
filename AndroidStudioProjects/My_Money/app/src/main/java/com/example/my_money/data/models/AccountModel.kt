@@ -17,7 +17,7 @@ package com.example.my_money.data.models
 // - fromMap(): 從 Firestore 讀取的 Map 資料轉換回物件
 // ============================================================================
 data class Account(
-    val id: String? = null,        // Firestore 文件 ID，新增時為 null，讀取時由 Firestore 自動填入
+    val id: String? = null,         // Firestore 文件 ID，新增時為 null，讀取時由 Firestore 自動填入
     val name: String,               // 帳戶名稱，例如："現金"、"台新銀行"、"信用卡"
     val type: AccountType,          // 帳戶類型，用於分類和篩選
     val balance: Double = 0.0,      // 目前餘額，預設為 0.0（新帳戶初始餘額）
@@ -33,17 +33,23 @@ data class Account(
     // 使用 mapOf() 建立不可變的 Map，確保資料一致性
     // 空值處理：notes 為 null 時轉為空字串，避免 Firestore 儲存 null 值
     fun toMap(): Map<String, Any> {
-        val map = mutableMapOf<String, Any>(
-            "name" to name,                    // 直接對應，String 型別
-            "type" to type.value,              // sealed class 轉為字串（如 "CASH"）
-            "balance" to balance,               // Double 型別，Firestore 支援
-            "currency" to currency,             // 幣別
-            "isHidden" to isHidden,             // UI 隱藏與否
-            "isClosed" to isClosed,             // 是否停用
-            "notes" to (notes ?: "")            // 空值安全處理：null 時轉為空字串
-        )
-        creditLimit?.let { map["creditLimit"] = it }
-        billingCycle?.let { map["billingCycle"] = it.toMap() }
+        val map: MutableMap<String, Any> = mutableMapOf()
+        
+        map["name"] = name
+        map["type"] = type.value
+        map["balance"] = balance
+        map["currency"] = currency
+        map["isHidden"] = isHidden
+        map["isClosed"] = isClosed
+        map["notes"] = (notes ?: "")
+        
+        if (creditLimit != null) {
+            map["creditLimit"] = creditLimit
+        }
+        if (billingCycle != null) {
+            map["billingCycle"] = billingCycle.toMap()
+        }
+        
         return map
     }
 
@@ -57,7 +63,7 @@ data class Account(
         //   - data: Firestore 讀取的資料 Map
         // 返回：重建的 Account 物件，如果資料格式錯誤會使用預設值
         fun fromMap(id: String, data: Map<String, Any>): Account {
-            return Account(
+            val account = Account(
                 id = id,                                                       // 使用傳入的文件 ID
                 name = data["name"] as? String ?: "",                         // 安全轉型，失敗時使用空字串
                 type = AccountType.fromValue(data["type"] as? String),        // sealed class 轉換
@@ -69,6 +75,7 @@ data class Account(
                 isClosed = data["isClosed"] as? Boolean ?: false,
                 notes = data["notes"] as? String                               // 可選欄位，null 時保持 null
             )
+            return account
         }
     }
 }
@@ -115,22 +122,35 @@ data class BillingCycle(
     val paymentDueDay: Int? = null,
     val cycleLengthInDays: Int? = null
 ) {
-    fun toMap(): Map<String, Any> {
-        val map = mutableMapOf<String, Any>(
-            "statementDay" to statementDay
-        )
-        paymentDueDay?.let { map["paymentDueDay"] = it }
-        cycleLengthInDays?.let { map["cycleLengthInDays"] = it }
-        return map
-    }
+        fun toMap(): Map<String, Any> {
+            val map: MutableMap<String, Any> = mutableMapOf()
+            
+            map["statementDay"] = statementDay
+            
+            if(paymentDueDay != null) {
+                map["paymentDueDay"] = paymentDueDay
+            }
+
+            if(cycleLengthInDays != null) {
+                map["cycleLengthInDays"] = cycleLengthInDays
+            }
+            
+            return map
+        }
 
     companion object {
         fun fromMap(data: Map<String, Any>?): BillingCycle? {
-            data ?: return null
-            val statement = (data["statementDay"] as? Number)?.toInt() ?: return null
+            if (data == null) {
+                return null
+            }
+            val statement = (data["statementDay"] as? Number)?.toInt()
+            if (statement == null) {
+                return null
+            }
             val due = (data["paymentDueDay"] as? Number)?.toInt()
             val length = (data["cycleLengthInDays"] as? Number)?.toInt()
-            return BillingCycle(statementDay = statement, paymentDueDay = due, cycleLengthInDays = length)
+            val billingCycle = BillingCycle(statementDay = statement, paymentDueDay = due, cycleLengthInDays = length)
+            return billingCycle
         }
     }
 }
