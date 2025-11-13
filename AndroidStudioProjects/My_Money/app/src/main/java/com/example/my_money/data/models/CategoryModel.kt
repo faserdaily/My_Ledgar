@@ -32,7 +32,7 @@ data class Category(
     // 原理：Firestore 不支援自訂物件，需要轉換為基本型別
     // 空值處理：可選欄位為 null 時轉為空字串，避免 Firestore 儲存 null
     fun toMap(): Map<String, Any> {
-        val map: MutableMap<String, Any> = mutableMapOf()
+        val map: MutableMap<String, Any> = mutableMapOf()  // MutableMap<String, Any>：可變的 Map，用於建立 Firestore 資料
         
         map["name"] = name
         map["type"] = type.value
@@ -68,7 +68,7 @@ data class Category(
         //   - 型別轉換失敗時使用預設值
         //   - type 轉換失敗時預設為 EXPENSE（支出）
         fun fromMap(id: String, data: Map<String, Any>): Category {
-            val category = Category(
+            val category: Category = Category(  // Category：重建的類別物件
                 id = id,                                                       // 文件 ID
                 name = data["name"] as? String ?: "",                         // 類別名稱，預設空字串
                 type = TransactionType.fromValue(                             // sealed class 轉換

@@ -2,7 +2,11 @@ package com.example.my_money.data.repositories
 
 import com.example.my_money.Logger
 import com.example.my_money.data.models.User
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QuerySnapshot
+import com.google.firebase.firestore.QueryDocumentSnapshot
+import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.tasks.await
 
 // ============================================================================
@@ -17,7 +21,7 @@ import kotlinx.coroutines.tasks.await
 class UserRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
-    private val collectionName = "users"
+    private val collectionName: String = "users"  // 集合名稱，類型：String
 
     // 註冊使用者
     // @param account 使用者帳號
@@ -26,7 +30,7 @@ class UserRepository(
     suspend fun registerUser(account: String, password: String): User {
         return try {
             // 1. 檢查帳號是否已存在
-            val existing = db.collection(collectionName)
+            val existing: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
                 .whereEqualTo("account", account)
                 .get()
                 .await()
@@ -37,18 +41,18 @@ class UserRepository(
             }
 
             // 2. 建立 User 實例並寫入 Firestore（直接儲存明碼）
-            val user = User(
+            val user: User = User(  // User：使用者資料模型類型
                 account = account,
                 password = password
             )
 
-            val docRef = db.collection(collectionName)
+            val docRef: DocumentReference = db.collection(collectionName)
                 .add(user.toMap())
                 .await()
 
             Logger.log("使用者註冊成功 [帳號: $account, ID: ${docRef.id}]", tag = "UserRepository")
-            val result = user.copy(id = docRef.id)
-            result  // 直接返回變數，不需要 return（因為外層已經有 return try）
+            val result: User = user.copy(id = docRef.id)  // User：包含 ID 的完整使用者物件
+            result
         } catch (e: IllegalStateException) {
             // 重新拋出業務邏輯異常（帳號已存在）
             throw e
@@ -65,7 +69,7 @@ class UserRepository(
     suspend fun loginUser(account: String, password: String): User? {
         return try {
             // 1. 查詢帳號是否存在
-            val querySnapshot = db.collection(collectionName)
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
                 .whereEqualTo("account", account)
                 .limit(1)
                 .get()
@@ -76,13 +80,13 @@ class UserRepository(
                 null  // 直接返回 null，不需要 return
             } else {
                 // 2. 取得使用者資料
-                val document = querySnapshot.documents.first()
-                val userData = document.data
+                val document: QueryDocumentSnapshot = querySnapshot.documents.first()  // QueryDocumentSnapshot：查詢結果中的單一文件
+                val userData: Map<String, Any>? = document.data  // Map<String, Any>?：文件資料，可能為 null
                 
                 if (userData == null) {
                     null  // 直接返回 null
                 } else {
-                    val storedPassword = userData["password"] as? String
+                    val storedPassword: String? = userData["password"] as? String  // String?：密碼字串，可能為 null
                     
                     if (storedPassword == null) {
                         null  // 直接返回 null
@@ -118,7 +122,7 @@ class UserRepository(
     suspend fun resetPassword(account: String): Boolean {
         return try {
             // 1. 查找帳號是否存在
-            val querySnapshot = db.collection(collectionName)
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
                 .whereEqualTo("account", account)
                 .limit(1)
                 .get()
@@ -129,8 +133,8 @@ class UserRepository(
                 false  // 帳號不存在，直接返回 false
             } else {
                 // 2. 取得使用者文件 ID
-                val document = querySnapshot.documents.first()
-                val userId = document.id
+                val document: QueryDocumentSnapshot = querySnapshot.documents.first()  // QueryDocumentSnapshot：查詢結果中的單一文件
+                val userId: String = document.id  // String：文件 ID
 
                 // 3. 更新密碼為 "1111"（明碼）
                 db.collection(collectionName)
@@ -158,7 +162,7 @@ class UserRepository(
     suspend fun deleteAllUsers(): Int {
         return try {
             // 1. 查詢所有使用者文件
-            val querySnapshot = db.collection(collectionName)
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
                 .get()
                 .await()
 
@@ -167,10 +171,10 @@ class UserRepository(
                 0  // 直接返回 0
             } else {
                 // 2. 批次刪除所有文件
-                val batch = db.batch()
-                var deleteCount = 0
+                val batch: WriteBatch = db.batch()  // WriteBatch：批次寫入操作的類型
+                var deleteCount: Int = 0  // Int：刪除計數器
                 
-                querySnapshot.documents.forEach { document ->
+                querySnapshot.documents.forEach { document: QueryDocumentSnapshot ->  // QueryDocumentSnapshot：迴圈中的單一文件
                     batch.delete(document.reference)
                     deleteCount++
                 }

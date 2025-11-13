@@ -23,7 +23,7 @@ data class User(
     companion object {
         // 從 Firestore 文件重建 User 物件
         fun fromMap(id: String, data: Map<String, Any>): User {
-            val user = User(
+            val user: User = User(  // User：使用者資料模型類型
                 id = id,
                 account = data["account"] as? String ?: "",
                 password = data["password"] as? String ?: ""

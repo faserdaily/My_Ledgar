@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -36,7 +37,7 @@ fun RegisterRoute(
     onNavigateBack: () -> Unit,
     viewModel: RegisterViewModel = viewModel()
 ) {
-    val uiState = viewModel.uiState
+    val uiState: RegisterUiState = viewModel.uiState  // RegisterUiState：註冊畫面的 UI 狀態
 
     LaunchedEffect(uiState.registrationSuccess) {
         if (uiState.registrationSuccess) {
@@ -74,7 +75,7 @@ fun RegisterScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val focusManager = LocalFocusManager.current
+    val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
 
     Column(
         modifier = modifier

@@ -42,7 +42,7 @@ data class Transaction(
     // 原理：Firestore 是 NoSQL 資料庫，只支援基本型別和巢狀結構
     // 需要將 Kotlin 物件轉換為 Firestore 可接受的格式
     fun toMap(): Map<String, Any> {
-        val map: MutableMap<String, Any> = mutableMapOf()
+        val map: MutableMap<String, Any> = mutableMapOf()  // MutableMap<String, Any>：可變的 Map，用於建立 Firestore 資料
         
         map["amount"] = amount
         map["type"] = type.value
@@ -89,7 +89,7 @@ data class Transaction(
         //   - 型別轉換失敗時使用預設值，避免應用程式崩潰
         //   - 使用安全轉型（as?）和 Elvis 運算子（?:）處理空值
         fun fromMap(id: String, data: Map<String, Any>): Transaction {
-            val transaction = Transaction(
+            val transaction: Transaction = Transaction(  // Transaction：重建的交易物件
                 id = id,                                                       // 文件 ID
                 amount = (data["amount"] as? Number)?.toDouble() ?: 0.0,      // 支援 Int/Double，統一轉為 Double
                 type = TransactionType.fromValue(data["type"] as? String),     // sealed class 轉換

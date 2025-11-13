@@ -24,7 +24,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.tooling.preview.Preview
+import android.content.Context
 import android.widget.Toast
+import androidx.compose.ui.focus.FocusManager
 
 // ============================================================================
 // LoginRoute
@@ -41,15 +43,15 @@ fun LoginRoute(
     onRegister: () -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
-    val uiState = viewModel.uiState
-    val context = LocalContext.current
+    val uiState: LoginUiState = viewModel.uiState  // LoginUiState：登入畫面的 UI 狀態
+    val context: Context = LocalContext.current  // Context：Android 上下文，用於顯示 Toast
     
     LoginScreen(
         uiState = uiState,
         onAccountChanged = viewModel::onAccountChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
         onLoginClick = { 
-            viewModel.onLoginClick { account ->
+            viewModel.onLoginClick { account: String ->  // String：登入成功的帳號
                 // 登入成功，顯示 Toast
                 Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
                 // 如果未來有主頁面，可以在這裡呼叫 onLogin()
@@ -62,7 +64,7 @@ fun LoginRoute(
         onDismissForgotPasswordDialog = viewModel::dismissForgotPasswordDialog,
         onDeleteAllUsersClick = viewModel::showDeleteAllUsersDialog,
         onConfirmDeleteAllUsers = {
-            viewModel.onDeleteAllUsersClick { deleteCount ->
+            viewModel.onDeleteAllUsersClick { deleteCount: Int ->  // Int：刪除的使用者數量
                 if (deleteCount > 0) {
                     Toast.makeText(context, "已刪除 $deleteCount 個帳號", Toast.LENGTH_SHORT).show()
                 } else {
@@ -86,21 +88,21 @@ fun LoginRoute(
 // ============================================================================
 @Composable
 fun LoginScreen(
-    uiState: LoginUiState,
-    onAccountChanged: (String) -> Unit,
-    onPasswordChanged: (String) -> Unit,
-    onLoginClick: () -> Unit,
-    onRegisterClick: () -> Unit,
-    onForgotPasswordClick: () -> Unit,
-    onForgotPasswordAccountChanged: (String) -> Unit,
-    onResetPasswordClick: () -> Unit,
-    onDismissForgotPasswordDialog: () -> Unit,
-    onDeleteAllUsersClick: () -> Unit,
-    onConfirmDeleteAllUsers: () -> Unit,
-    onDismissDeleteAllUsersDialog: () -> Unit,
-    modifier: Modifier = Modifier
+    uiState: LoginUiState, // UI 狀態，包含帳號、密碼、錯誤訊息、載入狀態等所有畫面需要的資料
+    onAccountChanged: (String) -> Unit, // 當使用者在帳號欄位輸入時觸發，參數為新的帳號值
+    onPasswordChanged: (String) -> Unit, // 當使用者在密碼欄位輸入時觸發，參數為新的密碼值
+    onLoginClick: () -> Unit, // 當使用者點擊登入按鈕時觸發，執行登入驗證邏輯
+    onRegisterClick: () -> Unit, // 當使用者點擊註冊按鈕時觸發，導航到註冊頁面
+    onForgotPasswordClick: () -> Unit, // 當使用者點擊「重設密碼」按鈕時觸發，顯示重設密碼對話框
+    onForgotPasswordAccountChanged: (String) -> Unit, // 當使用者在重設密碼對話框中輸入帳號時觸發，參數為新的帳號值
+    onResetPasswordClick: () -> Unit, // 當使用者在重設密碼對話框中點擊「重設密碼」按鈕時觸發，執行密碼重設邏輯
+    onDismissForgotPasswordDialog: () -> Unit, // 當使用者關閉重設密碼對話框時觸發（點擊外部、取消按鈕或確定按鈕）
+    onDeleteAllUsersClick: () -> Unit, // 當使用者點擊「刪除所有帳號」按鈕時觸發，顯示確認刪除對話框
+    onConfirmDeleteAllUsers: () -> Unit, // 當使用者在確認對話框中點擊「確定刪除」時觸發，執行刪除所有使用者邏輯
+    onDismissDeleteAllUsersDialog: () -> Unit, // 當使用者關閉刪除所有使用者對話框時觸發（點擊外部或取消按鈕）
+    modifier: Modifier = Modifier // Compose 修飾符，用於調整 UI 組件的樣式、大小、位置等屬性
 ) {
-    val focusManager = LocalFocusManager.current
+    val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
 
     Column(
         modifier = modifier
@@ -217,7 +219,7 @@ private fun ForgotPasswordDialog(
     onResetPasswordClick: () -> Unit,
     onDismissForgotPasswordDialog: () -> Unit
 ) {
-    val isSuccessState = uiState.forgotPasswordSuccessMessage != null
+    val isSuccessState: Boolean = uiState.forgotPasswordSuccessMessage != null  // Boolean：是否為成功狀態
 
     AlertDialog(
         onDismissRequest = if (isSuccessState) {

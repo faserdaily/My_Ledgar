@@ -25,12 +25,12 @@ class TransactionRepository {
     // Firestore 底層操作類別
     // 原理：使用組合模式，TransactionRepository 使用 FirestoreRepository
     // 優點：職責分離，TransactionRepository 專注於交易邏輯
-    private val firestoreRepo = FirestoreRepository()
+    private val firestoreRepo: FirestoreRepository = FirestoreRepository()  // FirestoreRepository：底層資料庫操作類別
     
     // Firestore 集合名稱
     // 原理：所有交易資料都儲存在 "transactions" 集合中
     // Firestore 結構：transactions/{documentId}
-    private val collectionName = "transactions"
+    private val collectionName: String = "transactions"  // String：集合名稱
 
     // ========================================================================
     // 新增一筆交易
@@ -54,9 +54,9 @@ class TransactionRepository {
     // ========================================================================
     suspend fun addTransaction(transaction: Transaction): String? {
         // 將 Transaction 物件轉換為 Map，Firestore 才能儲存
-        val data = transaction.toMap()
+        val data: Map<String, Any> = transaction.toMap()  // Map<String, Any>：Firestore 可接受的資料格式
         // 呼叫底層方法新增文件
-        val result = firestoreRepo.addDocument(collectionName, data)
+        val result: String? = firestoreRepo.addDocument(collectionName, data)  // String?：文件 ID，失敗時為 null
         return result
     }
 
@@ -79,10 +79,10 @@ class TransactionRepository {
     // ========================================================================
     suspend fun getAllTransactions(): List<Transaction> {
         // 取得所有文件的資料（包含 ID 和資料）
-        val documents = firestoreRepo.getDocuments(collectionName)
+        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepo.getDocuments(collectionName)  // List<Pair<String, Map<String, Any>>>：文件列表，每個元素是 (ID, 資料) 配對
         // 將每個文件轉換為 Transaction 物件
         // 使用解構：Pair(id, data) → id 和 data 分別使用
-        val result = documents.map { (id, data) ->
+        val result: List<Transaction> = documents.map { (id: String, data: Map<String, Any>) ->  // String：文件 ID，Map<String, Any>：文件資料
             Transaction.fromMap(id, data)
         }
         return result
@@ -109,10 +109,10 @@ class TransactionRepository {
     // ========================================================================
     suspend fun getTransactionsByCategory(categoryId: String): List<Transaction> {
         // 取得所有交易
-        val allTransactions = getAllTransactions()
+        val allTransactions: List<Transaction> = getAllTransactions()  // List<Transaction>：所有交易列表
         // 篩選出 categoryId 符合的交易
         // it.categoryId == categoryId: 比較字串是否相等
-        val result = allTransactions.filter { it.categoryId == categoryId }
+        val result: List<Transaction> = allTransactions.filter { it.categoryId == categoryId }  // List<Transaction>：符合條件的交易列表
         return result
     }
 
@@ -137,10 +137,10 @@ class TransactionRepository {
     // ========================================================================
     suspend fun getTransactionsByAccount(accountId: String): List<Transaction> {
         // 取得所有交易
-        val allTransactions = getAllTransactions()
+        val allTransactions: List<Transaction> = getAllTransactions()  // List<Transaction>：所有交易列表
         // 篩選出 accountId 符合的交易
         // 注意：accountId 可能為 null，需要處理
-        val result = allTransactions.filter { it.accountId == accountId }
+        val result: List<Transaction> = allTransactions.filter { it.accountId == accountId }  // List<Transaction>：符合條件的交易列表
         return result
     }
 
@@ -165,9 +165,9 @@ class TransactionRepository {
     // ========================================================================
     suspend fun getTransactionsByType(type: TransactionType): List<Transaction> {
         // 取得所有交易
-        val allTransactions = getAllTransactions()
+        val allTransactions: List<Transaction> = getAllTransactions()  // List<Transaction>：所有交易列表
         // 篩選出 type 符合的交易
-        val result = allTransactions.filter { it.type == type }
+        val result: List<Transaction> = allTransactions.filter { it.type == type }  // List<Transaction>：符合條件的交易列表
         return result
     }
 
@@ -193,10 +193,10 @@ class TransactionRepository {
     // ========================================================================
     suspend fun getTransaction(id: String): Transaction? {
         // 取得文件資料
-        val data = firestoreRepo.getDocument(collectionName, id)
+        val data: Map<String, Any>? = firestoreRepo.getDocument(collectionName, id)  // Map<String, Any>?：文件資料，不存在時為 null
         // 如果資料存在，轉換為 Transaction 物件
         if (data != null) {
-            val result = Transaction.fromMap(id, data)
+            val result: Transaction = Transaction.fromMap(id, data)  // Transaction：重建的交易物件
             return result
         } else {
             return null
@@ -229,11 +229,11 @@ class TransactionRepository {
         return if (transaction.id != null) {
             // 建立新的 Transaction 物件，更新 updatedAt
             // copy() 是 data class 的方法，可以複製物件並修改部分欄位
-            val updatedTransaction = transaction.copy(
+            val updatedTransaction: Transaction = transaction.copy(  // Transaction：更新後的交易物件
                 updatedAt = firestoreRepo.serverTimestamp()  // 自動更新時間戳記
             )
             // 轉換為 Map 並更新
-            val data = updatedTransaction.toMap()
+            val data: Map<String, Any> = updatedTransaction.toMap()  // Map<String, Any>：Firestore 可接受的資料格式
             firestoreRepo.updateDocument(collectionName, transaction.id, data)
         } else {
             // 沒有 ID，無法更新
@@ -262,7 +262,7 @@ class TransactionRepository {
     // ========================================================================
     suspend fun deleteTransaction(id: String): Boolean {
         // 呼叫底層方法刪除文件
-        val result = firestoreRepo.deleteDocument(collectionName, id)
+        val result: Boolean = firestoreRepo.deleteDocument(collectionName, id)  // Boolean：操作是否成功
         return result
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.my_money.Logger
+import com.example.my_money.data.models.User
 import com.example.my_money.data.repositories.UserRepository
 import kotlinx.coroutines.launch
 
@@ -68,7 +69,7 @@ class LoginViewModel(
             uiState = uiState.copy(isLoggingIn = true, loginError = null)
 
             try {
-                val user = userRepository.loginUser(uiState.account, uiState.password)
+                val user: User? = userRepository.loginUser(uiState.account, uiState.password)  // User?：登入結果，可能為 null
 
                 if (user != null) {
                     // 登入成功
@@ -148,7 +149,7 @@ class LoginViewModel(
             uiState = uiState.copy(isResettingPassword = true, forgotPasswordError = null)
 
             try {
-                val success = userRepository.resetPassword(uiState.forgotPasswordAccount)
+                val success: Boolean = userRepository.resetPassword(uiState.forgotPasswordAccount)  // Boolean：重設密碼是否成功
 
                 if (success) {
                     // 重設成功，顯示成功訊息（不關閉對話框）
@@ -199,7 +200,7 @@ class LoginViewModel(
             uiState = uiState.copy(isDeletingAllUsers = true)
 
             try {
-                val deleteCount = userRepository.deleteAllUsers()
+                val deleteCount: Int = userRepository.deleteAllUsers()  // Int：刪除的使用者數量
 
                 if (deleteCount > 0) {
                     Logger.log("成功刪除 $deleteCount 個使用者", tag = "LoginViewModel")

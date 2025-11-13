@@ -41,7 +41,7 @@ data class Account(
     // 使用 mapOf() 建立不可變的 Map，確保資料一致性
     // 空值處理：notes 為 null 時轉為空字串，避免 Firestore 儲存 null 值
     fun toMap(): Map<String, Any> {
-        val map: MutableMap<String, Any> = mutableMapOf()
+        val map: MutableMap<String, Any> = mutableMapOf()  // MutableMap<String, Any>：可變的 Map，用於建立 Firestore 資料
         
         map["userId"] = userId
         map["name"] = name
@@ -72,7 +72,7 @@ data class Account(
         //   - data: Firestore 讀取的資料 Map
         // 返回：重建的 Account 物件，如果資料格式錯誤會使用預設值
         fun fromMap(id: String, data: Map<String, Any>): Account {
-            val account = Account(
+            val account: Account = Account(  // Account：重建的帳戶物件
                 id = id,                                                       // 使用傳入的文件 ID
                 userId = data["userId"] as? String ?: "",                     // 使用者 ID，必填欄位
                 name = data["name"] as? String ?: "",                         // 安全轉型，失敗時使用空字串
@@ -133,7 +133,7 @@ data class BillingCycle(
     val cycleLengthInDays: Int? = null
 ) {
         fun toMap(): Map<String, Any> {
-            val map: MutableMap<String, Any> = mutableMapOf()
+            val map: MutableMap<String, Any> = mutableMapOf()  // MutableMap<String, Any>：可變的 Map，用於建立 Firestore 資料
             
             map["statementDay"] = statementDay
             
@@ -153,13 +153,13 @@ data class BillingCycle(
             if (data == null) {
                 return null
             }
-            val statement = (data["statementDay"] as? Number)?.toInt()
+            val statement: Int? = (data["statementDay"] as? Number)?.toInt()  // Int?：結帳日，可能為 null
             if (statement == null) {
                 return null
             }
-            val due = (data["paymentDueDay"] as? Number)?.toInt()
-            val length = (data["cycleLengthInDays"] as? Number)?.toInt()
-            val billingCycle = BillingCycle(statementDay = statement, paymentDueDay = due, cycleLengthInDays = length)
+            val due: Int? = (data["paymentDueDay"] as? Number)?.toInt()  // Int?：繳款日，可能為 null
+            val length: Int? = (data["cycleLengthInDays"] as? Number)?.toInt()  // Int?：週期長度，可能為 null
+            val billingCycle: BillingCycle = BillingCycle(statementDay = statement, paymentDueDay = due, cycleLengthInDays = length)  // BillingCycle：重建的帳單週期物件
             return billingCycle
         }
     }

@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.my_money.navigation.AppDestination
 import com.example.my_money.navigation.AppNavHost
@@ -26,7 +27,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MyMoneyApp() {
-    val navController = rememberNavController()
+    val navController: NavController = rememberNavController()  // NavController：導航控制器，管理畫面導航
     AppNavHost(
         navController = navController,
         startDestination = AppDestination.Login

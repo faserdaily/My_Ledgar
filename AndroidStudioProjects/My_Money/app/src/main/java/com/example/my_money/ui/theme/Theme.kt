@@ -8,16 +8,18 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import android.content.Context
 
-private val DarkColorScheme = darkColorScheme(
+private val DarkColorScheme: ColorScheme = darkColorScheme(  // ColorScheme：深色主題配色方案
     primary = Purple80,
     secondary = PurpleGrey80,
     tertiary = Pink80
 )
 
-private val LightColorScheme = lightColorScheme(
+private val LightColorScheme: ColorScheme = lightColorScheme(  // ColorScheme：淺色主題配色方案
     primary = Purple40,
     secondary = PurpleGrey40,
     tertiary = Pink40
@@ -39,9 +41,9 @@ fun My_MoneyTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val colorScheme: ColorScheme = when {  // ColorScheme：根據設定選擇的配色方案
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
+            val context: Context = LocalContext.current  // Context：Android 上下文，用於動態顏色
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 

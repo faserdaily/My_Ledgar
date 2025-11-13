@@ -1,8 +1,12 @@
 package com.example.my_money.data.repositories
 
 import com.example.my_money.Logger
-import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QueryDocumentSnapshot
+import com.google.firebase.firestore.QuerySnapshot
 import kotlinx.coroutines.tasks.await
 
 // ============================================================================
@@ -27,7 +31,7 @@ class FirestoreRepository {
     // Firestore 資料庫實例
     // 原理：FirebaseFirestore.getInstance() 是單例模式
     // 確保整個應用程式使用同一個資料庫連線，節省資源
-    private val db = FirebaseFirestore.getInstance()
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()  // FirebaseFirestore：Firestore 資料庫實例
 
     // ========================================================================
     // 新增文件到指定集合
@@ -54,10 +58,10 @@ class FirestoreRepository {
         return try {
             // 取得指定集合的參考，然後新增文件
             // add() 是非同步操作，返回 Task<DocumentReference>
-            val result = db.collection(collection)
+            val result: DocumentReference = db.collection(collection)  // DocumentReference：文件引用，包含文件 ID
                 .add(data)
                 .await()  // await() 會暫停 Coroutine，等待操作完成
-            val documentId = result.id     // 返回自動產生的文件 ID
+            val documentId: String = result.id     // String：自動產生的文件 ID
             return documentId
         } catch (e: Exception) {
             // 錯誤處理：使用 Logger 記錄錯誤訊息
@@ -92,14 +96,14 @@ class FirestoreRepository {
     suspend fun getDocuments(collection: String): List<Pair<String, Map<String, Any>>> {
         return try {
             // 取得集合參考，然後查詢所有文件
-            val result = db.collection(collection)
+            val result: QuerySnapshot = db.collection(collection)  // QuerySnapshot：查詢結果的類型
                 .get()
                 .await()  // 等待查詢完成
             
             // 將查詢結果轉換為 Pair 列表
             // document.id: 文件 ID（從文件路徑取得）
             // document.data: 文件資料（Map 格式），可能為 null
-            val documents = result.documents.map { document ->
+            val documents: List<Pair<String, Map<String, Any>>> = result.documents.map { document: QueryDocumentSnapshot ->  // QueryDocumentSnapshot：查詢結果中的單一文件
                 Pair(document.id, document.data ?: emptyMap())  // null 時使用空 Map
             }
             return documents
@@ -133,11 +137,11 @@ class FirestoreRepository {
     suspend fun getDocument(collection: String, documentId: String): Map<String, Any>? {
         return try {
             // 取得指定文件的參考，然後讀取資料
-            val result = db.collection(collection)
+            val result: DocumentSnapshot = db.collection(collection)  // DocumentSnapshot：文件快照，包含文件資料
                 .document(documentId)
                 .get()
                 .await()
-            val data = result.data  // 返回文件資料，不存在時為 null
+            val data: Map<String, Any>? = result.data  // Map<String, Any>?：文件資料，不存在時為 null
             return data
         } catch (e: Exception) {
             Logger.log("讀取文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
@@ -178,7 +182,7 @@ class FirestoreRepository {
                 .document(documentId)
                 .set(data)  // set() 會完全替換文件資料
                 .await()
-            val success = true  // 成功時返回 true
+            val success: Boolean = true  // Boolean：操作是否成功
             return success
         } catch (e: Exception) {
             Logger.log("更新文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
@@ -214,7 +218,7 @@ class FirestoreRepository {
                 .document(documentId)
                 .delete()  // 永久刪除文件
                 .await()
-            val success = true  // 成功時返回 true
+            val success: Boolean = true  // Boolean：操作是否成功
             return success
         } catch (e: Exception) {
             Logger.log("刪除文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
@@ -245,7 +249,7 @@ class FirestoreRepository {
     //   - 伺服器時間可能與本地時間有差異
     // ========================================================================
     fun serverTimestamp(): FieldValue {
-        val result = FieldValue.serverTimestamp()
+        val result: FieldValue = FieldValue.serverTimestamp()  // FieldValue：Firestore 的特殊值，代表伺服器時間戳記
         return result
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.my_money.Logger
+import com.example.my_money.data.models.User
 import com.example.my_money.data.repositories.UserRepository
 import kotlinx.coroutines.launch
 
@@ -43,9 +44,9 @@ class RegisterViewModel(
     }
 
     fun onRegisterClick() {
-        val account = uiState.account.trim()
-        val password = uiState.password
-        val confirmPassword = uiState.confirmPassword
+        val account: String = uiState.account.trim()  // String：處理後的帳號（去除前後空白）
+        val password: String = uiState.password  // String：密碼
+        val confirmPassword: String = uiState.confirmPassword  // String：確認密碼
 
         if (account.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
             updateState { copy(errorMessage = "請完整輸入帳號與密碼") }
@@ -61,7 +62,7 @@ class RegisterViewModel(
 
         viewModelScope.launch {
             try {
-                val user = userRepository.registerUser(account, password)
+                val user: User = userRepository.registerUser(account, password)  // User：註冊成功的使用者物件
                 Logger.log("使用者註冊成功 [帳號: $account, ID: ${user.id}]", tag = "RegisterViewModel")
                 updateState { copy(isLoading = false, registrationSuccess = true) }
             } catch (e: IllegalStateException) {

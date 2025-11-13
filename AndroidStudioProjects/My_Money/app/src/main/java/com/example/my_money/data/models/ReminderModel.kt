@@ -33,7 +33,7 @@ data class Reminder(
     // - 空字串代表未設定，可保持欄位存在以方便查詢
     // - remindAt/createdAt/ completedAt 可能是 FieldValue 或 Timestamp，Firestore 會自動轉換
     fun toMap(): Map<String, Any> {
-        val map: MutableMap<String, Any> = mutableMapOf()
+        val map: MutableMap<String, Any> = mutableMapOf()  // MutableMap<String, Any>：可變的 Map，用於建立 Firestore 資料
         
         map["title"] = title
         map["remindAt"] = remindAt
@@ -74,16 +74,16 @@ data class Reminder(
         // - 若時間戳記遺失，預設 fallback 為 serverTimestamp()
         // - status 使用 sealed class 的 fromValue() 轉換字串
         fun fromMap(id: String, data: Map<String, Any>): Reminder {
-            val messageString = data["message"] as? String
-            val message = if (messageString != null && messageString.isNotBlank()) messageString else null
+            val messageString: String? = data["message"] as? String  // String?：訊息字串，可能為 null
+            val message: String? = if (messageString != null && messageString.isNotBlank()) messageString else null  // String?：處理後的訊息，空字串轉為 null
             
-            val transactionIdString = data["transactionId"] as? String
-            val transactionId = if (transactionIdString != null && transactionIdString.isNotBlank()) transactionIdString else null
+            val transactionIdString: String? = data["transactionId"] as? String  // String?：交易 ID 字串，可能為 null
+            val transactionId: String? = if (transactionIdString != null && transactionIdString.isNotBlank()) transactionIdString else null  // String?：處理後的交易 ID，空字串轉為 null
             
-            val accountIdString = data["accountId"] as? String
-            val accountId = if (accountIdString != null && accountIdString.isNotBlank()) accountIdString else null
+            val accountIdString: String? = data["accountId"] as? String  // String?：帳戶 ID 字串，可能為 null
+            val accountId: String? = if (accountIdString != null && accountIdString.isNotBlank()) accountIdString else null  // String?：處理後的帳戶 ID，空字串轉為 null
             
-            val reminder = Reminder(
+            val reminder: Reminder = Reminder(  // Reminder：重建的提醒物件
                 id = id,
                 title = data["title"] as? String ?: "",
                 message = message,

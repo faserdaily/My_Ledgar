@@ -27,11 +27,11 @@ import com.example.my_money.data.models.AccountType
 // ============================================================================
 class AccountRepository {
     // Firestore 底層操作類別
-    private val firestoreRepo = FirestoreRepository()
+    private val firestoreRepo: FirestoreRepository = FirestoreRepository()  // FirestoreRepository：底層資料庫操作類別
     
     // Firestore 集合名稱
     // 所有帳戶資料都儲存在 "accounts" 集合中
-    private val collectionName = "accounts"
+    private val collectionName: String = "accounts"  // String：集合名稱
 
     // ========================================================================
     // 新增一個帳戶
@@ -57,9 +57,9 @@ class AccountRepository {
     // ========================================================================
     suspend fun addAccount(account: Account): String? {
         // 將 Account 物件轉換為 Map
-        val data = account.toMap()
+        val data: Map<String, Any> = account.toMap()  // Map<String, Any>：Firestore 可接受的資料格式
         // 新增文件並返回 ID
-        val result = firestoreRepo.addDocument(collectionName, data)
+        val result: String? = firestoreRepo.addDocument(collectionName, data)  // String?：文件 ID，失敗時為 null
         return result
     }
 
@@ -82,9 +82,9 @@ class AccountRepository {
     // ========================================================================
     suspend fun getAllAccounts(): List<Account> {
         // 取得所有文件的資料
-        val documents = firestoreRepo.getDocuments(collectionName)
+        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepo.getDocuments(collectionName)  // List<Pair<String, Map<String, Any>>>：文件列表，每個元素是 (ID, 資料) 配對
         // 將每個文件轉換為 Account 物件
-        val result = documents.map { (id, data) ->
+        val result: List<Account> = documents.map { (id: String, data: Map<String, Any>) ->  // String：文件 ID，Map<String, Any>：文件資料
             Account.fromMap(id, data)
         }
         return result
@@ -116,9 +116,9 @@ class AccountRepository {
     // ========================================================================
     suspend fun getAccountsByUserId(userId: String): List<Account> {
         // 取得所有帳戶
-        val allAccounts = getAllAccounts()
+        val allAccounts: List<Account> = getAllAccounts()  // List<Account>：所有帳戶列表
         // 篩選出 userId 符合的帳戶
-        val result = allAccounts.filter { it.userId == userId }
+        val result: List<Account> = allAccounts.filter { it.userId == userId }  // List<Account>：符合條件的帳戶列表
         return result
     }
 
@@ -148,9 +148,9 @@ class AccountRepository {
     // ========================================================================
     suspend fun getAccountsByType(type: AccountType): List<Account> {
         // 取得所有帳戶
-        val allAccounts = getAllAccounts()
+        val allAccounts: List<Account> = getAllAccounts()  // List<Account>：所有帳戶列表
         // 篩選出 type 符合的帳戶
-        val result = allAccounts.filter { it.type == type }
+        val result: List<Account> = allAccounts.filter { it.type == type }  // List<Account>：符合條件的帳戶列表
         return result
     }
 
@@ -177,10 +177,10 @@ class AccountRepository {
     // ========================================================================
     suspend fun getAccount(id: String): Account? {
         // 取得文件資料
-        val data = firestoreRepo.getDocument(collectionName, id)
+        val data: Map<String, Any>? = firestoreRepo.getDocument(collectionName, id)  // Map<String, Any>?：文件資料，不存在時為 null
         // 如果資料存在，轉換為 Account 物件
         if (data != null) {
-            val result = Account.fromMap(id, data)
+            val result: Account = Account.fromMap(id, data)  // Account：重建的帳戶物件
             return result
         } else {
             return null
@@ -211,7 +211,7 @@ class AccountRepository {
         // 檢查是否有 ID
         return if (account.id != null) {
             // 轉換為 Map 並更新
-            val data = account.toMap()
+            val data: Map<String, Any> = account.toMap()  // Map<String, Any>：Firestore 可接受的資料格式
             firestoreRepo.updateDocument(collectionName, account.id, data)
         } else {
             // 沒有 ID，無法更新
@@ -246,11 +246,11 @@ class AccountRepository {
     // ========================================================================
     suspend fun updateAccountBalance(accountId: String, newBalance: Double): Boolean {
         // 先讀取現有帳戶資料
-        val account = getAccount(accountId)
+        val account: Account? = getAccount(accountId)  // Account?：帳戶物件，不存在時為 null
         // 如果帳戶存在，更新餘額
         return if (account != null) {
             // 使用 copy() 建立新物件，只修改 balance
-            val updatedAccount = account.copy(balance = newBalance)
+            val updatedAccount: Account = account.copy(balance = newBalance)  // Account：更新後的帳戶物件
             // 更新帳戶
             updateAccount(updatedAccount)
         } else {
@@ -281,7 +281,7 @@ class AccountRepository {
     // ========================================================================
     suspend fun deleteAccount(id: String): Boolean {
         // 呼叫底層方法刪除文件
-        val result = firestoreRepo.deleteDocument(collectionName, id)
+        val result: Boolean = firestoreRepo.deleteDocument(collectionName, id)  // Boolean：操作是否成功
         return result
     }
 }

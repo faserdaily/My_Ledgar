@@ -16,14 +16,14 @@ object Logger {
     // 使用 @Volatile 確保多線程環境下的可見性，避免快取問題
     // 使用 applicationContext 而不是 Activity Context，避免記憶體洩漏
     @Volatile
-    private var appContext: Context? = null
+    private var appContext: Context? = null  // Context?：應用程式上下文，可能為 null
     
     // 初始化時保存 applicationContext，因為它與應用程式生命週期一致，不會造成洩漏
     fun init(context: Context) {
         appContext = context.applicationContext
     }
     
-    private fun getContext(): Context? {
+    private fun getContext(): Context? {  // Context?：返回應用程式上下文，可能為 null
         return appContext
     }
 
@@ -36,7 +36,7 @@ object Logger {
         Tonoff: Boolean = false,
         tag: String = DEFAULT_TAG
     ) {
-        val messageStr: String = message.toString()
+        val messageStr: String = message.toString()  // String：轉換後的訊息字串
 
         // 預設開啟 Log 輸出，方便開發時除錯
         if (Lonoff) {
@@ -46,7 +46,7 @@ object Logger {
         // Toast 預設關閉，只在需要時開啟，避免干擾使用者
         if (Tonoff) {
             // 優先使用傳入的 context，如果沒有則使用保存的 appContext
-            val toastContext = context ?: getContext()
+            val toastContext: Context? = context ?: getContext()  // Context?：用於顯示 Toast 的上下文，可能為 null
             if (toastContext != null) {
                 Toast.makeText(toastContext, messageStr, TOAST_DURATION).show()
             } else {

@@ -42,7 +42,7 @@ data class Budget(
     // 原理：Firestore 需要基本型別，需要轉換物件
     // 空值處理：可選欄位為 null 時轉為空字串
     fun toMap(): Map<String, Any> {
-        val map: MutableMap<String, Any> = mutableMapOf()
+        val map: MutableMap<String, Any> = mutableMapOf()  // MutableMap<String, Any>：可變的 Map，用於建立 Firestore 資料
         
         map["categoryId"] = categoryId
         map["period"] = period.value
@@ -88,14 +88,14 @@ data class Budget(
         //   - period 轉換失敗時預設為 MONTHLY（每月）
         fun fromMap(id: String, data: Map<String, Any>): Budget {
             // 提取基本數值，避免重複轉換
-            val amount = (data["amount"] as? Number)?.toDouble() ?: 0.0
-            val spentAmount = (data["spentAmount"] as? Number)?.toDouble() ?: 0.0
+            val amount: Double = (data["amount"] as? Number)?.toDouble() ?: 0.0  // Double：預算金額
+            val spentAmount: Double = (data["spentAmount"] as? Number)?.toDouble() ?: 0.0  // Double：已花費金額
             
             // 優先使用資料庫中的 remainingAmount，否則計算 amount - spentAmount
-            val remainingAmount = (data["remainingAmount"] as? Number)?.toDouble()
+            val remainingAmount: Double = (data["remainingAmount"] as? Number)?.toDouble()  // Double：剩餘金額
                 ?: (amount - spentAmount)
             
-            val budget = Budget(
+            val budget: Budget = Budget(  // Budget：重建的預算物件
                 id = id,                                                       // 文件 ID
                 categoryId = data["categoryId"] as? String ?: "",           // 類別 ID，必填
                 period = BudgetPeriod.fromValue(                              // sealed class 轉換
