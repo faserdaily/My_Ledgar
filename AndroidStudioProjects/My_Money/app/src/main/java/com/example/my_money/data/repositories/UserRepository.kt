@@ -48,7 +48,7 @@ class UserRepository(
 
             Logger.log("使用者註冊成功 [帳號: $account, ID: ${docRef.id}]", tag = "UserRepository")
             val result = user.copy(id = docRef.id)
-            return result
+            result  // 直接返回變數，不需要 return（因為外層已經有 return try）
         } catch (e: IllegalStateException) {
             // 重新拋出業務邏輯異常（帳號已存在）
             throw e
@@ -73,26 +73,35 @@ class UserRepository(
 
             if (querySnapshot.isEmpty) {
                 Logger.log("登入失敗：帳號不存在 [$account]", tag = "UserRepository")
-                return null
-            }
-
-            // 2. 取得使用者資料
-            val document = querySnapshot.documents.first()
-            val userData = document.data ?: return null
-            val storedPassword = userData["password"] as? String ?: return null
-
-            // 3. 驗證密碼（直接比對明碼）
-            if (password == storedPassword) {
-                // 登入成功
-                Logger.log("登入成功 [帳號: $account]", tag = "UserRepository")
-                return User.fromMap(document.id, userData)
+                null  // 直接返回 null，不需要 return
             } else {
-                Logger.log("登入失敗：密碼錯誤 [帳號: $account]", tag = "UserRepository")
-                return null
+                // 2. 取得使用者資料
+                val document = querySnapshot.documents.first()
+                val userData = document.data
+                
+                if (userData == null) {
+                    null  // 直接返回 null
+                } else {
+                    val storedPassword = userData["password"] as? String
+                    
+                    if (storedPassword == null) {
+                        null  // 直接返回 null
+                    } else {
+                        // 3. 驗證密碼（直接比對明碼）
+                        if (password == storedPassword) {
+                            // 登入成功
+                            Logger.log("登入成功 [帳號: $account]", tag = "UserRepository")
+                            User.fromMap(document.id, userData)  // 直接返回，不需要 return
+                        } else {
+                            Logger.log("登入失敗：密碼錯誤 [帳號: $account]", tag = "UserRepository")
+                            null  // 直接返回 null
+                        }
+                    }
+                }
             }
         } catch (e: Exception) {
             Logger.log("登入失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
-            return null
+            null  // 直接返回 null，不需要 return
         }
     }
 
@@ -117,24 +126,24 @@ class UserRepository(
 
             if (querySnapshot.isEmpty) {
                 Logger.log("重設密碼失敗：帳號不存在 [$account]", tag = "UserRepository")
-                return false // 帳號不存在
+                false  // 帳號不存在，直接返回 false
+            } else {
+                // 2. 取得使用者文件 ID
+                val document = querySnapshot.documents.first()
+                val userId = document.id
+
+                // 3. 更新密碼為 "1111"（明碼）
+                db.collection(collectionName)
+                    .document(userId)
+                    .update("password", "1111")
+                    .await()
+
+                Logger.log("密碼重設成功 [帳號: $account]", tag = "UserRepository")
+                true  // 成功重設，直接返回 true
             }
-
-            // 2. 取得使用者文件 ID
-            val document = querySnapshot.documents.first()
-            val userId = document.id
-
-            // 3. 更新密碼為 "1111"（明碼）
-            db.collection(collectionName)
-                .document(userId)
-                .update("password", "1111")
-                .await()
-
-            Logger.log("密碼重設成功 [帳號: $account]", tag = "UserRepository")
-            return true // 成功重設
         } catch (e: Exception) {
             Logger.log("重設密碼失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
-            return false
+            false  // 直接返回 false，不需要 return
         }
     }
 
@@ -155,25 +164,25 @@ class UserRepository(
 
             if (querySnapshot.isEmpty) {
                 Logger.log("沒有使用者需要刪除", tag = "UserRepository")
-                return 0
-            }
+                0  // 直接返回 0
+            } else {
+                // 2. 批次刪除所有文件
+                val batch = db.batch()
+                var deleteCount = 0
+                
+                querySnapshot.documents.forEach { document ->
+                    batch.delete(document.reference)
+                    deleteCount++
+                }
+                
+                batch.commit().await()
 
-            // 2. 批次刪除所有文件
-            val batch = db.batch()
-            var deleteCount = 0
-            
-            querySnapshot.documents.forEach { document ->
-                batch.delete(document.reference)
-                deleteCount++
+                Logger.log("成功刪除 $deleteCount 個使用者", tag = "UserRepository")
+                deleteCount  // 直接返回 deleteCount，不需要 return
             }
-            
-            batch.commit().await()
-
-            Logger.log("成功刪除 $deleteCount 個使用者", tag = "UserRepository")
-            return deleteCount
         } catch (e: Exception) {
             Logger.log("刪除所有使用者失敗: ${e.message}", tag = "UserRepository")
-            return 0
+            0  // 直接返回 0，不需要 return
         }
     }
 }
