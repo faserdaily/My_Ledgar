@@ -32,9 +32,6 @@ fun AppNavHost(
                 },
                 onRegister = {
                     navController.navigate(AppDestination.Register.route)
-                },
-                onForgotPassword = {
-                    // TODO: 導向忘記密碼畫面
                 }
             )
         }
@@ -44,8 +41,6 @@ fun AppNavHost(
                 onNavigateBack = { navController.popBackStack() }
             )
         }
-
-        // TODO: composable(AppDestination.ForgotPassword.route) { ... }
     }
 }
 

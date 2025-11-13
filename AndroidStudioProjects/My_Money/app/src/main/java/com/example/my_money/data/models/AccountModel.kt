@@ -9,8 +9,15 @@ package com.example.my_money.data.models
 // 設計原理：
 // 1. 使用 data class 可以自動生成 equals(), hashCode(), toString() 等方法
 // 2. id 為可選，因為新增時 Firestore 會自動產生 ID
-// 3. balance 預設為 0.0，表示新帳戶初始餘額為零
-// 4. notes 為可選，允許使用者添加額外說明
+// 3. userId 為必填，用於關聯帳戶與使用者，確保資料隔離
+// 4. balance 預設為 0.0，表示新帳戶初始餘額為零
+// 5. notes 為可選，允許使用者添加額外說明
+//
+// 資料關聯：
+// User.id → Account.userId（一對多）
+// 一個使用者可以有多個帳戶，每個帳戶屬於一個使用者
+// Account.id → Transaction.accountId（一對多）
+// 一個帳戶可以對應多筆交易
 //
 // 資料轉換：
 // - toMap(): 將物件轉換為 Map，用於儲存到 Firestore
@@ -18,6 +25,7 @@ package com.example.my_money.data.models
 // ============================================================================
 data class Account(
     val id: String? = null,         // Firestore 文件 ID，新增時為 null，讀取時由 Firestore 自動填入
+    val userId: String,             // 所屬使用者 ID，參照 User 集合，必填欄位
     val name: String,               // 帳戶名稱，例如："現金"、"台新銀行"、"信用卡"
     val type: AccountType,          // 帳戶類型，用於分類和篩選
     val balance: Double = 0.0,      // 目前餘額，預設為 0.0（新帳戶初始餘額）
@@ -35,6 +43,7 @@ data class Account(
     fun toMap(): Map<String, Any> {
         val map: MutableMap<String, Any> = mutableMapOf()
         
+        map["userId"] = userId
         map["name"] = name
         map["type"] = type.value
         map["balance"] = balance
@@ -65,6 +74,7 @@ data class Account(
         fun fromMap(id: String, data: Map<String, Any>): Account {
             val account = Account(
                 id = id,                                                       // 使用傳入的文件 ID
+                userId = data["userId"] as? String ?: "",                     // 使用者 ID，必填欄位
                 name = data["name"] as? String ?: "",                         // 安全轉型，失敗時使用空字串
                 type = AccountType.fromValue(data["type"] as? String),        // sealed class 轉換
                 balance = (data["balance"] as? Number)?.toDouble() ?: 0.0,     // 支援 Number 型別（Int/Double），轉為 Double

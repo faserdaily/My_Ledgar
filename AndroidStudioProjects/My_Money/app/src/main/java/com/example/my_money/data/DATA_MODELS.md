@@ -62,6 +62,7 @@ data/
 
 **欄位：**
 - `id: String?` - 主鍵
+- `userId: String` - 所屬使用者 ID（參照 User 集合，必填）
 - `name: String` - 帳戶名稱（如：現金、銀行帳戶）
 - `type: AccountType` - 帳戶類型（sealed class）
 - `balance: Double` - 目前餘額
@@ -199,6 +200,7 @@ val repo = AccountRepository()
 
 // 新增帳戶
 val account = Account(
+    userId = "user_id_here",  // 所屬使用者 ID
     name = "現金",
     type = AccountType.Cash,
     balance = 1000.0,
@@ -210,6 +212,9 @@ val id = repo.addAccount(account)
 
 // 取得所有帳戶
 val accounts = repo.getAllAccounts()
+
+// 根據使用者 ID 取得帳戶
+val userAccounts = repo.getAccountsByUserId("user_id_here")
 
 // 更新帳戶餘額
 repo.updateAccountBalance("account_id", 1500.0)
@@ -280,6 +285,9 @@ println("新使用者 ID = ${user.id}")
 
 ## 🔗 資料關聯
 
+- **User** → **Account**：透過 `userId` 參照（一對多）
+  - 一個使用者可以有多個帳戶
+  - 每個帳戶屬於一個使用者
 - **Transaction** → **Category**：透過 `categoryId` 參照
 - **Transaction** → **Account**：透過 `accountId` 參照（可選）
 - **Budget** → **Category**：透過 `categoryId` 參照

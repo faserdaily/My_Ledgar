@@ -1,5 +1,6 @@
 package com.example.my_money.data.repositories
 
+import com.example.my_money.Logger
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.tasks.await
@@ -59,8 +60,8 @@ class FirestoreRepository {
             val documentId = result.id     // 返回自動產生的文件 ID
             return documentId
         } catch (e: Exception) {
-            // 錯誤處理：印出堆疊追蹤，方便除錯
-            e.printStackTrace()
+            // 錯誤處理：使用 Logger 記錄錯誤訊息
+            Logger.log("新增文件失敗 [集合: $collection]: ${e.message}", tag = "FirestoreRepository")
             null  // 返回 null 表示失敗
         }
     }
@@ -103,7 +104,7 @@ class FirestoreRepository {
             }
             return documents
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log("讀取文件列表失敗 [集合: $collection]: ${e.message}", tag = "FirestoreRepository")
             emptyList()  // 失敗時返回空列表
         }
     }
@@ -139,7 +140,7 @@ class FirestoreRepository {
             val data = result.data  // 返回文件資料，不存在時為 null
             return data
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log("讀取文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
             null  // 失敗時返回 null
         }
     }
@@ -180,7 +181,7 @@ class FirestoreRepository {
             val success = true  // 成功時返回 true
             return success
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log("更新文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
             false  // 失敗時返回 false
         }
     }
@@ -216,7 +217,7 @@ class FirestoreRepository {
             val success = true  // 成功時返回 true
             return success
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.log("刪除文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
             false  // 失敗時返回 false
         }
     }

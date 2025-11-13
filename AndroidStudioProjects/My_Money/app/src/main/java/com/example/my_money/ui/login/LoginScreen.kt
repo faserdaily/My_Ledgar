@@ -6,14 +6,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
@@ -21,31 +24,53 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.tooling.preview.Preview
+import android.widget.Toast
 
 // ============================================================================
 // LoginRoute
 // ============================================================================
 // 提供給 Activity/NavHost 呼叫的進入點，負責取得 ViewModel 並繫結 UI。
 // 設計原理：
-// 1. 由上層傳入導航事件（onLogin/onRegister/onForgotPassword），維持層級分離
-// 2. ViewModel 單純負責管理輸入狀態，不直接控制導航
+// 1. 由上層傳入導航事件（onLogin/onRegister），維持層級分離
+// 2. 重設密碼功能改為對話框，由 ViewModel 直接處理
 // 3. 保留預設 viewModel()，方便 NavGraph 使用 Hilt 或其它 DI 時替換
 // ============================================================================
 @Composable
 fun LoginRoute(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
-    onForgotPassword: () -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
     val uiState = viewModel.uiState
+    val context = LocalContext.current
+    
     LoginScreen(
         uiState = uiState,
         onAccountChanged = viewModel::onAccountChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
-        onLoginClick = onLogin,
+        onLoginClick = { 
+            viewModel.onLoginClick { account ->
+                // 登入成功，顯示 Toast
+                Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
+                // 如果未來有主頁面，可以在這裡呼叫 onLogin()
+            }
+        },
         onRegisterClick = onRegister,
-        onForgotPasswordClick = onForgotPassword
+        onForgotPasswordClick = viewModel::showForgotPasswordDialog,
+        onForgotPasswordAccountChanged = viewModel::onForgotPasswordAccountChanged,
+        onResetPasswordClick = viewModel::onResetPasswordClick,
+        onDismissForgotPasswordDialog = viewModel::dismissForgotPasswordDialog,
+        onDeleteAllUsersClick = viewModel::showDeleteAllUsersDialog,
+        onConfirmDeleteAllUsers = {
+            viewModel.onDeleteAllUsersClick { deleteCount ->
+                if (deleteCount > 0) {
+                    Toast.makeText(context, "已刪除 $deleteCount 個帳號", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "沒有帳號需要刪除", Toast.LENGTH_SHORT).show()
+                }
+            }
+        },
+        onDismissDeleteAllUsersDialog = viewModel::dismissDeleteAllUsersDialog
     )
 }
 
@@ -57,6 +82,7 @@ fun LoginRoute(
 // 1. 使用 Column + spacing 建構簡潔排版，適合日後插入 logo 或版權資訊
 // 2. FocusManager 在按下登入時自動收起鍵盤
 // 3. 所有行為透過回呼傳遞，保持組件可測試與可重用
+// 4. 包含重設密碼對話框 UI
 // ============================================================================
 @Composable
 fun LoginScreen(
@@ -66,6 +92,12 @@ fun LoginScreen(
     onLoginClick: () -> Unit,
     onRegisterClick: () -> Unit,
     onForgotPasswordClick: () -> Unit,
+    onForgotPasswordAccountChanged: (String) -> Unit,
+    onResetPasswordClick: () -> Unit,
+    onDismissForgotPasswordDialog: () -> Unit,
+    onDeleteAllUsersClick: () -> Unit,
+    onConfirmDeleteAllUsers: () -> Unit,
+    onDismissDeleteAllUsersDialog: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
@@ -106,6 +138,15 @@ fun LoginScreen(
                 keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth()
             )
+            
+            // 顯示登入錯誤訊息
+            if (uiState.loginError != null) {
+                Text(
+                    text = uiState.loginError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         Button(
@@ -113,10 +154,11 @@ fun LoginScreen(
                 focusManager.clearFocus()
                 onLoginClick()
             },
+            enabled = !uiState.isLoggingIn, // 登入中時禁用按鈕
             modifier = Modifier
                 .fillMaxWidth()
         ) {
-            Text("登入")
+            Text(if (uiState.isLoggingIn) "登入中..." else "登入")
         }
 
         Column(
@@ -124,12 +166,143 @@ fun LoginScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-        TextButton(onClick = onRegisterClick) {
-            Text("註冊")
+            TextButton(onClick = onRegisterClick) {
+                Text("註冊")
+            }
+            TextButton(onClick = onForgotPasswordClick) {
+                Text("重設密碼")
+            }
+            TextButton(onClick = onDeleteAllUsersClick) {
+                Text("刪除所有帳號")
+            }
         }
-        TextButton(onClick = onForgotPasswordClick) {
-            Text("忘記密碼")
+    }
+
+    // 重設密碼對話框
+    // 功能：根據狀態顯示重設密碼對話框
+    if (uiState.showForgotPasswordDialog) {
+        ForgotPasswordDialog(
+            uiState = uiState,
+            onForgotPasswordAccountChanged = onForgotPasswordAccountChanged,
+            onResetPasswordClick = onResetPasswordClick,
+            onDismissForgotPasswordDialog = onDismissForgotPasswordDialog
+        )
+    }
+
+    // 刪除所有使用者對話框
+    // 功能：顯示確認刪除所有使用者的對話框
+    if (uiState.showDeleteAllUsersDialog) {
+        DeleteAllUsersDialog(
+            uiState = uiState,
+            onConfirmDelete = onConfirmDeleteAllUsers,
+            onDismissDialog = onDismissDeleteAllUsersDialog
+        )
+    }
+}
+
+// ============================================================================
+// ForgotPasswordDialog
+// ============================================================================
+// 重設密碼對話框 Composable
+// 功能：顯示重設密碼對話框，讓使用者輸入帳號並重設密碼
+// 原理：
+// 1. 根據 uiState 顯示不同內容（輸入階段或成功階段）
+// 2. 成功階段只能點擊「確定」關閉，不允許點擊外部關閉
+// 3. 輸入階段可以點擊外部或「取消」關閉
+// ============================================================================
+@Composable
+private fun ForgotPasswordDialog(
+    uiState: LoginUiState,
+    onForgotPasswordAccountChanged: (String) -> Unit,
+    onResetPasswordClick: () -> Unit,
+    onDismissForgotPasswordDialog: () -> Unit
+) {
+    val isSuccessState = uiState.forgotPasswordSuccessMessage != null
+
+    AlertDialog(
+        onDismissRequest = if (isSuccessState) {
+            // 成功階段：不允許點擊外部關閉，只能點擊「確定」
+            {}
+        } else {
+            // 輸入階段：允許點擊外部關閉
+            onDismissForgotPasswordDialog
+        },
+        title = {
+            Text("重設密碼")
+        },
+        text = {
+            ForgotPasswordDialogContent(
+                uiState = uiState,
+                onForgotPasswordAccountChanged = onForgotPasswordAccountChanged
+            )
+        },
+        confirmButton = {
+            if (isSuccessState) {
+                Button(onClick = onDismissForgotPasswordDialog) {
+                    Text("確定")
+                }
+            } else {
+                Button(
+                    onClick = onResetPasswordClick,
+                    enabled = !uiState.isResettingPassword
+                ) {
+                    Text(if (uiState.isResettingPassword) "處理中..." else "重設密碼")
+                }
+            }
+        },
+        dismissButton = {
+            if (!isSuccessState) {
+                OutlinedButton(
+                    onClick = onDismissForgotPasswordDialog,
+                    enabled = !uiState.isResettingPassword
+                ) {
+                    Text("取消")
+                }
+            }
         }
+    )
+}
+
+// ============================================================================
+// ForgotPasswordDialogContent
+// ============================================================================
+// 重設密碼對話框內容
+// 功能：根據狀態顯示輸入欄位或成功訊息
+// 原理：使用條件判斷切換顯示內容，保持 UI 一致性
+// ============================================================================
+@Composable
+private fun ForgotPasswordDialogContent(
+    uiState: LoginUiState,
+    onForgotPasswordAccountChanged: (String) -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        if (uiState.forgotPasswordSuccessMessage != null) {
+            // 成功階段：顯示成功訊息
+            Text(
+                text = uiState.forgotPasswordSuccessMessage,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        } else {
+            // 輸入階段：顯示帳號輸入欄位和錯誤訊息
+            OutlinedTextField(
+                value = uiState.forgotPasswordAccount,
+                onValueChange = onForgotPasswordAccountChanged,
+                label = { Text("帳號") },
+                singleLine = true,
+                enabled = !uiState.isResettingPassword,
+                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (uiState.forgotPasswordError != null) {
+                Text(
+                    text = uiState.forgotPasswordError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
     }
 }
@@ -146,7 +319,67 @@ private fun LoginScreenPreview() {
         onPasswordChanged = {},
         onLoginClick = {},
         onRegisterClick = {},
-        onForgotPasswordClick = {}
+        onForgotPasswordClick = {},
+        onForgotPasswordAccountChanged = {},
+        onResetPasswordClick = {},
+        onDismissForgotPasswordDialog = {},
+        onDeleteAllUsersClick = {},
+        onConfirmDeleteAllUsers = {},
+        onDismissDeleteAllUsersDialog = {}
+    )
+}
+
+// ============================================================================
+// DeleteAllUsersDialog
+// ============================================================================
+// 刪除所有使用者確認對話框
+// 功能：顯示確認刪除所有使用者的對話框
+// 原理：
+// 1. 警告使用者這是危險操作
+// 2. 顯示刪除中的狀態
+// 3. 確認後執行刪除操作
+// ============================================================================
+@Composable
+private fun DeleteAllUsersDialog(
+    uiState: LoginUiState,
+    onConfirmDelete: () -> Unit,
+    onDismissDialog: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = {
+            if (!uiState.isDeletingAllUsers) {
+                onDismissDialog()
+            }
+        },
+        title = {
+            Text("刪除所有帳號")
+        },
+        text = {
+            Text(
+                text = if (uiState.isDeletingAllUsers) {
+                    "正在刪除所有帳號..."
+                } else {
+                    "確定要刪除所有帳號嗎？此操作無法復原！"
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirmDelete,
+                enabled = !uiState.isDeletingAllUsers
+            ) {
+                Text(if (uiState.isDeletingAllUsers) "刪除中..." else "確定刪除")
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                onClick = onDismissDialog,
+                enabled = !uiState.isDeletingAllUsers
+            ) {
+                Text("取消")
+            }
+        }
     )
 }
 
