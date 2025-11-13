@@ -14,6 +14,10 @@ import com.example.my_money.ui.register.RegisterRoute
 // 應用程式的主要 NavHost，集中管理各頁面的 navigation graph。
 // 透過 startDestination 參數可彈性指定起始畫面，方便未來支援登入狀態判斷。
 // ============================================================================
+// 主要 Composable：
+//  - `AppNavHost()` - 應用程式的主要導航主機，定義所有路由
+//  - 路由定義：Login（登入）、Register（註冊）
+// ============================================================================
 @Composable
 fun AppNavHost(
     navController: NavHostController,

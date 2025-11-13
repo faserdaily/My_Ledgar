@@ -9,6 +9,19 @@ package com.example.my_money.ui.login
 // 2. 包含登入錯誤訊息、載入狀態等欄位
 // 3. 包含重設密碼對話框的狀態管理
 // ============================================================================
+// 主要屬性：
+//  - `account` - 帳號輸入
+//  - `password` - 密碼輸入
+//  - `loginError` - 登入錯誤訊息
+//  - `isLoggingIn` - 是否正在登入
+//  - `showForgotPasswordDialog` - 是否顯示重設密碼對話框
+//  - `forgotPasswordAccount` - 重設密碼對話框中的帳號輸入
+//  - `forgotPasswordError` - 重設密碼錯誤訊息
+//  - `forgotPasswordSuccessMessage` - 重設密碼成功訊息
+//  - `isResettingPassword` - 是否正在重設密碼
+//  - `showDeleteAllUsersDialog` - 是否顯示刪除所有使用者對話框
+//  - `isDeletingAllUsers` - 是否正在刪除所有使用者
+// ============================================================================
 data class LoginUiState(
     val account: String = "",
     val password: String = "",

@@ -37,6 +37,14 @@ import androidx.compose.ui.focus.FocusManager
 // 2. 重設密碼功能改為對話框，由 ViewModel 直接處理
 // 3. 保留預設 viewModel()，方便 NavGraph 使用 Hilt 或其它 DI 時替換
 // ============================================================================
+// 主要 Composable：
+//  - `LoginRoute()` - 登入畫面入口，連接 ViewModel 和 UI
+//  - `LoginScreen()` - 登入畫面 UI，包含輸入欄位和按鈕
+//  - `ForgotPasswordDialog()` - 重設密碼對話框（private）
+//  - `ForgotPasswordDialogContent()` - 重設密碼對話框內容（private）
+//  - `DeleteAllUsersDialog()` - 刪除所有使用者確認對話框（private）
+//  - `LoginScreenPreview()` - 預覽用的 Composable
+// ============================================================================
 @Composable
 fun LoginRoute(
     onLogin: () -> Unit,

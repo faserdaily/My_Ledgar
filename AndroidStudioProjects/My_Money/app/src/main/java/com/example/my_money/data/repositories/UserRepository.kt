@@ -12,25 +12,65 @@ import kotlinx.coroutines.tasks.await
 // ============================================================================
 // 使用者資料 Repository (UserRepository)
 // ============================================================================
-// 提供註冊、登入相關的 Firestore 操作。
-// 設計原理：
-// 1. 集中管理 users 集合的 CRUD，避免在 ViewModel 中直接操作 Firestore
-// 2. 註冊時先檢查帳號是否存在，維持唯一性
-// 3. 密碼以明碼儲存，方便 debug（僅用於開發/專題展示）
+// 提供註冊、登入相關的 Firestore 操作
+// 注意：密碼以明碼儲存，僅用於開發/專題展示
 // ============================================================================
 class UserRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
-    private val collectionName: String = "users"  // 集合名稱，類型：String
+    private val collectionName: String = "users"
 
-    // 註冊使用者
-    // @param account 使用者帳號
-    // @param password 密碼（明碼）
-    // @return 成功時回傳 User 物件，失敗時丟出例外
+    // 驗證帳號格式（待實作：長度、字元限制等）
+    private fun validateAccountFormat(account: String): String? {
+        // TODO: 實作帳號格式驗證
+        return null
+    }
+
+    // 驗證密碼格式（待實作：長度、複雜度等）
+    private fun validatePasswordFormat(password: String): String? {
+        // TODO: 實作密碼格式驗證
+        return null
+    }
+
+    // 統一驗證帳號和密碼格式（減少重複程式碼）
+    private inline fun validateAccountAndPassword(
+        account: String,
+        password: String,
+        operation: String,
+        crossinline onValidationFailed: (String) -> Unit
+    ): Boolean {
+        val accountValidationError: String? = validateAccountFormat(account)
+        if (accountValidationError != null) {
+            Logger.log("${operation}失敗：帳號格式錯誤 [$account]: $accountValidationError", tag = "UserRepository")
+            onValidationFailed("帳號格式錯誤：$accountValidationError")
+            return false
+        }
+
+        val passwordValidationError: String? = validatePasswordFormat(password)
+        if (passwordValidationError != null) {
+            Logger.log("${operation}失敗：密碼格式錯誤: $passwordValidationError", tag = "UserRepository")
+            onValidationFailed("密碼格式錯誤：$passwordValidationError")
+            return false
+        }
+
+        return true
+    }
+
+    // 註冊使用者（檢查帳號唯一性、驗證格式）
     suspend fun registerUser(account: String, password: String): User {
         return try {
-            // 1. 檢查帳號是否已存在
-            val existing: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
+            // 驗證格式（失敗時拋出異常）
+            validateAccountAndPassword(
+                account = account,
+                password = password,
+                operation = "註冊",
+                onValidationFailed = { errorMessage: String ->
+                    throw IllegalArgumentException(errorMessage)
+                }
+            )
+
+            // 檢查帳號是否已存在
+            val existing: QuerySnapshot = db.collection(collectionName)
                 .whereEqualTo("account", account)
                 .get()
                 .await()
@@ -40,21 +80,17 @@ class UserRepository(
                 throw IllegalStateException("帳號已存在")
             }
 
-            // 2. 建立 User 實例並寫入 Firestore（直接儲存明碼）
-            val user: User = User(  // User：使用者資料模型類型
-                account = account,
-                password = password
-            )
-
+            // 建立 User 並寫入 Firestore
+            val user: User = User(account = account, password = password)
             val docRef: DocumentReference = db.collection(collectionName)
                 .add(user.toMap())
                 .await()
 
             Logger.log("使用者註冊成功 [帳號: $account, ID: ${docRef.id}]", tag = "UserRepository")
-            val result: User = user.copy(id = docRef.id)  // User：包含 ID 的完整使用者物件
-            result
+            user.copy(id = docRef.id)
         } catch (e: IllegalStateException) {
-            // 重新拋出業務邏輯異常（帳號已存在）
+            throw e
+        } catch (e: IllegalArgumentException) {
             throw e
         } catch (e: Exception) {
             Logger.log("註冊使用者失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
@@ -62,14 +98,22 @@ class UserRepository(
         }
     }
 
-    // 登入使用者
-    // @param account 使用者帳號
-    // @param password 密碼（明碼）
-    // @return 成功時回傳 User 物件，失敗時回傳 null
+    // 登入使用者（比對帳號和密碼、驗證格式）
     suspend fun loginUser(account: String, password: String): User? {
         return try {
-            // 1. 查詢帳號是否存在
-            val querySnapshot: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
+            // 驗證格式（失敗時返回 null）
+            if (!validateAccountAndPassword(
+                    account = account,
+                    password = password,
+                    operation = "登入",
+                    onValidationFailed = { _: String -> }
+                )
+            ) {
+                return null
+            }
+
+            // 查詢帳號是否存在
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)
                 .whereEqualTo("account", account)
                 .limit(1)
                 .get()
@@ -77,52 +121,40 @@ class UserRepository(
 
             if (querySnapshot.isEmpty) {
                 Logger.log("登入失敗：帳號不存在 [$account]", tag = "UserRepository")
-                null  // 直接返回 null，不需要 return
+                null
             } else {
-                // 2. 取得使用者資料
-                val document: QueryDocumentSnapshot = querySnapshot.documents.first()  // QueryDocumentSnapshot：查詢結果中的單一文件
-                val userData: Map<String, Any>? = document.data  // Map<String, Any>?：文件資料，可能為 null
+                val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
+                val userData: Map<String, Any>? = document.data
                 
                 if (userData == null) {
-                    null  // 直接返回 null
+                    null
                 } else {
-                    val storedPassword: String? = userData["password"] as? String  // String?：密碼字串，可能為 null
+                    val storedPassword: String? = userData["password"] as? String
                     
                     if (storedPassword == null) {
-                        null  // 直接返回 null
+                        null
                     } else {
-                        // 3. 驗證密碼（直接比對明碼）
+                        // 驗證密碼（直接比對明碼）
                         if (password == storedPassword) {
-                            // 登入成功
                             Logger.log("登入成功 [帳號: $account]", tag = "UserRepository")
-                            User.fromMap(document.id, userData)  // 直接返回，不需要 return
+                            User.fromMap(document.id, userData)
                         } else {
                             Logger.log("登入失敗：密碼錯誤 [帳號: $account]", tag = "UserRepository")
-                            null  // 直接返回 null
+                            null
                         }
                     }
                 }
             }
         } catch (e: Exception) {
             Logger.log("登入失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
-            null  // 直接返回 null，不需要 return
+            null
         }
     }
 
-    // 重設密碼
-    // 功能：將指定帳號的密碼重設為 "1111"
-    // 原理：
-    // 1. 查找帳號是否存在
-    // 2. 如果存在，將密碼更新為 "1111"（明碼）
-    // 3. 如果不存在，返回 false
-    // 參數：
-    //   - account: 使用者帳號
-    // 返回：
-    //   - Boolean: 成功時返回 true，帳號不存在時返回 false
+    // 重設密碼為 "1111"
     suspend fun resetPassword(account: String): Boolean {
         return try {
-            // 1. 查找帳號是否存在
-            val querySnapshot: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)
                 .whereEqualTo("account", account)
                 .limit(1)
                 .get()
@@ -130,63 +162,51 @@ class UserRepository(
 
             if (querySnapshot.isEmpty) {
                 Logger.log("重設密碼失敗：帳號不存在 [$account]", tag = "UserRepository")
-                false  // 帳號不存在，直接返回 false
+                false
             } else {
-                // 2. 取得使用者文件 ID
-                val document: QueryDocumentSnapshot = querySnapshot.documents.first()  // QueryDocumentSnapshot：查詢結果中的單一文件
-                val userId: String = document.id  // String：文件 ID
+                val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
+                val userId: String = document.id
 
-                // 3. 更新密碼為 "1111"（明碼）
                 db.collection(collectionName)
                     .document(userId)
                     .update("password", "1111")
                     .await()
 
                 Logger.log("密碼重設成功 [帳號: $account]", tag = "UserRepository")
-                true  // 成功重設，直接返回 true
+                true
             }
         } catch (e: Exception) {
             Logger.log("重設密碼失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
-            false  // 直接返回 false，不需要 return
+            false
         }
     }
 
-    // 刪除所有使用者
-    // 功能：刪除 Firestore 中 users 集合的所有文件
-    // 原理：
-    // 1. 查詢所有使用者文件
-    // 2. 批次刪除所有文件
-    // 3. 返回刪除的數量
-    // 返回：
-    //   - Int: 成功刪除的使用者數量，失敗時返回 0
+    // 刪除所有使用者（批次刪除）
     suspend fun deleteAllUsers(): Int {
         return try {
-            // 1. 查詢所有使用者文件
-            val querySnapshot: QuerySnapshot = db.collection(collectionName)  // QuerySnapshot：查詢結果的類型
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)
                 .get()
                 .await()
 
             if (querySnapshot.isEmpty) {
                 Logger.log("沒有使用者需要刪除", tag = "UserRepository")
-                0  // 直接返回 0
+                0
             } else {
-                // 2. 批次刪除所有文件
-                val batch: WriteBatch = db.batch()  // WriteBatch：批次寫入操作的類型
-                var deleteCount: Int = 0  // Int：刪除計數器
+                val batch: WriteBatch = db.batch()
+                var deleteCount: Int = 0
                 
-                querySnapshot.documents.forEach { document: QueryDocumentSnapshot ->  // QueryDocumentSnapshot：迴圈中的單一文件
+                querySnapshot.documents.forEach { document ->
                     batch.delete(document.reference)
                     deleteCount++
                 }
                 
                 batch.commit().await()
-
                 Logger.log("成功刪除 $deleteCount 個使用者", tag = "UserRepository")
-                deleteCount  // 直接返回 deleteCount，不需要 return
+                deleteCount
             }
         } catch (e: Exception) {
             Logger.log("刪除所有使用者失敗: ${e.message}", tag = "UserRepository")
-            0  // 直接返回 0，不需要 return
+            0
         }
     }
 }

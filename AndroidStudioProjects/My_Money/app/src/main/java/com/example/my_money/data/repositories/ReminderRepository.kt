@@ -13,6 +13,16 @@ import com.example.my_money.data.models.ReminderStatus
 // 2. 提供依狀態、依帳戶/交易過濾的查詢方法
 // 3. 方便未來擴充，如加入推播或通知模組
 // ============================================================================
+// 主要方法：
+//  - `addReminder()` - 新增提醒
+//  - `getAllReminders()` - 取得所有提醒
+//  - `getRemindersByStatus()` - 根據狀態取得提醒（待處理/已完成/逾期）
+//  - `getRemindersByTransaction()` - 根據交易 ID 取得提醒
+//  - `getRemindersByAccount()` - 根據帳戶 ID 取得提醒
+//  - `getReminder()` - 根據 ID 取得單一提醒
+//  - `updateReminder()` - 更新提醒
+//  - `deleteReminder()` - 刪除提醒
+// ============================================================================
 class ReminderRepository {
     private val firestoreRepo: FirestoreRepository = FirestoreRepository()  // FirestoreRepository：底層資料庫操作類別
     private val collectionName: String = "reminders"  // String：集合名稱

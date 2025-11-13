@@ -32,6 +32,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 // 2. 註冊成功後觸發 onRegistrationSuccess 用以返回登入或導向主畫面
 // 3. resetSuccessFlag 讓 ViewModel 重置 success 旗標，避免重新組成後重複觸發
 // ============================================================================
+// 主要 Composable：
+//  - `RegisterRoute()` - 註冊畫面入口，連接 ViewModel 和 UI
+//  - `RegisterScreen()` - 註冊畫面 UI，包含輸入欄位和按鈕
+// ============================================================================
 @Composable
 fun RegisterRoute(
     onNavigateBack: () -> Unit,

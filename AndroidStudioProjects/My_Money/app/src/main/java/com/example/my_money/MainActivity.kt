@@ -7,12 +7,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.example.my_money.navigation.AppDestination
 import com.example.my_money.navigation.AppNavHost
 import com.example.my_money.ui.theme.My_MoneyTheme
 
+// ============================================================================
+// MainActivity
+// ============================================================================
+// 應用程式的主活動，負責初始化 Compose UI
+// ============================================================================
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,7 +32,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MyMoneyApp() {
-    val navController: NavController = rememberNavController()  // NavController：導航控制器，管理畫面導航
+    val navController: NavHostController = rememberNavController()
     AppNavHost(
         navController = navController,
         startDestination = AppDestination.Login

@@ -22,6 +22,14 @@ import com.example.my_money.data.models.TransactionType
 // - 取得可用類別列表（用於下拉選單）
 // - 篩選特定類型的類別（只顯示收入或支出類別）
 // ============================================================================
+// 主要方法：
+//  - `addCategory()` - 新增類別
+//  - `getAllCategories()` - 取得所有類別
+//  - `getCategoriesByType()` - 根據類型取得類別（收入或支出）
+//  - `getCategory()` - 根據 ID 取得單一類別
+//  - `updateCategory()` - 更新類別
+//  - `deleteCategory()` - 刪除類別
+// ============================================================================
 class CategoryRepository {
     // Firestore 底層操作類別
     private val firestoreRepo: FirestoreRepository = FirestoreRepository()  // FirestoreRepository：底層資料庫操作類別

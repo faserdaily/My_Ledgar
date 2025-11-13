@@ -19,6 +19,13 @@ import kotlinx.coroutines.launch
 // 2. 所有耗時工作透過 viewModelScope.launch 執行，避免阻塞 UI thread
 // 3. 註冊結果透過 RegisterUiState 傳回 UI 顯示訊息
 // ============================================================================
+// 主要方法：
+//  - `onAccountChanged()` - 處理帳號輸入變化
+//  - `onPasswordChanged()` - 處理密碼輸入變化
+//  - `onConfirmPasswordChanged()` - 處理確認密碼輸入變化
+//  - `onRegisterClick()` - 執行註冊流程（驗證並呼叫 Repository）
+//  - `resetSuccessFlag()` - 重置註冊成功旗標
+// ============================================================================
 class RegisterViewModel(
     private val userRepository: UserRepository = UserRepository()
 ) : ViewModel() {

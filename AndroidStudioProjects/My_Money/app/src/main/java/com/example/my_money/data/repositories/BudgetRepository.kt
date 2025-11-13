@@ -23,6 +23,15 @@ import com.example.my_money.data.models.BudgetPeriod
 // - 根據類別或期間篩選預算
 // - 追蹤預算使用情況
 // ============================================================================
+// 主要方法：
+//  - `addBudget()` - 新增預算
+//  - `getAllBudgets()` - 取得所有預算
+//  - `getBudgetsByCategory()` - 根據類別 ID 取得預算
+//  - `getBudgetsByPeriod()` - 根據期間類型取得預算（每日/每週/每月/每年）
+//  - `getBudget()` - 根據 ID 取得單一預算
+//  - `updateBudget()` - 更新預算
+//  - `deleteBudget()` - 刪除預算
+// ============================================================================
 class BudgetRepository {
     // Firestore 底層操作類別
     private val firestoreRepo: FirestoreRepository = FirestoreRepository()  // FirestoreRepository：底層資料庫操作類別
