@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.my_money.Logger
 import com.example.my_money.ui.login.LoginRoute
 import com.example.my_money.ui.register.RegisterRoute
 
@@ -33,16 +34,24 @@ fun AppNavHost(
         modifier = modifier
     ) {
         composable(AppDestination.Login.route) {
+            Logger.log("【導航層】AppNavHost composable(Login) 被呼叫 - 路由: \"${AppDestination.Login.route}\"", tag = "LoginFlow_AppNavHost")
+            Logger.log("【導航層】準備建立 LoginRoute，傳入導航回呼函數", tag = "LoginFlow_AppNavHost")
+            
             val onLogin: () -> Unit = {
+                Logger.log("【導航層】onLogin 回呼被觸發（目前為 TODO：登入後導向主畫面）", tag = "LoginFlow_AppNavHost")
                 // TODO: 登入後導向主畫面
             }
             val onRegister: () -> Unit = {
+                Logger.log("【導航層】onRegister 回呼被觸發 - 準備導航到註冊畫面", tag = "LoginFlow_AppNavHost")
+                Logger.log("【導航層】執行 navController.navigate(\"${AppDestination.Register.route}\")", tag = "LoginFlow_AppNavHost")
                 navController.navigate(AppDestination.Register.route)
             }
+            
             LoginRoute(
                 onLogin = onLogin,
                 onRegister = onRegister
             )
+            Logger.log("【導航層】LoginRoute 已建立並傳入導航回呼", tag = "LoginFlow_AppNavHost")
         }
 
         composable(AppDestination.Register.route) {

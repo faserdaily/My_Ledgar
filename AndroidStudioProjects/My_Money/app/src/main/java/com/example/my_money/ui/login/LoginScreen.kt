@@ -1,11 +1,22 @@
 package com.example.my_money.ui.login
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.my_money.R
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -14,15 +25,18 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.focus.FocusManager
+import com.example.my_money.Logger
 
 // ============================================================================
 // LoginScreen
@@ -59,103 +73,217 @@ fun LoginScreen(
     onDismissDeleteAllUsersDialog: () -> Unit, // 當使用者關閉刪除所有使用者對話框時觸發（點擊外部或取消按鈕）
     modifier: Modifier = Modifier // Compose 修飾符，用於調整 UI 組件的樣式、大小、位置等屬性
 ) {
+    Logger.log("【UI層】LoginScreen 開始執行（重新組合），接收 uiState - 帳號: \"${uiState.account}\", 密碼長度: ${uiState.password.length}, 登入中: ${uiState.isLoggingIn}, 錯誤: ${uiState.loginError}", tag = "LoginFlow_LoginScreen")
+    
     val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+    // 使用 Box 來疊加背景圖和內容
+    Box(
+        modifier = modifier.fillMaxSize()
     ) {
-        Text(
-            text = "歡迎使用 My Ledger",
-            style = MaterialTheme.typography.headlineSmall
+        // 背景圖
+        Image(
+            painter = painterResource(id = R.drawable.zen_art),
+            contentDescription = "背景圖",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop  // 填滿整個畫面，可能會裁切
         )
-
-        Column(
+        
+        // 內容層（登入表單）
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .wrapContentHeight(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 16.dp)
         ) {
-            OutlinedTextField(
-                value = uiState.account,
-                onValueChange = onAccountChanged,
-                label = { Text("帳號") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .align(Alignment.BottomCenter),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "歡迎使用 My Ledger",
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = (MaterialTheme.typography.headlineSmall.fontSize.value + 4).sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wrapContentHeight(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = uiState.account,
+                            onValueChange = { newValue: String ->
+                                Logger.log("【UI層】使用者輸入帳號: \"$newValue\" (舊值: \"${uiState.account}\")", tag = "LoginFlow_LoginScreen")
+                                onAccountChanged(newValue)
+                            },
+                            label = { 
+                                Text(
+                                    "帳號",
+                                    fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            textStyle = TextStyle(
+                                fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = uiState.password,
+                            onValueChange = { newValue: String ->
+                                val maskedValue: String = "*".repeat(newValue.length)
+                                Logger.log("【UI層】使用者輸入密碼: 長度=${newValue.length} (顯示: \"$maskedValue\")", tag = "LoginFlow_LoginScreen")
+                                onPasswordChanged(newValue)
+                            },
+                            label = { 
+                                Text(
+                                    "密碼",
+                                    fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            textStyle = TextStyle(
+                                fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        
+                        // 顯示登入錯誤訊息
+                        if (uiState.loginError != null) {
+                            Logger.log("【UI層】顯示錯誤訊息: \"${uiState.loginError}\"", tag = "LoginFlow_LoginScreen")
+                            Text(
+                                text = uiState.loginError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = (MaterialTheme.typography.bodySmall.fontSize.value + 4).sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = {
+                            Logger.log("【UI層】使用者點擊登入按鈕", tag = "LoginFlow_LoginScreen")
+                            Logger.log("【UI層】目前狀態 - 帳號: \"${uiState.account}\", 密碼長度: ${uiState.password.length}, 登入中: ${uiState.isLoggingIn}", tag = "LoginFlow_LoginScreen")
+                            focusManager.clearFocus()
+                            onLoginClick()
+                        },
+                        enabled = !uiState.isLoggingIn, // 登入中時禁用按鈕
+                        modifier = Modifier
+                            .width(320.dp)
+                    ) {
+                        Text(
+                            text = if (uiState.isLoggingIn) "登入中..." else "登入",
+                            fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = {
+                            Logger.log("【UI層】使用者點擊註冊按鈕", tag = "LoginFlow_LoginScreen")
+                            focusManager.clearFocus()
+                            onRegisterClick()
+                        },
+                        modifier = Modifier
+                            .width(320.dp)
+                    ) {
+                        Text(
+                            text = "沒有帳號嘛？點擊註冊",
+                            fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                
+                // 按鈕區域
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp, bottom = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ){
+                        TextButton(onClick = onForgotPasswordClick) {
+                            Text(
+                                "重設密碼",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        TextButton(
+                            onClick = {
+                                Logger.log("【UI層】使用者點擊「刪除所有帳號」按鈕", tag = "LoginFlow_LoginScreen")
+                                onDeleteAllUsersClick()
+                            }
+                        ) {
+                            Text(
+                                "刪除所有帳號",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                    }
+
+
+                }
+            }
+        }
+
+        // 重設密碼對話框
+        // 功能：根據狀態顯示重設密碼對話框
+        if (uiState.showForgotPasswordDialog) {
+            ForgotPasswordDialog(
+                uiState = uiState,
+                onForgotPasswordAccountChanged = onForgotPasswordAccountChanged,
+                onResetPasswordClick = onResetPasswordClick,
+                onDismissForgotPasswordDialog = onDismissForgotPasswordDialog
             )
+        }
 
-            OutlinedTextField(
-                value = uiState.password,
-                onValueChange = onPasswordChanged,
-                label = { Text("密碼") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth()
+        // 刪除所有使用者對話框
+        // 功能：顯示確認刪除所有使用者的對話框
+        if (uiState.showDeleteAllUsersDialog) {
+            Logger.log("【UI層】顯示「刪除所有帳號」確認對話框", tag = "LoginFlow_LoginScreen")
+            DeleteAllUsersDialog(
+                uiState = uiState,
+                onConfirmDelete = {
+                    Logger.log("【UI層】使用者在對話框中點擊「確定刪除」", tag = "LoginFlow_LoginScreen")
+                    onConfirmDeleteAllUsers()
+                },
+                onDismissDialog = {
+                    Logger.log("【UI層】使用者關閉「刪除所有帳號」對話框", tag = "LoginFlow_LoginScreen")
+                    onDismissDeleteAllUsersDialog()
+                }
             )
-            
-            // 顯示登入錯誤訊息
-            if (uiState.loginError != null) {
-                Text(
-                    text = uiState.loginError,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
         }
-
-        Button(
-            onClick = {
-                focusManager.clearFocus()
-                onLoginClick()
-            },
-            enabled = !uiState.isLoggingIn, // 登入中時禁用按鈕
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
-            Text(if (uiState.isLoggingIn) "登入中..." else "登入")
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            TextButton(onClick = onRegisterClick) {
-                Text("註冊")
-            }
-            TextButton(onClick = onForgotPasswordClick) {
-                Text("重設密碼")
-            }
-            TextButton(onClick = onDeleteAllUsersClick) {
-                Text("刪除所有帳號")
-            }
-        }
-    }
-
-    // 重設密碼對話框
-    // 功能：根據狀態顯示重設密碼對話框
-    if (uiState.showForgotPasswordDialog) {
-        ForgotPasswordDialog(
-            uiState = uiState,
-            onForgotPasswordAccountChanged = onForgotPasswordAccountChanged,
-            onResetPasswordClick = onResetPasswordClick,
-            onDismissForgotPasswordDialog = onDismissForgotPasswordDialog
-        )
-    }
-
-    // 刪除所有使用者對話框
-    // 功能：顯示確認刪除所有使用者的對話框
-    if (uiState.showDeleteAllUsersDialog) {
-        DeleteAllUsersDialog(
-            uiState = uiState,
-            onConfirmDelete = onConfirmDeleteAllUsers,
-            onDismissDialog = onDismissDeleteAllUsersDialog
-        )
     }
 }
 
@@ -187,7 +315,11 @@ private fun ForgotPasswordDialog(
             onDismissForgotPasswordDialog
         },
         title = {
-            Text("重設密碼")
+            Text(
+                "重設密碼",
+                fontSize = (MaterialTheme.typography.headlineSmall.fontSize.value + 4).sp,
+                fontWeight = FontWeight.Bold
+            )
         },
         text = {
             ForgotPasswordDialogContent(
@@ -198,14 +330,22 @@ private fun ForgotPasswordDialog(
         confirmButton = {
             if (isSuccessState) {
                 Button(onClick = onDismissForgotPasswordDialog) {
-                    Text("確定")
+                    Text(
+                        "確定",
+                        fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             } else {
                 Button(
                     onClick = onResetPasswordClick,
                     enabled = !uiState.isResettingPassword
                 ) {
-                    Text(if (uiState.isResettingPassword) "處理中..." else "重設密碼")
+                    Text(
+                        text = if (uiState.isResettingPassword) "處理中..." else "重設密碼",
+                        fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         },
@@ -215,7 +355,11 @@ private fun ForgotPasswordDialog(
                     onClick = onDismissForgotPasswordDialog,
                     enabled = !uiState.isResettingPassword
                 ) {
-                    Text("取消")
+                    Text(
+                        "取消",
+                        fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -241,14 +385,27 @@ private fun ForgotPasswordDialogContent(
             // 成功階段：顯示成功訊息
             Text(
                 text = uiState.forgotPasswordSuccessMessage,
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = (MaterialTheme.typography.bodyMedium.fontSize.value + 4).sp,
+                    fontWeight = FontWeight.Bold
+                )
             )
         } else {
             // 輸入階段：顯示帳號輸入欄位和錯誤訊息
             OutlinedTextField(
                 value = uiState.forgotPasswordAccount,
                 onValueChange = onForgotPasswordAccountChanged,
-                label = { Text("帳號") },
+                label = { 
+                    Text(
+                        "帳號",
+                        fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                textStyle = TextStyle(
+                    fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                    fontWeight = FontWeight.Bold
+                ),
                 singleLine = true,
                 enabled = !uiState.isResettingPassword,
                 keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
@@ -259,7 +416,10 @@ private fun ForgotPasswordDialogContent(
                 Text(
                     text = uiState.forgotPasswordError,
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = (MaterialTheme.typography.bodySmall.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
             }
         }
@@ -311,7 +471,11 @@ private fun DeleteAllUsersDialog(
             }
         },
         title = {
-            Text("刪除所有帳號")
+            Text(
+                "刪除所有帳號",
+                fontSize = (MaterialTheme.typography.headlineSmall.fontSize.value + 4).sp,
+                fontWeight = FontWeight.Bold
+            )
         },
         text = {
             Text(
@@ -320,7 +484,10 @@ private fun DeleteAllUsersDialog(
                 } else {
                     "確定要刪除所有帳號嗎？此操作無法復原！"
                 },
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = (MaterialTheme.typography.bodyMedium.fontSize.value + 4).sp,
+                    fontWeight = FontWeight.Bold
+                )
             )
         },
         confirmButton = {
@@ -328,7 +495,11 @@ private fun DeleteAllUsersDialog(
                 onClick = onConfirmDelete,
                 enabled = !uiState.isDeletingAllUsers
             ) {
-                Text(if (uiState.isDeletingAllUsers) "刪除中..." else "確定刪除")
+                Text(
+                    text = if (uiState.isDeletingAllUsers) "刪除中..." else "確定刪除",
+                    fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {
@@ -336,7 +507,11 @@ private fun DeleteAllUsersDialog(
                 onClick = onDismissDialog,
                 enabled = !uiState.isDeletingAllUsers
             ) {
-                Text("取消")
+                Text(
+                    "取消",
+                    fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     )

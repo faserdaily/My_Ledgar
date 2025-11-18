@@ -106,8 +106,12 @@ class UserRepository(
 
     // 登入使用者（比對帳號和密碼、驗證格式）
     suspend fun loginUser(account: String, password: String): User? {
+        Logger.log("【資料層】Repository.loginUser 開始執行", tag = "LoginFlow_UserRepository")
+        Logger.log("【資料層】接收參數 - 帳號: \"$account\", 密碼長度: ${password.length}", tag = "LoginFlow_UserRepository")
+        
         return try {
             // 驗證格式（失敗時返回 null）
+            Logger.log("【資料層】開始驗證帳號和密碼格式...", tag = "LoginFlow_UserRepository")
             if (!validateAccountAndPassword(
                     account = account,
                     password = password,
@@ -115,44 +119,62 @@ class UserRepository(
                     onValidationFailed = { _: String -> }
                 )
             ) {
+                Logger.log("【資料層】格式驗證失敗，返回 null", tag = "LoginFlow_UserRepository")
                 return null
             }
+            Logger.log("【資料層】格式驗證通過", tag = "LoginFlow_UserRepository")
 
             // 查詢帳號是否存在
+            Logger.log("【資料層】準備查詢 Firestore - Collection: \"$collectionName\", 查詢條件: account = \"$account\"", tag = "LoginFlow_UserRepository")
             val querySnapshot: QuerySnapshot = db.collection(collectionName)
                 .whereEqualTo("account", account)
                 .limit(1)
                 .get()
                 .await()
+            Logger.log("【資料層】Firestore 查詢完成 - 找到 ${querySnapshot.size()} 筆資料", tag = "LoginFlow_UserRepository")
 
             if (querySnapshot.isEmpty) {
-                Logger.log("登入失敗：帳號不存在 [$account]", tag = "UserRepository")
+                Logger.log("【資料層】查詢結果為空：帳號不存在 - \"$account\"", tag = "LoginFlow_UserRepository")
+                Logger.log("【資料層】返回 null", tag = "LoginFlow_UserRepository")
                 null
             } else {
                 val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
+                Logger.log("【資料層】取得文件 - ID: \"${document.id}\"", tag = "LoginFlow_UserRepository")
+                
                 val userData: Map<String, Any>? = document.data
+                Logger.log("【資料層】文件資料: ${if (userData != null) "存在 (${userData.keys})" else "null"}", tag = "LoginFlow_UserRepository")
                 
                 if (userData == null) {
+                    Logger.log("【資料層】文件資料為 null，返回 null", tag = "LoginFlow_UserRepository")
                     null
                 } else {
                     val storedPassword: String? = userData["password"] as? String
+                    Logger.log("【資料層】從資料庫取得密碼: ${if (storedPassword != null) "存在 (長度: ${storedPassword.length})" else "null"}", tag = "LoginFlow_UserRepository")
                     
                     if (storedPassword == null) {
+                        Logger.log("【資料層】資料庫中沒有密碼欄位，返回 null", tag = "LoginFlow_UserRepository")
                         null
                     } else {
                         // 驗證密碼（直接比對明碼）
+                        Logger.log("【資料層】開始比對密碼 - 輸入密碼長度: ${password.length}, 資料庫密碼長度: ${storedPassword.length}", tag = "LoginFlow_UserRepository")
                         if (password == storedPassword) {
-                            Logger.log("登入成功 [帳號: $account]", tag = "UserRepository")
-                            User.fromMap(document.id, userData)
+                            Logger.log("【資料層】密碼比對成功！", tag = "LoginFlow_UserRepository")
+                            val user: User = User.fromMap(document.id, userData)
+                            Logger.log("【資料層】建立 User 物件 - ID: \"${user.id}\", 帳號: \"${user.account}\"", tag = "LoginFlow_UserRepository")
+                            Logger.log("【資料層】返回 User 物件", tag = "LoginFlow_UserRepository")
+                            user
                         } else {
-                            Logger.log("登入失敗：密碼錯誤 [帳號: $account]", tag = "UserRepository")
+                            Logger.log("【資料層】密碼比對失敗：輸入密碼與資料庫密碼不符", tag = "LoginFlow_UserRepository")
+                            Logger.log("【資料層】返回 null", tag = "LoginFlow_UserRepository")
                             null
                         }
                     }
                 }
             }
         } catch (e: Exception) {
-            Logger.log("登入失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
+            Logger.log("【資料層】登入發生異常: ${e.javaClass.simpleName} - ${e.message}", tag = "LoginFlow_UserRepository")
+            Logger.log("【資料層】異常堆疊: ${e.stackTraceToString()}", tag = "LoginFlow_UserRepository")
+            Logger.log("【資料層】返回 null", tag = "LoginFlow_UserRepository")
             null
         }
     }
@@ -189,31 +211,44 @@ class UserRepository(
 
     // 刪除所有使用者（批次刪除）
     suspend fun deleteAllUsers(): Int {
+        Logger.log("【資料層】Repository.deleteAllUsers 開始執行", tag = "LoginFlow_UserRepository")
+        
         return try {
+            Logger.log("【資料層】準備查詢 Firestore - Collection: \"$collectionName\"，取得所有使用者", tag = "LoginFlow_UserRepository")
             val querySnapshot: QuerySnapshot = db.collection(collectionName)
                 .get()
                 .await()
+            Logger.log("【資料層】Firestore 查詢完成 - 找到 ${querySnapshot.size()} 筆資料", tag = "LoginFlow_UserRepository")
 
             if (querySnapshot.isEmpty) {
-                Logger.log("沒有使用者需要刪除", tag = "UserRepository")
+                Logger.log("【資料層】查詢結果為空：沒有使用者需要刪除", tag = "LoginFlow_UserRepository")
+                Logger.log("【資料層】返回 0", tag = "LoginFlow_UserRepository")
                 0
             } else {
+                Logger.log("【資料層】準備建立批次刪除操作 - 需要刪除 ${querySnapshot.size()} 個使用者", tag = "LoginFlow_UserRepository")
                 val batch: WriteBatch = db.batch()  // WriteBatch：批次寫入操作，用於一次性刪除多個文件
                 var deleteCount: Int = 0  // Int：已刪除的文件數量計數器
                 
                 val documents: List<DocumentSnapshot> = querySnapshot.documents  // List<DocumentSnapshot>：查詢結果中的所有文件列表
+                Logger.log("【資料層】開始遍歷文件，加入批次刪除操作...", tag = "LoginFlow_UserRepository")
                 documents.forEach { document: DocumentSnapshot ->  // DocumentSnapshot：單一文件快照，包含文件 ID 和資料
                     val documentReference: DocumentReference = document.reference  // DocumentReference：文件的參考，用於刪除操作
+                    Logger.log("【資料層】加入刪除操作 - 文件 ID: \"${document.id}\"", tag = "LoginFlow_UserRepository")
                     batch.delete(documentReference)
                     deleteCount++
                 }
+                Logger.log("【資料層】批次刪除操作準備完成 - 共 $deleteCount 個刪除操作", tag = "LoginFlow_UserRepository")
                 
+                Logger.log("【資料層】執行批次提交（commit）...", tag = "LoginFlow_UserRepository")
                 batch.commit().await()
-                Logger.log("成功刪除 $deleteCount 個使用者", tag = "UserRepository")
+                Logger.log("【資料層】批次提交成功！成功刪除 $deleteCount 個使用者", tag = "LoginFlow_UserRepository")
+                Logger.log("【資料層】返回刪除數量: $deleteCount", tag = "LoginFlow_UserRepository")
                 deleteCount
             }
         } catch (e: Exception) {
-            Logger.log("刪除所有使用者失敗: ${e.message}", tag = "UserRepository")
+            Logger.log("【資料層】刪除所有使用者發生異常: ${e.javaClass.simpleName} - ${e.message}", tag = "LoginFlow_UserRepository")
+            Logger.log("【資料層】異常堆疊: ${e.stackTraceToString()}", tag = "LoginFlow_UserRepository")
+            Logger.log("【資料層】返回 0", tag = "LoginFlow_UserRepository")
             0
         }
     }

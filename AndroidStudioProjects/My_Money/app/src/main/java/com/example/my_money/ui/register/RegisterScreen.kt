@@ -1,6 +1,8 @@
 package com.example.my_money.ui.register
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,9 +20,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.my_money.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 // ============================================================================
@@ -81,77 +86,91 @@ fun RegisterScreen(
 ) {
     val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
+    // 使用 Box 來疊加背景圖和內容
+    Box(
+        modifier = modifier.fillMaxSize()
     ) {
-        Text(
-            text = "建立帳號",
-            style = MaterialTheme.typography.headlineSmall
+        // 背景圖
+        Image(
+            painter = painterResource(id = R.drawable.zen_art),
+            contentDescription = "背景圖",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop  // 填滿整個畫面，可能會裁切
         )
-
+        
+        // 內容層（註冊表單）
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            OutlinedTextField(
-                value = uiState.account,
-                onValueChange = onAccountChanged,
-                label = { Text("帳號") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = uiState.password,
-                onValueChange = onPasswordChanged,
-                label = { Text("密碼") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = uiState.confirmPassword,
-                onValueChange = onConfirmPasswordChanged,
-                label = { Text("確認密碼") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        if (uiState.errorMessage != null) {
             Text(
-                text = uiState.errorMessage,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium
+                text = "建立帳號",
+                style = MaterialTheme.typography.headlineSmall
             )
-        }
 
-        Button(
-            onClick = {
-                focusManager.clearFocus()
-                onRegisterClick()
-            },
-            enabled = !uiState.isLoading,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (uiState.isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier
-                        .height(20.dp)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                OutlinedTextField(
+                    value = uiState.account,
+                    onValueChange = onAccountChanged,
+                    label = { Text("帳號") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
-            } else {
-                Text("註冊")
-            }
-        }
 
-        TextButton(onClick = onNavigateBack) {
-            Text("已有帳號？返回登入")
+                OutlinedTextField(
+                    value = uiState.password,
+                    onValueChange = onPasswordChanged,
+                    label = { Text("密碼") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = uiState.confirmPassword,
+                    onValueChange = onConfirmPasswordChanged,
+                    label = { Text("確認密碼") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (uiState.errorMessage != null) {
+                Text(
+                    text = uiState.errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            Button(
+                onClick = {
+                    focusManager.clearFocus()
+                    onRegisterClick()
+                },
+                enabled = !uiState.isLoading,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (uiState.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .height(20.dp)
+                    )
+                } else {
+                    Text("註冊")
+                }
+            }
+
+            TextButton(onClick = onNavigateBack) {
+                Text("已有帳號？返回登入")
+            }
         }
     }
 }

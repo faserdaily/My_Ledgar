@@ -41,14 +41,15 @@ fun My_MoneyTheme(
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme: ColorScheme = when {  // ColorScheme：根據設定選擇的配色方案
+    // 無論 dark 或 light 模式，都使用 light 色彩設定
+    val colorScheme: ColorScheme = when {  // ColorScheme：統一使用淺色主題配色方案
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context: Context = LocalContext.current  // Context：Android 上下文，用於動態顏色
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            // 強制使用 light 動態顏色
+            dynamicLightColorScheme(context)
         }
 
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        else -> LightColorScheme  // 統一使用 LightColorScheme
     }
 
     MaterialTheme(
