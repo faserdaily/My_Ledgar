@@ -34,7 +34,7 @@ data/
 **欄位：**
 - `id: String?` - 主鍵（Firestore 文件 ID）
 - `amount: Double` - 金額
-- `type: TransactionType` - 類型（sealed class，Income / Expense）
+- `type: TransactionType` - 類型（sealed class）
 - `categoryId: String` - 類別參照
 - `accountId: String?` - 帳戶參照（可選）
 - `paymentMethod: PaymentMethod` - 付款方式（sealed class）
@@ -44,6 +44,23 @@ data/
 - `createdAt: Any` - 建立時間
 - `updatedAt: Any?` - 更新時間
 
+**TransactionType（sealed class）**
+- `Income` (value: "INCOME") - 收入
+- `Expense` (value: "EXPENSE") - 支出
+
+**PaymentMethod（sealed class）**
+- `Cash` (value: "CASH") - 現金付款
+- `CreditCard` (value: "CREDIT_CARD") - 信用卡付款
+- `DigitalWallet` (value: "DIGITAL_WALLET") - 電子支付
+- `BankTransfer` (value: "BANK_TRANSFER") - 銀行轉帳或匯款
+- `Other` (value: "OTHER") - 其他付款方式
+
+**TransactionStatus（sealed class）**
+- `Pending` (value: "PENDING") - 待處理
+- `Cleared` (value: "CLEARED") - 已結清
+- `Overdue` (value: "OVERDUE") - 逾期
+- `Cancelled` (value: "CANCELLED") - 已取消
+
 **Firestore 集合：** `transactions`
 
 ### 2. Category（類別）
@@ -51,7 +68,7 @@ data/
 **欄位：**
 - `id: String?` - 主鍵
 - `name: String` - 類別名稱（如：餐飲、交通、薪資）
-- `type: TransactionType` - 類型（sealed class，Income / Expense）
+- `type: TransactionType` - 類型（sealed class，參見 Transaction 說明）
 - `icon: String?` - 圖示名稱（可選）
 - `color: String?` - 顏色代碼（可選，如 "#FF5722"）
 - `sortOrder: Int` - 自訂排序權重（數值越小越優先）
@@ -74,7 +91,11 @@ data/
 - `notes: String?` - 備註（可選）
 
 **AccountType（sealed class）**
-- `Cash` / `Bank` / `CreditCard` / `EWallet` / `Other`
+- `Cash` (value: "CASH") - 現金
+- `Bank` (value: "BANK") - 銀行帳戶
+- `CreditCard` (value: "CREDIT_CARD") - 信用卡
+- `EWallet` (value: "E_WALLET") - 電子支付
+- `Other` (value: "OTHER") - 其他
 
 **BillingCycle**
 - `statementDay`、`paymentDueDay`、`cycleLengthInDays`
@@ -96,7 +117,10 @@ data/
 - `notes: String?` - 備註（可選）
 
 **BudgetPeriod（sealed class）**
-- `Daily` / `Weekly` / `Monthly` / `Yearly`
+- `Daily` (value: "DAILY") - 每日
+- `Weekly` (value: "WEEKLY") - 每週
+- `Monthly` (value: "MONTHLY") - 每月
+- `Yearly` (value: "YEARLY") - 每年
 
 **Firestore 集合：** `budgets`
 
@@ -109,9 +133,14 @@ data/
 - `transactionId: String?` - 關聯交易（可選）
 - `accountId: String?` - 關聯帳戶（可選）
 - `remindAt: Any` - 提醒時間
-- `status: ReminderStatus` - 狀態（Open / Completed / Overdue）
+- `status: ReminderStatus` - 狀態（sealed class）
 - `createdAt: Any` - 建立時間
 - `completedAt: Any?` - 完成時間
+
+**ReminderStatus（sealed class）**
+- `Open` (value: "OPEN") - 待處理
+- `Completed` (value: "COMPLETED") - 已完成
+- `Overdue` (value: "OVERDUE") - 逾期
 
 **Firestore 集合：** `reminders`
 
@@ -120,7 +149,11 @@ data/
 **欄位：**
 - `id: String?` - 主鍵
 - `account: String` - 使用者帳號
-- `passwordHash: String` - 密碼雜湊值（SHA-256）
+- `password: String` - 密碼（明碼儲存，僅用於開發/專題展示）
+
+**注意事項：**
+- 密碼以明碼儲存於 Firestore，僅用於開發/專題展示目的
+- 生產環境應使用 Firebase Authentication 或密碼雜湊
 
 **Firestore 集合：** `users`
 
@@ -159,7 +192,7 @@ val categoryTransactions = repo.getTransactionsByCategory("category_id")
 val accountTransactions = repo.getTransactionsByAccount("account_id")
 
 // 根據類型取得交易
-val expenses = repo.getTransactionsByType(TransactionType.EXPENSE)
+val expenses = repo.getTransactionsByType(TransactionType.Expense)
 ```
 
 ### CategoryRepository
@@ -185,7 +218,7 @@ val id = repo.addCategory(category)
 val categories = repo.getAllCategories()
 
 // 取得支出類別
-val expenseCategories = repo.getCategoriesByType(TransactionType.EXPENSE)
+val expenseCategories = repo.getCategoriesByType(TransactionType.Expense)
 ```
 
 ### AccountRepository

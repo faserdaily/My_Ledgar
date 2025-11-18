@@ -8,6 +8,9 @@ import com.google.firebase.firestore.FieldValue
 // 記帳應用程式的核心資料模型，代表每一筆收入或支出記錄
 // 資料關聯：Transaction.categoryId → Category.id, Transaction.accountId → Account.id
 // ============================================================================
+//** toMap()                - 將物件轉為Map
+//** fromMap()              - 將Map轉為物件
+// ============================================================================
 data class Transaction(
     val id: String? = null,
     val amount: Double,
@@ -74,7 +77,14 @@ data class Transaction(
     }
 }
 
-// 交易類型（收入/支出）
+// ============================================================================
+// 交易類型 (TransactionType)
+// ============================================================================
+// 收入/支出
+// ============================================================================
+//** fromValue()            - 從字串值轉換為 TransactionType
+//** values()               - 取得所有交易類型列表
+// ============================================================================
 sealed class TransactionType(
     val value: String,
     val description: String
@@ -92,7 +102,12 @@ sealed class TransactionType(
     }
 }
 
-// 付款方式
+// ============================================================================
+// 付款方式 (PaymentMethod)
+// ============================================================================
+//** fromValue()            - 從字串值轉換為 PaymentMethod
+//** values()               - 取得所有付款方式列表
+// ============================================================================
 sealed class PaymentMethod(
     val value: String,
     val description: String
@@ -117,7 +132,12 @@ sealed class PaymentMethod(
     }
 }
 
-// 交易狀態
+// ============================================================================
+// 交易狀態 (TransactionStatus)
+// ============================================================================
+//** fromValue()            - 從字串值轉換為 TransactionStatus
+//** values()               - 取得所有交易狀態列表
+// ============================================================================
 sealed class TransactionStatus(
     val value: String,
     val description: String

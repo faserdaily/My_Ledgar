@@ -6,6 +6,9 @@ package com.example.my_money.data.models
 // 用於儲存在 Firestore 的註冊使用者資料
 // 注意：password 以明碼儲存，僅用於開發/專題展示
 // ============================================================================
+//** toMap()                - 將物件轉為Map
+//** fromMap()              - 將Map轉為物件
+// ============================================================================
 data class User(
     val id: String? = null,      // Firestore 文件 ID
     val account: String,         // 使用者帳號

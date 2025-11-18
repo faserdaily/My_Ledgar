@@ -8,6 +8,9 @@ import com.google.firebase.firestore.FieldValue
 // 代表使用者為特定類別設定的預算限制
 // 資料關聯：Budget.categoryId → Category.id（多對一）
 // ============================================================================
+//** toMap()                - 將物件轉為Map
+//** fromMap()              - 將Map轉為物件
+// ============================================================================
 data class Budget(
     val id: String? = null,
     val categoryId: String,
@@ -83,7 +86,12 @@ data class Budget(
     }
 }
 
-// 預算期間類型
+// ============================================================================
+// 預算期間類型 (BudgetPeriod)
+// ============================================================================
+//** fromValue()            - 從字串值轉換為 BudgetPeriod
+//** values()               - 取得所有預算期間類型列表
+// ============================================================================
 sealed class BudgetPeriod(
     val value: String,
     val description: String

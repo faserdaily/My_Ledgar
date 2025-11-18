@@ -13,6 +13,7 @@
 - **空值處理**：使用明確的 `if (value != null)` 判斷，不使用 `?.let` 或 `?.takeIf`
 - **Map 操作**：在 `toMap()` 方法中，先建立空的 `mutableMapOf<String, Any>()`，然後依序加入必填欄位，可選欄位使用 `if` 判斷加入
 - **Return 語句規範**：所有 `return` 後面接單行表達式的地方，必須先用變數接收表達式，再 return 變數。禁止直接 `return expression`，應改為 `val result = expression; return result`
+- **變數型別標註**：所有變數都必須加入明確型別標註，除非明確標註型別會導致編譯錯誤（如 lambda 參數在集合操作中會與泛型推斷衝突）。明確型別標註有助於學習和理解程式碼，提升可讀性
 
 ### 範例格式
 ```kotlin
@@ -47,6 +48,28 @@ fun getData(): String {
 fun getData(): String {
     return fetchData()
 }
+
+// ✅ 正確：變數明確型別標註
+val userName: String = "John"
+val userAge: Int = 25
+val isActive: Boolean = true
+val userList: List<String> = listOf("Alice", "Bob")
+
+// ✅ 正確：lambda 參數明確型別（當不會導致編譯錯誤時）
+val numbers: List<Int> = listOf(1, 2, 3)
+numbers.map { number: Int -> number * 2 }
+
+// ✅ 正確：當明確型別會導致編譯錯誤時，先賦值給明確型別的變數
+val documents: List<DocumentSnapshot> = result.documents
+documents.map { document ->  // 讓編譯器自動推斷，避免泛型衝突
+    val documentId: String = document.id  // 在 lambda 內部使用明確型別
+    val documentData: Map<String, Any> = document.data ?: emptyMap()
+    Pair(documentId, documentData)
+}
+
+// ❌ 錯誤：缺少型別標註（除非會導致編譯錯誤）
+val userName = "John"  // 應該寫成 val userName: String = "John"
+val userAge = 25  // 應該寫成 val userAge: Int = 25
 ```
 
 ## 註解規範
@@ -149,6 +172,7 @@ fun methodName(param1: String): String {
 
 在修改或新增程式碼時，請確認：
 - [ ] 沒有使用 `let` 或 `takeIf`
+- [ ] 所有變數都有明確型別標註（除非會導致編譯錯誤）
 - [ ] 所有註解使用 `//` 風格
 - [ ] 註解包含原理說明
 - [ ] 遵循 MVVM 架構

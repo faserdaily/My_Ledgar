@@ -9,6 +9,15 @@ import com.example.my_money.data.models.AccountType
 // 封裝帳戶相關的所有資料操作
 // 資料關聯：User.id → Account.userId（一對多）
 // ============================================================================
+//** addAccount()           - 新增帳戶
+//** getAllAccounts()       - 取得所有帳戶
+//** getAccountsByUserId()  - 根據使用者 ID 取得帳戶（客戶端篩選）
+//** getAccountsByType()    - 根據類型取得帳戶（客戶端篩選）
+//** getAccount()           - 根據 ID 取得單一帳戶
+//** updateAccount()        - 更新帳戶（account.id 不能為 null）
+//** updateAccountBalance() - 只更新帳戶餘額
+//** deleteAccount()        - 刪除帳戶
+// ============================================================================
 class AccountRepository {
     private val firestoreRepo: FirestoreRepository = FirestoreRepository()
     private val collectionName: String = "accounts"

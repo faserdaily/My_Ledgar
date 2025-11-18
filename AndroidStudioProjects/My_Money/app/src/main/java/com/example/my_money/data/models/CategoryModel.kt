@@ -6,6 +6,9 @@ package com.example.my_money.data.models
 // 代表交易的分類，用於組織和統計不同類型的收支
 // 資料關聯：Transaction.categoryId → Category.id（一對多）
 // ============================================================================
+//** toMap()                - 將物件轉為Map
+//** fromMap()              - 將Map轉為物件
+// ============================================================================
 data class Category(
     val id: String? = null,
     val name: String,

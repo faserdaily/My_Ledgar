@@ -21,28 +21,34 @@ import com.example.my_money.ui.register.RegisterRoute
 @Composable
 fun AppNavHost(
     navController: NavHostController,
-    startDestination: AppDestination = AppDestination.Login,
+    startDestination: AppDestination = AppDestination.Login,  // AppDestination：類型安全的導航目標對象
     modifier: Modifier = Modifier
 ) {
+    // 將 AppDestination 對象轉換為 NavHost 需要的 String 路由字串
+    val startDestinationRoute: String = startDestination.route  // String：NavHost 需要的路由字串（如 "login"）
+    
     NavHost(
         navController = navController,
-        startDestination = startDestination.route,
+        startDestination = startDestinationRoute,  // String：NavHost 的 startDestination 參數需要 String 類型
         modifier = modifier
     ) {
         composable(AppDestination.Login.route) {
+            val onLogin: () -> Unit = {
+                // TODO: 登入後導向主畫面
+            }
+            val onRegister: () -> Unit = {
+                navController.navigate(AppDestination.Register.route)
+            }
             LoginRoute(
-                onLogin = {
-                    // TODO: 登入後導向主畫面
-                },
-                onRegister = {
-                    navController.navigate(AppDestination.Register.route)
-                }
+                onLogin = onLogin,
+                onRegister = onRegister
             )
         }
 
         composable(AppDestination.Register.route) {
+            val onNavigateBack: () -> Unit = { navController.popBackStack() }
             RegisterRoute(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = onNavigateBack
             )
         }
     }

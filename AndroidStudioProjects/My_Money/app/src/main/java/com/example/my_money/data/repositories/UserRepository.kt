@@ -3,6 +3,7 @@ package com.example.my_money.data.repositories
 import com.example.my_money.Logger
 import com.example.my_money.data.models.User
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.QueryDocumentSnapshot
@@ -14,6 +15,11 @@ import kotlinx.coroutines.tasks.await
 // ============================================================================
 // 提供註冊、登入相關的 Firestore 操作
 // 注意：密碼以明碼儲存，僅用於開發/專題展示
+// ============================================================================
+//** registerUser()         - 註冊使用者（檢查帳號唯一性、驗證格式）
+//** loginUser()            - 登入驗證（比對帳號和密碼、驗證格式）
+//** resetPassword()       - 重設密碼為 "1111"
+//** deleteAllUsers()      - 刪除所有使用者（批次刪除）
 // ============================================================================
 class UserRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
@@ -192,11 +198,13 @@ class UserRepository(
                 Logger.log("沒有使用者需要刪除", tag = "UserRepository")
                 0
             } else {
-                val batch: WriteBatch = db.batch()
-                var deleteCount: Int = 0
+                val batch: WriteBatch = db.batch()  // WriteBatch：批次寫入操作，用於一次性刪除多個文件
+                var deleteCount: Int = 0  // Int：已刪除的文件數量計數器
                 
-                querySnapshot.documents.forEach { document ->
-                    batch.delete(document.reference)
+                val documents: List<DocumentSnapshot> = querySnapshot.documents  // List<DocumentSnapshot>：查詢結果中的所有文件列表
+                documents.forEach { document: DocumentSnapshot ->  // DocumentSnapshot：單一文件快照，包含文件 ID 和資料
+                    val documentReference: DocumentReference = document.reference  // DocumentReference：文件的參考，用於刪除操作
+                    batch.delete(documentReference)
                     deleteCount++
                 }
                 

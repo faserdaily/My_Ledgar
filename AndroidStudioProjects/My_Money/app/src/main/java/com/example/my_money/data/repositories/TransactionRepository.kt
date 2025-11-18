@@ -8,6 +8,15 @@ import com.example.my_money.data.models.TransactionType
 // ============================================================================
 // 封裝交易相關的所有資料操作
 // ============================================================================
+//** addTransaction()              - 新增交易記錄
+//** getAllTransactions()          - 取得所有交易記錄
+//** getTransactionsByCategory()   - 根據類別 ID 取得交易（客戶端篩選）
+//** getTransactionsByAccount()   - 根據帳戶 ID 取得交易（客戶端篩選）
+//** getTransactionsByType()       - 根據類型取得交易（收入或支出，客戶端篩選）
+//** getTransaction()              - 根據 ID 取得單一交易
+//** updateTransaction()           - 更新交易（自動更新 updatedAt，transaction.id 不能為 null）
+//** deleteTransaction()           - 刪除交易
+// ============================================================================
 class TransactionRepository {
     private val firestoreRepo: FirestoreRepository = FirestoreRepository()
     private val collectionName: String = "transactions"
