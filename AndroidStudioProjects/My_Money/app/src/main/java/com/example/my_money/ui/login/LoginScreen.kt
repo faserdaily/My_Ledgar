@@ -19,11 +19,15 @@ import androidx.compose.ui.res.painterResource
 import com.example.my_money.R
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.text.KeyboardOptions
@@ -71,6 +75,7 @@ fun LoginScreen(
     onDeleteAllUsersClick: () -> Unit, // 當使用者點擊「刪除所有帳號」按鈕時觸發，顯示確認刪除對話框
     onConfirmDeleteAllUsers: () -> Unit, // 當使用者在確認對話框中點擊「確定刪除」時觸發，執行刪除所有使用者邏輯
     onDismissDeleteAllUsersDialog: () -> Unit, // 當使用者關閉刪除所有使用者對話框時觸發（點擊外部或取消按鈕）
+    onCalculatorClick: () -> Unit = {}, // 當使用者點擊計算器按鈕時觸發，導航到計算器頁面
     modifier: Modifier = Modifier // Compose 修飾符，用於調整 UI 組件的樣式、大小、位置等屬性
 ) {
     Logger.log("【UI層】LoginScreen 開始執行（重新組合），接收 uiState - 帳號: \"${uiState.account}\", 密碼長度: ${uiState.password.length}, 登入中: ${uiState.isLoggingIn}, 錯誤: ${uiState.loginError}", tag = "LoginFlow_LoginScreen")
@@ -106,13 +111,32 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        text = "歡迎使用 My Ledger",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontSize = (MaterialTheme.typography.headlineSmall.fontSize.value + 4).sp,
-                            fontWeight = FontWeight.Bold
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "歡迎使用 My Ledger",
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontSize = (MaterialTheme.typography.headlineSmall.fontSize.value + 4).sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
-                    )
+                        
+                        IconButton(
+                            onClick = {
+                                Logger.log("【UI層】使用者點擊計算器按鈕", tag = "LoginFlow_LoginScreen")
+                                onCalculatorClick()
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "計算機",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
 
                     Column(
                         modifier = Modifier
@@ -444,7 +468,8 @@ private fun LoginScreenPreview() {
         onDismissForgotPasswordDialog = {},
         onDeleteAllUsersClick = {},
         onConfirmDeleteAllUsers = {},
-        onDismissDeleteAllUsersDialog = {}
+        onDismissDeleteAllUsersDialog = {},
+        onCalculatorClick = {}
     )
 }
 

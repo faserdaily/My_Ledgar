@@ -26,6 +26,7 @@ import com.example.my_money.Logger
 fun LoginRoute(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
+    onCalculator: () -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
     Logger.log("【橋接層】LoginRoute 重新組合（Recomposition）", tag = "LoginFlow_LoginRoute")
@@ -84,6 +85,10 @@ fun LoginRoute(
         onDismissDeleteAllUsersDialog = {
             Logger.log("【橋接層】接收「關閉刪除所有帳號對話框」事件 → 準備呼叫 ViewModel.dismissDeleteAllUsersDialog", tag = "LoginFlow_LoginRoute")
             viewModel.dismissDeleteAllUsersDialog()
+        },
+        onCalculatorClick = {
+            Logger.log("【橋接層】接收計算器點擊事件 → 準備導航到計算器頁面", tag = "LoginFlow_LoginRoute")
+            onCalculator()
         }
     )
 }

@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.my_money.Logger
+import com.example.my_money.ui.calculator.CalculatorRoute
 import com.example.my_money.ui.login.LoginRoute
 import com.example.my_money.ui.register.RegisterRoute
 
@@ -46,10 +47,16 @@ fun AppNavHost(
                 Logger.log("【導航層】執行 navController.navigate(\"${AppDestination.Register.route}\")", tag = "LoginFlow_AppNavHost")
                 navController.navigate(AppDestination.Register.route)
             }
+            val onCalculator: () -> Unit = {
+                Logger.log("【導航層】onCalculator 回呼被觸發 - 準備導航到計算器畫面", tag = "LoginFlow_AppNavHost")
+                Logger.log("【導航層】執行 navController.navigate(\"${AppDestination.Calculator.route}\")", tag = "LoginFlow_AppNavHost")
+                navController.navigate(AppDestination.Calculator.route)
+            }
             
             LoginRoute(
                 onLogin = onLogin,
-                onRegister = onRegister
+                onRegister = onRegister,
+                onCalculator = onCalculator
             )
             Logger.log("【導航層】LoginRoute 已建立並傳入導航回呼", tag = "LoginFlow_AppNavHost")
         }
@@ -57,6 +64,13 @@ fun AppNavHost(
         composable(AppDestination.Register.route) {
             val onNavigateBack: () -> Unit = { navController.popBackStack() }
             RegisterRoute(
+                onNavigateBack = onNavigateBack
+            )
+        }
+
+        composable(AppDestination.Calculator.route) {
+            val onNavigateBack: () -> Unit = { navController.popBackStack() }
+            CalculatorRoute(
                 onNavigateBack = onNavigateBack
             )
         }

@@ -61,6 +61,10 @@ dependencies {
     
     // Navigation
     implementation(libs.androidx.navigation.compose)
+    
+    // Calculator dependencies
+    implementation("androidx.compose.runtime:runtime-livedata:1.6.7")
+    implementation("org.mozilla:rhino:1.7R4")
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
