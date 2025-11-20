@@ -12,26 +12,25 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import android.content.Context
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme: ColorScheme = darkColorScheme(  // ColorScheme：深色主題配色方案
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = ZenPrimaryDark,
+    secondary = ZenSecondaryDark,
+    tertiary = ZenTertiaryDark
 )
 
-private val LightColorScheme: ColorScheme = lightColorScheme(  // ColorScheme：淺色主題配色方案
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    // 若需要客製更多顏色，可參考下列預設屬性：
-    // background = Color(0xFFFFFBFE),
-    // surface = Color(0xFFFFFBFE),
-    // onPrimary = Color.White,
-    // onSecondary = Color.White,
-    // onTertiary = Color.White,
-    // onBackground = Color(0xFF1C1B1F),
-    // onSurface = Color(0xFF1C1B1F),
+private val LightColorScheme: ColorScheme = lightColorScheme(  // ColorScheme：淺色主題配色方案（禪風）
+    primary = ZenPrimary,
+    secondary = ZenSecondary,
+    tertiary = ZenTertiary,
+    background = Color(0xFFFAF8F3),  // 禪風背景 - 米色
+    surface = Color(0xFFF5F3ED),  // 禪風表面 - 淡米色
+    onPrimary = Color(0xFFFFFFFF),  // 白色文字
+    onSecondary = Color(0xFFFFFFFF),  // 白色文字
+    onTertiary = Color(0xFFFFFFFF),  // 白色文字
+    onBackground = Color(0xFF3E3E3E),  // 深灰色文字
+    onSurface = Color(0xFF3E3E3E)  // 深灰色文字
 )
 
 @Composable
@@ -58,3 +57,6 @@ fun My_MoneyTheme(
         content = content
     )
 }
+
+
+

@@ -55,7 +55,9 @@ fun LoginRoute(
                 // 登入成功，顯示 Toast
                 Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
                 Logger.log("【橋接層】顯示 Toast: \"登入成功！歡迎 $account\"", tag = "LoginFlow_LoginRoute")
-                // 如果未來有主頁面，可以在這裡呼叫 onLogin()
+                // 導航到主頁面
+                Logger.log("【橋接層】準備呼叫 onLogin() 導航到主頁面", tag = "LoginFlow_LoginRoute")
+                onLogin()
             }
             viewModel.onLoginClick(onLoginSuccess)
         },

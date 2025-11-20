@@ -72,7 +72,7 @@ fun CalculatorFloatingButton(
         contentColor = MaterialTheme.colorScheme.onPrimary
     ) {
         Icon(
-            imageVector = Icons.Default.Add,
+            imageVector = Icons.Filled.Add,
             contentDescription = "計算機",
             modifier = Modifier.size(24.dp)
         )
@@ -111,96 +111,20 @@ private fun CalculatorContent(
     val equationText by viewModel.equationText.observeAsState()
     val resultText by viewModel.resultText.observeAsState()
 
-    Column(
+    // 重用 CalculatorLayout，但使用不同的樣式（適合底部彈出式）
+    CalculatorLayout(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp)
-    ) {
-        // 過程區（表達式顯示區）- 添加框線和圓角
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = Color.White,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .border(
-                    width = 2.dp,
-                    color = Color.Gray,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .padding(16.dp)
-        ) {
-            Text(
-                text = equationText ?: "",
-                style = TextStyle(
-                    fontSize = 24.sp,
-                    textAlign = TextAlign.End
-                ),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // 結果區 - 添加框線和圓角
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = Color.White,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .border(
-                    width = 2.dp,
-                    color = Color.Gray,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .padding(16.dp)
-        ) {
-            Text(
-                text = resultText ?: "0",
-                style = TextStyle(
-                    fontSize = 48.sp,
-                    textAlign = TextAlign.End,
-                    fontWeight = FontWeight.Bold
-                ),
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // 按鈕區 - 添加框線和圓角
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = Color.White,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .border(
-                    width = 2.dp,
-                    color = Color.Gray,
-                    shape = RoundedCornerShape(12.dp)
-                )
-                .padding(8.dp)
-        ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                modifier = Modifier.height(400.dp)
-            ) {
-                items(buttonList) { btn ->
-                    CalculatorButton(btn = btn, onClick = {
-                        viewModel.onButtonClick(btn)
-                    })
-                }
-            }
-        }
-    }
+            .padding(16.dp),
+        backgroundColor = Color.Transparent,
+        equationText = equationText ?: "",
+        resultText = resultText ?: "0",
+        onButtonClick = { viewModel.onButtonClick(it) },
+        showEquationBorder = true,
+        equationFontSize = 24,
+        resultFontSize = 48,
+        resultMaxLines = 2
+    )
 }
 
 /**

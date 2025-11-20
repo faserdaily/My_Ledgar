@@ -7,8 +7,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.my_money.Logger
 import com.example.my_money.ui.calculator.CalculatorRoute
+import com.example.my_money.ui.home.HomeRoute
 import com.example.my_money.ui.login.LoginRoute
 import com.example.my_money.ui.register.RegisterRoute
+import com.example.my_money.ui.transaction.TransactionRoute
 
 // ============================================================================
 // AppNavHost
@@ -39,8 +41,14 @@ fun AppNavHost(
             Logger.log("【導航層】準備建立 LoginRoute，傳入導航回呼函數", tag = "LoginFlow_AppNavHost")
             
             val onLogin: () -> Unit = {
-                Logger.log("【導航層】onLogin 回呼被觸發（目前為 TODO：登入後導向主畫面）", tag = "LoginFlow_AppNavHost")
-                // TODO: 登入後導向主畫面
+                Logger.log("【導航層】onLogin 回呼被觸發 - 準備導航到主畫面", tag = "LoginFlow_AppNavHost")
+                Logger.log("【導航層】執行 navController.navigate(\"${AppDestination.Home.route}\")", tag = "LoginFlow_AppNavHost")
+                navController.navigate(AppDestination.Home.route) {
+                    // 清除登入畫面，避免使用者按返回鍵回到登入頁
+                    popUpTo(AppDestination.Login.route) {
+                        inclusive = true
+                    }
+                }
             }
             val onRegister: () -> Unit = {
                 Logger.log("【導航層】onRegister 回呼被觸發 - 準備導航到註冊畫面", tag = "LoginFlow_AppNavHost")
@@ -71,6 +79,53 @@ fun AppNavHost(
         composable(AppDestination.Calculator.route) {
             val onNavigateBack: () -> Unit = { navController.popBackStack() }
             CalculatorRoute(
+                onNavigateBack = onNavigateBack
+            )
+        }
+
+        composable(AppDestination.Home.route) {
+            Logger.log("【導航層】AppNavHost composable(Home) 被呼叫 - 路由: \"${AppDestination.Home.route}\"", tag = "HomeFlow_AppNavHost")
+            
+            val onNavigateToDetails: () -> Unit = {
+                Logger.log("【導航層】onNavigateToDetails 回呼被觸發（目前為 TODO）", tag = "HomeFlow_AppNavHost")
+                // TODO: 導航到明細頁面
+            }
+            val onNavigateToAddTransaction: () -> Unit = {
+                Logger.log("【導航層】onNavigateToAddTransaction 回呼被觸發 - 準備導航到新增交易頁面", tag = "HomeFlow_AppNavHost")
+                Logger.log("【導航層】執行 navController.navigate(\"${AppDestination.Transaction.route}\")", tag = "HomeFlow_AppNavHost")
+                navController.navigate(AppDestination.Transaction.route)
+            }
+            val onNavigateToChart: () -> Unit = {
+                Logger.log("【導航層】onNavigateToChart 回呼被觸發（目前為 TODO）", tag = "HomeFlow_AppNavHost")
+                // TODO: 導航到圖表頁面
+            }
+            val onSignOut: () -> Unit = {
+                Logger.log("【導航層】onSignOut 回呼被觸發 - 準備導航回登入畫面", tag = "HomeFlow_AppNavHost")
+                navController.navigate(AppDestination.Login.route) {
+                    // 清除所有畫面，回到登入頁
+                    popUpTo(0) {
+                        inclusive = true
+                    }
+                }
+            }
+            
+            HomeRoute(
+                onNavigateToDetails = onNavigateToDetails,
+                onNavigateToAddTransaction = onNavigateToAddTransaction,
+                onNavigateToChart = onNavigateToChart,
+                onSignOut = onSignOut
+            )
+        }
+
+        composable(AppDestination.Transaction.route) {
+            Logger.log("【導航層】AppNavHost composable(Transaction) 被呼叫 - 路由: \"${AppDestination.Transaction.route}\"", tag = "TransactionFlow_AppNavHost")
+            
+            val onNavigateBack: () -> Unit = {
+                Logger.log("【導航層】onNavigateBack 回呼被觸發 - 返回主頁面", tag = "TransactionFlow_AppNavHost")
+                navController.popBackStack()
+            }
+            
+            TransactionRoute(
                 onNavigateBack = onNavigateBack
             )
         }

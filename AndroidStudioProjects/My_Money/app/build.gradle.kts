@@ -62,6 +62,9 @@ dependencies {
     // Navigation
     implementation(libs.androidx.navigation.compose)
     
+    // Material Icons Extended (包含更多圖標，支援 Material Symbols)
+    implementation("androidx.compose.material:material-icons-extended")
+    
     // Calculator dependencies
     implementation("androidx.compose.runtime:runtime-livedata:1.6.7")
     implementation("org.mozilla:rhino:1.7R4")

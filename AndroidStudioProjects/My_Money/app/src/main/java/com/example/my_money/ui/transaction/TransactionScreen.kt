@@ -1,0 +1,532 @@
+package com.example.my_money.ui.transaction
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.my_money.data.models.Category
+import com.example.my_money.data.models.PaymentMethod
+import com.example.my_money.data.models.TransactionStatus
+import com.example.my_money.data.models.TransactionType
+import com.example.my_money.ui.theme.My_MoneyTheme
+
+// 樣式常數
+private val TransactionBackgroundColor: Color = Color(0xFFECDABF)
+private val FormPadding: Int = 16
+private val SectionSpacing: Int = 16
+private val FieldSpacing: Int = 12
+
+@OptIn(ExperimentalMaterial3Api::class)
+// ============================================================================
+// TransactionScreen
+// ============================================================================
+// 新增交易的主要 UI 組件
+// 設計原理：
+// 1. 使用 Scaffold 提供頂部導航欄
+// 2. LazyColumn 管理表單欄位，支援滾動
+// 3. 分離必填和選填欄位，提升 UX
+// 4. 所有事件透過回呼傳遞，保持組件純淨
+// ============================================================================
+@Composable
+fun TransactionScreen(
+    uiState: TransactionUiState,
+    onAmountChanged: (String) -> Unit,
+    onTypeChanged: (TransactionType) -> Unit,
+    onCategorySelected: (Category) -> Unit,
+    onPaymentMethodChanged: (PaymentMethod) -> Unit,
+    onStatusChanged: (TransactionStatus) -> Unit,
+    onNotesChanged: (String) -> Unit,
+    onDateChanged: (Long) -> Unit,
+    onSubmitClick: (() -> Unit) -> Unit,
+    onNavigateBack: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        topBar = {
+            if (onNavigateBack != null) {
+                TopAppBar(
+                    title = { Text("新增交易") },
+                    navigationIcon = {
+                        IconButton(onClick = onNavigateBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "返回"
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = TransactionBackgroundColor
+                    )
+                )
+            }
+        },
+        containerColor = TransactionBackgroundColor
+    ) { paddingValues ->
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .background(TransactionBackgroundColor)
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(FormPadding.dp),
+                verticalArrangement = Arrangement.spacedBy(SectionSpacing.dp)
+            ) {
+                // 必填欄位區域
+                item {
+                    Text(
+                        text = "必填欄位",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+                
+                // 金額欄位
+                item {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = uiState.amount,
+                            onValueChange = onAmountChanged,
+                            label = { Text("金額 *") },
+                            modifier = Modifier.fillMaxWidth(),
+                            isError = uiState.amountError != null,
+                            singleLine = true
+                        )
+                        if (uiState.amountError != null) {
+                            Text(
+                                text = uiState.amountError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+                
+                // 交易類型選擇
+                item {
+                    TransactionTypeSelector(
+                        selectedType = uiState.type,
+                        onTypeChanged = onTypeChanged
+                    )
+                }
+                
+                // 類別選擇
+                item {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+                    ) {
+                        CategorySelector(
+                            selectedCategory = uiState.selectedCategory,
+                            categories = uiState.categories,
+                            onCategorySelected = onCategorySelected
+                        )
+                        if (uiState.categoryError != null) {
+                            Text(
+                                text = uiState.categoryError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+                
+                // 選填欄位區域
+                item {
+                    Spacer(modifier = Modifier.height(SectionSpacing.dp))
+                    Text(
+                        text = "選填欄位",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+                
+                // 付款方式
+                item {
+                    PaymentMethodSelector(
+                        selectedMethod = uiState.paymentMethod,
+                        transactionType = uiState.type,
+                        onMethodChanged = onPaymentMethodChanged
+                    )
+                }
+                
+                // 交易狀態
+                item {
+                    TransactionStatusSelector(
+                        selectedStatus = uiState.status,
+                        paymentMethod = uiState.paymentMethod,
+                        onStatusChanged = onStatusChanged
+                    )
+                }
+                
+                // 備註
+                item {
+                    OutlinedTextField(
+                        value = uiState.notes,
+                        onValueChange = onNotesChanged,
+                        label = { Text("備註") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp),
+                        maxLines = 4
+                    )
+                }
+                
+                // 錯誤訊息
+                if (uiState.error != null) {
+                    item {
+                        Text(
+                            text = uiState.error,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                                .padding(12.dp)
+                        )
+                    }
+                }
+                
+                // 提交按鈕
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onNavigateBack ?: {},
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            Text("取消")
+                        }
+                        
+                        Button(
+                            onClick = { onSubmitClick { onNavigateBack?.invoke() } },
+                            enabled = !uiState.isSaving,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            Text(
+                                text = if (uiState.isSaving) "保存中..." else "保存",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransactionTypeSelector(
+    selectedType: TransactionType,
+    onTypeChanged: (TransactionType) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+    ) {
+        Text(
+            text = "交易類型 *",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold
+            )
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TransactionType.values().forEach { type: TransactionType ->
+                val isSelected: Boolean = selectedType == type
+                
+                if (isSelected) {
+                    Button(
+                        onClick = { onTypeChanged(type) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = type.description.split("：")[0],
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = { onTypeChanged(type) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = type.description.split("：")[0],
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategorySelector(
+    selectedCategory: Category?,
+    categories: List<Category>,
+    onCategorySelected: (Category) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded: Boolean by remember { mutableStateOf(false) }
+    
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+    ) {
+        Text(
+            text = "類別 *",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold
+            )
+        )
+        
+        Box(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = selectedCategory?.name ?: "請選擇類別",
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
+                )
+            }
+            
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.fillMaxWidth(0.9f)
+            ) {
+                categories.forEach { category: Category ->
+                    DropdownMenuItem(
+                        text = { Text(category.name) },
+                        onClick = {
+                            onCategorySelected(category)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaymentMethodSelector(
+    selectedMethod: PaymentMethod,
+    transactionType: TransactionType,
+    onMethodChanged: (PaymentMethod) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded: Boolean by remember { mutableStateOf(false) }
+    
+    // 根據交易類型返回動態顯示文字
+    fun getMethodLabel(method: PaymentMethod): String {
+        val baseLabel: String = method.description.split("（")[0]
+        return when (transactionType) {
+            TransactionType.Expense -> baseLabel.replace("付款", "")
+            TransactionType.Income -> baseLabel.replace("付款", "")
+        }
+    }
+    
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+    ) {
+        val methodLabel: String = when (transactionType) {
+            TransactionType.Expense -> "支出方式"
+            TransactionType.Income -> "收入方式"
+        }
+        
+        Text(
+            text = methodLabel,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold
+            )
+        )
+        
+        Box(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = getMethodLabel(selectedMethod),
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
+                )
+            }
+            
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.fillMaxWidth(0.9f)
+            ) {
+                PaymentMethod.values().forEach { method: PaymentMethod ->
+                    DropdownMenuItem(
+                        text = { Text(getMethodLabel(method)) },
+                        onClick = {
+                            onMethodChanged(method)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransactionStatusSelector(
+    selectedStatus: TransactionStatus,
+    paymentMethod: PaymentMethod,
+    onStatusChanged: (TransactionStatus) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded: Boolean by remember { mutableStateOf(false) }
+    
+    // 根據付款方式取得可用的交易狀態
+    val availableStatuses: List<TransactionStatus> = TransactionUiState.getAvailableStatusesByPaymentMethod(paymentMethod)
+    
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+    ) {
+        Text(
+            text = "交易狀態",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold
+            )
+        )
+        
+        Box(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = selectedStatus.description.split("：")[0],
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
+                )
+            }
+            
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.fillMaxWidth(0.9f)
+            ) {
+                availableStatuses.forEach { status: TransactionStatus ->
+                    DropdownMenuItem(
+                        text = { Text(status.description) },
+                        onClick = {
+                            onStatusChanged(status)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "交易新增畫面")
+// ============================================================================
+// TransactionScreen
+// ============================================================================
+// 新增交易的主要 UI 組件
+// 設計原理：
+// 1. 使用 Scaffold 提供頂部導航欄
+// 2. LazyColumn 管理表單欄位，支援滾動
+// 3. 分離必填和選填欄位，提升 UX
+// 4. 所有事件透過回呼傳遞，保持組件純淨
+// ============================================================================
+@Composable
+private fun TransactionScreenPreview() {
+    My_MoneyTheme {
+        TransactionScreen(
+            uiState = TransactionUiState(),
+            onAmountChanged = {},
+            onTypeChanged = {},
+            onCategorySelected = {},
+            onPaymentMethodChanged = {},
+            onStatusChanged = {},
+            onNotesChanged = {},
+            onDateChanged = {},
+            onSubmitClick = {}
+        )
+    }
+}
