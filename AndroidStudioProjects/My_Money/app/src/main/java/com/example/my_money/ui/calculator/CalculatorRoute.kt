@@ -1,8 +1,12 @@
 package com.example.my_money.ui.calculator
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 // ============================================================================
@@ -20,10 +24,25 @@ fun CalculatorRoute(
     onNavigateBack: () -> Unit,
     viewModel: CalculatorViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    
+    // 建立返回回呼，將結果存入剪貼簿
+    val onNavigateBackWithResult: () -> Unit = {
+        val resultText = viewModel.resultText.value ?: "0"
+        // 將結果存入剪貼簿（使用 Android 原生 ClipboardManager）
+        val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clipData = ClipData.newPlainText("計算結果", resultText)
+        clipboardManager.setPrimaryClip(clipData)
+        // 顯示 Toast 提示
+        Toast.makeText(context, "已複製計算結果：$resultText", Toast.LENGTH_SHORT).show()
+        // 執行返回導航
+        onNavigateBack()
+    }
+    
     Calculator(
         modifier = Modifier.fillMaxSize(),
         viewModel = viewModel,
-        onNavigateBack = onNavigateBack
+        onNavigateBack = onNavigateBackWithResult
     )
 }
 

@@ -1,6 +1,5 @@
 package com.example.my_money.data.repositories
 
-import com.example.my_money.Logger
 import com.example.my_money.data.models.Category
 import com.example.my_money.data.models.TransactionType
 
@@ -44,36 +43,24 @@ object CategoryInitializer {
     
     // 初始化類別
     suspend fun initializeCategories(): Unit {
-        Logger.log("【初始化】開始初始化類別資料", tag = "CategoryInitializer")
-        
         try {
             // 檢查是否已有類別
             val existingCategories: List<Category> = categoryRepository.getAllCategories()
             
             if (existingCategories.isNotEmpty()) {
-                Logger.log("【初始化】類別資料已存在，共 ${existingCategories.size} 個類別，跳過初始化", tag = "CategoryInitializer")
                 return
             }
             
             // 新增支出類別
             expenseCategories.forEach { category: Category ->
                 val result: String? = categoryRepository.addCategory(category)
-                if (result != null) {
-                    Logger.log("【初始化】新增支出類別: ${category.name}", tag = "CategoryInitializer")
-                }
             }
             
             // 新增收入類別
             incomeCategories.forEach { category: Category ->
                 val result: String? = categoryRepository.addCategory(category)
-                if (result != null) {
-                    Logger.log("【初始化】新增收入類別: ${category.name}", tag = "CategoryInitializer")
-                }
             }
-            
-            Logger.log("【初始化】類別初始化完成，共新增 ${expenseCategories.size + incomeCategories.size} 個類別", tag = "CategoryInitializer")
         } catch (e: Exception) {
-            Logger.log("【初始化】類別初始化失敗: ${e.message}", tag = "CategoryInitializer")
         }
     }
 }

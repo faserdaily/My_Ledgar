@@ -1,6 +1,5 @@
 package com.example.my_money.data.repositories
 
-import com.example.my_money.Logger
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -33,7 +32,6 @@ class FirestoreRepository {
                 .await()
             result.id
         } catch (e: Exception) {
-            Logger.log("新增文件失敗 [集合: $collection]: ${e.message}", tag = "FirestoreRepository")
             null
         }
     }
@@ -52,7 +50,6 @@ class FirestoreRepository {
                 Pair(documentId, documentDataNotNull)
             }
         } catch (e: Exception) {
-            Logger.log("讀取文件列表失敗 [集合: $collection]: ${e.message}", tag = "FirestoreRepository")
             emptyList()
         }
     }
@@ -66,7 +63,6 @@ class FirestoreRepository {
                 .await()
             result.data
         } catch (e: Exception) {
-            Logger.log("讀取文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
             null
         }
     }
@@ -84,7 +80,6 @@ class FirestoreRepository {
                 .await()
             true
         } catch (e: Exception) {
-            Logger.log("更新文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
             false
         }
     }
@@ -98,7 +93,6 @@ class FirestoreRepository {
                 .await()
             true
         } catch (e: Exception) {
-            Logger.log("刪除文件失敗 [集合: $collection, ID: $documentId]: ${e.message}", tag = "FirestoreRepository")
             false
         }
     }

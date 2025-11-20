@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.my_money.Logger
+import com.example.my_money.data.UserSession
 import com.example.my_money.data.models.User
 import com.example.my_money.data.repositories.UserRepository
 import kotlinx.coroutines.launch
@@ -70,11 +70,11 @@ class RegisterViewModel(
         viewModelScope.launch {
             try {
                 val user: User = userRepository.registerUser(account, password)  // User：註冊成功的使用者物件
-                Logger.log("使用者註冊成功 [帳號: $account, ID: ${user.id}]", tag = "RegisterViewModel")
+                // 設置當前用戶會話（註冊後自動登入）
+                UserSession.setCurrentUser(user.id ?: "", user.account)
                 updateState { copy(isLoading = false, registrationSuccess = true) }
             } catch (e: IllegalStateException) {
                 // 帳號已存在的業務邏輯異常
-                Logger.log("註冊失敗：帳號已存在 [帳號: $account]", tag = "RegisterViewModel")
                 updateState {
                     copy(
                         isLoading = false,
@@ -83,7 +83,6 @@ class RegisterViewModel(
                     )
                 }
             } catch (e: Exception) {
-                Logger.log("註冊發生異常 [帳號: $account]: ${e.message}", tag = "RegisterViewModel")
                 updateState {
                     copy(
                         isLoading = false,

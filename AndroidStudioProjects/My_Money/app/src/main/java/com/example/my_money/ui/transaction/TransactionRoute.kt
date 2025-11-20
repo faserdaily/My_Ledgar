@@ -6,7 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import android.content.Context
 import android.widget.Toast
-import com.example.my_money.Logger
+import com.example.my_money.data.UserSession
 
 // ============================================================================
 // TransactionRoute
@@ -33,10 +33,18 @@ import com.example.my_money.Logger
 @Composable
 fun TransactionRoute(
     onNavigateBack: (() -> Unit)? = null,
-    viewModel: TransactionViewModel = viewModel(),
+    onCalculator: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Logger.log("【橋接層】TransactionRoute 重新組合（Recomposition）", tag = "TransactionFlow_TransactionRoute")
+    // 使用 UserSession 中的 userId 創建 ViewModel
+    val viewModel: TransactionViewModel = viewModel(
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return TransactionViewModel(userId = UserSession.currentUserId) as T
+            }
+        }
+    )
     
     val uiState: TransactionUiState = viewModel.uiState
     val context: Context = LocalContext.current
@@ -44,46 +52,36 @@ fun TransactionRoute(
     TransactionScreen(
         uiState = uiState,
         onAmountChanged = { newValue: String ->
-            Logger.log("【橋接層】接收金額變化: \"$newValue\" → 傳遞給 ViewModel", tag = "TransactionFlow_TransactionRoute")
             viewModel.onAmountChanged(newValue)
         },
         onTypeChanged = { newType ->
-            Logger.log("【橋接層】接收交易類型變化 → 傳遞給 ViewModel", tag = "TransactionFlow_TransactionRoute")
             viewModel.onTypeChanged(newType)
         },
         onCategorySelected = { category ->
-            Logger.log("【橋接層】接收類別選擇: ${category.name} → 傳遞給 ViewModel", tag = "TransactionFlow_TransactionRoute")
             viewModel.onCategorySelected(category)
         },
         onPaymentMethodChanged = { newMethod ->
-            Logger.log("【橋接層】接收付款方式變化 → 傳遞給 ViewModel", tag = "TransactionFlow_TransactionRoute")
             viewModel.onPaymentMethodChanged(newMethod)
         },
         onStatusChanged = { newStatus ->
-            Logger.log("【橋接層】接收交易狀態變化 → 傳遞給 ViewModel", tag = "TransactionFlow_TransactionRoute")
             viewModel.onStatusChanged(newStatus)
         },
         onNotesChanged = { newNotes: String ->
-            Logger.log("【橋接層】接收備註變化 → 傳遞給 ViewModel", tag = "TransactionFlow_TransactionRoute")
             viewModel.onNotesChanged(newNotes)
         },
         onDateChanged = { newDate: Long ->
-            Logger.log("【橋接層】接收日期變化 → 傳遞給 ViewModel", tag = "TransactionFlow_TransactionRoute")
             viewModel.onDateChanged(newDate)
         },
         onSubmitClick = { onSuccess: () -> Unit ->
-            Logger.log("【橋接層】接收提交點擊事件 → 準備呼叫 ViewModel.onSubmitClick", tag = "TransactionFlow_TransactionRoute")
-            
             val onSubmitSuccess: () -> Unit = {
-                Logger.log("【橋接層】交易新增成功回呼被觸發", tag = "TransactionFlow_TransactionRoute")
                 Toast.makeText(context, "交易新增成功！", Toast.LENGTH_SHORT).show()
-                Logger.log("【橋接層】顯示 Toast: \"交易新增成功！\"", tag = "TransactionFlow_TransactionRoute")
                 onSuccess()
             }
             
             viewModel.onSubmitClick(onSubmitSuccess)
         },
         onNavigateBack = onNavigateBack,
+        onCalculator = onCalculator,
         modifier = modifier
     )
 }

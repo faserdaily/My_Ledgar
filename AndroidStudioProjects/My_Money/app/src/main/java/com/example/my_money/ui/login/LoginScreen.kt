@@ -38,7 +38,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.my_money.Logger
 import com.example.my_money.R
 
 // ============================================================================
@@ -77,7 +76,6 @@ fun LoginScreen(
     onCalculatorClick: () -> Unit = {}, // 當使用者點擊計算器按鈕時觸發，導航到計算器頁面
     modifier: Modifier = Modifier // Compose 修飾符，用於調整 UI 組件的樣式、大小、位置等屬性
 ) {
-    Logger.log("【UI層】LoginScreen 開始執行（重新組合），接收 uiState - 帳號: \"${uiState.account}\", 密碼長度: ${uiState.password.length}, 登入中: ${uiState.isLoggingIn}, 錯誤: ${uiState.loginError}", tag = "LoginFlow_LoginScreen")
     
     val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
 
@@ -125,7 +123,6 @@ fun LoginScreen(
                         
                         IconButton(
                             onClick = {
-                                Logger.log("【UI層】使用者點擊計算器按鈕", tag = "LoginFlow_LoginScreen")
                                 onCalculatorClick()
                             }
                         ) {
@@ -146,7 +143,6 @@ fun LoginScreen(
                         OutlinedTextField(
                             value = uiState.account,
                             onValueChange = { newValue: String ->
-                                Logger.log("【UI層】使用者輸入帳號: \"$newValue\" (舊值: \"${uiState.account}\")", tag = "LoginFlow_LoginScreen")
                                 onAccountChanged(newValue)
                             },
                             label = { 
@@ -169,7 +165,6 @@ fun LoginScreen(
                             value = uiState.password,
                             onValueChange = { newValue: String ->
                                 val maskedValue: String = "*".repeat(newValue.length)
-                                Logger.log("【UI層】使用者輸入密碼: 長度=${newValue.length} (顯示: \"$maskedValue\")", tag = "LoginFlow_LoginScreen")
                                 onPasswordChanged(newValue)
                             },
                             label = { 
@@ -191,7 +186,6 @@ fun LoginScreen(
                         
                         // 顯示登入錯誤訊息
                         if (uiState.loginError != null) {
-                            Logger.log("【UI層】顯示錯誤訊息: \"${uiState.loginError}\"", tag = "LoginFlow_LoginScreen")
                             Text(
                                 text = uiState.loginError,
                                 color = MaterialTheme.colorScheme.error,
@@ -207,8 +201,6 @@ fun LoginScreen(
 
                     Button(
                         onClick = {
-                            Logger.log("【UI層】使用者點擊登入按鈕", tag = "LoginFlow_LoginScreen")
-                            Logger.log("【UI層】目前狀態 - 帳號: \"${uiState.account}\", 密碼長度: ${uiState.password.length}, 登入中: ${uiState.isLoggingIn}", tag = "LoginFlow_LoginScreen")
                             focusManager.clearFocus()
                             onLoginClick()
                         },
@@ -227,7 +219,6 @@ fun LoginScreen(
 
                     Button(
                         onClick = {
-                            Logger.log("【UI層】使用者點擊註冊按鈕", tag = "LoginFlow_LoginScreen")
                             focusManager.clearFocus()
                             onRegisterClick()
                         },
@@ -263,7 +254,6 @@ fun LoginScreen(
 
                         TextButton(
                             onClick = {
-                                Logger.log("【UI層】使用者點擊「刪除所有帳號」按鈕", tag = "LoginFlow_LoginScreen")
                                 onDeleteAllUsersClick()
                             }
                         ) {
@@ -294,15 +284,12 @@ fun LoginScreen(
         // 刪除所有使用者對話框
         // 功能：顯示確認刪除所有使用者的對話框
         if (uiState.showDeleteAllUsersDialog) {
-            Logger.log("【UI層】顯示「刪除所有帳號」確認對話框", tag = "LoginFlow_LoginScreen")
             DeleteAllUsersDialog(
                 uiState = uiState,
                 onConfirmDelete = {
-                    Logger.log("【UI層】使用者在對話框中點擊「確定刪除」", tag = "LoginFlow_LoginScreen")
                     onConfirmDeleteAllUsers()
                 },
                 onDismissDialog = {
-                    Logger.log("【UI層】使用者關閉「刪除所有帳號」對話框", tag = "LoginFlow_LoginScreen")
                     onDismissDeleteAllUsersDialog()
                 }
             )

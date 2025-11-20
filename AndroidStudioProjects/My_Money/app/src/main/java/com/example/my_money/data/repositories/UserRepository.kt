@@ -1,6 +1,5 @@
 package com.example.my_money.data.repositories
 
-import com.example.my_money.Logger
 import com.example.my_money.data.models.User
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -15,11 +14,15 @@ import kotlinx.coroutines.tasks.await
 // ============================================================================
 // 提供註冊、登入相關的 Firestore 操作
 // 注意：密碼以明碼儲存，僅用於開發/專題展示
+// 軟刪除機制：將帳號名稱改為 "del_" + 原帳號，保留交易記錄、可復原帳號
+// 硬刪除機制：完全刪除帳號及其所有相關數據
 // ============================================================================
-//** registerUser()         - 註冊使用者（檢查帳號唯一性、驗證格式）
-//** loginUser()            - 登入驗證（比對帳號和密碼、驗證格式）
-//** resetPassword()       - 重設密碼為 "1111"
-//** deleteAllUsers()      - 刪除所有使用者（批次刪除）
+//** registerUser()         - 註冊使用者（檢查帳號唯一性、驗證格式、檢查已刪除帳號）
+//** loginUser()            - 登入驗證（同時查詢原帳號和 del_ 前綴帳號，檢查是否已刪除）
+//** resetPassword()        - 重設密碼為 "1111"
+//** deleteAllUsers()       - 軟刪除所有使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
+//** hardDeleteAllUsers()   - 硬刪除所有使用者（完全刪除帳號和相關數據，用於首頁清空）
+//** restoreUser()          - 復原已刪除的使用者帳號（移除 "del_" 前綴）
 // ============================================================================
 class UserRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
@@ -47,14 +50,12 @@ class UserRepository(
     ): Boolean {
         val accountValidationError: String? = validateAccountFormat(account)
         if (accountValidationError != null) {
-            Logger.log("${operation}失敗：帳號格式錯誤 [$account]: $accountValidationError", tag = "UserRepository")
             onValidationFailed("帳號格式錯誤：$accountValidationError")
             return false
         }
 
         val passwordValidationError: String? = validatePasswordFormat(password)
         if (passwordValidationError != null) {
-            Logger.log("${operation}失敗：密碼格式錯誤: $passwordValidationError", tag = "UserRepository")
             onValidationFailed("密碼格式錯誤：$passwordValidationError")
             return false
         }
@@ -62,7 +63,7 @@ class UserRepository(
         return true
     }
 
-    // 註冊使用者（檢查帳號唯一性、驗證格式）
+    // 註冊使用者（檢查帳號唯一性、驗證格式、檢查已刪除帳號）
     suspend fun registerUser(account: String, password: String): User {
         return try {
             // 驗證格式（失敗時拋出異常）
@@ -82,8 +83,18 @@ class UserRepository(
                 .await()
 
             if (!existing.isEmpty) {
-                Logger.log("註冊失敗：帳號已存在 [$account]", tag = "UserRepository")
                 throw IllegalStateException("帳號已存在")
+            }
+            
+            // 檢查帳號是否已被軟刪除（del_ 前綴）
+            val deletedAccount: String = "del_$account"
+            val deletedExisting: QuerySnapshot = db.collection(collectionName)
+                .whereEqualTo("account", deletedAccount)
+                .get()
+                .await()
+            
+            if (!deletedExisting.isEmpty) {
+                throw IllegalStateException("帳號已被刪除，無法重新註冊")
             }
 
             // 建立 User 並寫入 Firestore
@@ -92,26 +103,20 @@ class UserRepository(
                 .add(user.toMap())
                 .await()
 
-            Logger.log("使用者註冊成功 [帳號: $account, ID: ${docRef.id}]", tag = "UserRepository")
             user.copy(id = docRef.id)
         } catch (e: IllegalStateException) {
             throw e
         } catch (e: IllegalArgumentException) {
             throw e
         } catch (e: Exception) {
-            Logger.log("註冊使用者失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
             throw e
         }
     }
 
-    // 登入使用者（比對帳號和密碼、驗證格式）
+    // 登入使用者（同時查詢原帳號和 del_ 前綴帳號，檢查是否已刪除）
     suspend fun loginUser(account: String, password: String): User? {
-        Logger.log("【資料層】Repository.loginUser 開始執行", tag = "LoginFlow_UserRepository")
-        Logger.log("【資料層】接收參數 - 帳號: \"$account\", 密碼長度: ${password.length}", tag = "LoginFlow_UserRepository")
-        
         return try {
             // 驗證格式（失敗時返回 null）
-            Logger.log("【資料層】開始驗證帳號和密碼格式...", tag = "LoginFlow_UserRepository")
             if (!validateAccountAndPassword(
                     account = account,
                     password = password,
@@ -119,62 +124,56 @@ class UserRepository(
                     onValidationFailed = { _: String -> }
                 )
             ) {
-                Logger.log("【資料層】格式驗證失敗，返回 null", tag = "LoginFlow_UserRepository")
                 return null
             }
-            Logger.log("【資料層】格式驗證通過", tag = "LoginFlow_UserRepository")
 
-            // 查詢帳號是否存在
-            Logger.log("【資料層】準備查詢 Firestore - Collection: \"$collectionName\", 查詢條件: account = \"$account\"", tag = "LoginFlow_UserRepository")
-            val querySnapshot: QuerySnapshot = db.collection(collectionName)
+            // 查詢帳號是否存在（先查詢原帳號）
+            var querySnapshot: QuerySnapshot = db.collection(collectionName)
                 .whereEqualTo("account", account)
                 .limit(1)
                 .get()
                 .await()
-            Logger.log("【資料層】Firestore 查詢完成 - 找到 ${querySnapshot.size()} 筆資料", tag = "LoginFlow_UserRepository")
 
+            // 如果原帳號不存在，查詢已刪除的帳號（del_ 前綴）
             if (querySnapshot.isEmpty) {
-                Logger.log("【資料層】查詢結果為空：帳號不存在 - \"$account\"", tag = "LoginFlow_UserRepository")
-                Logger.log("【資料層】返回 null", tag = "LoginFlow_UserRepository")
+                val deletedAccount: String = "del_$account"
+                querySnapshot = db.collection(collectionName)
+                    .whereEqualTo("account", deletedAccount)
+                    .limit(1)
+                    .get()
+                    .await()
+                
+                if (querySnapshot.isEmpty) {
+                    return null
+                } else {
+                    // 找到已刪除的帳號
+                    return null
+                }
+            }
+
+            // 處理查詢到的帳號
+            val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
+            
+            val userData: Map<String, Any>? = document.data
+            
+            if (userData == null) {
                 null
             } else {
-                val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
-                Logger.log("【資料層】取得文件 - ID: \"${document.id}\"", tag = "LoginFlow_UserRepository")
+                val storedPassword: String? = userData["password"] as? String
                 
-                val userData: Map<String, Any>? = document.data
-                Logger.log("【資料層】文件資料: ${if (userData != null) "存在 (${userData.keys})" else "null"}", tag = "LoginFlow_UserRepository")
-                
-                if (userData == null) {
-                    Logger.log("【資料層】文件資料為 null，返回 null", tag = "LoginFlow_UserRepository")
+                if (storedPassword == null) {
                     null
                 } else {
-                    val storedPassword: String? = userData["password"] as? String
-                    Logger.log("【資料層】從資料庫取得密碼: ${if (storedPassword != null) "存在 (長度: ${storedPassword.length})" else "null"}", tag = "LoginFlow_UserRepository")
-                    
-                    if (storedPassword == null) {
-                        Logger.log("【資料層】資料庫中沒有密碼欄位，返回 null", tag = "LoginFlow_UserRepository")
-                        null
+                    // 驗證密碼（直接比對明碼）
+                    if (password == storedPassword) {
+                        val user: User = User.fromMap(document.id, userData)
+                        user
                     } else {
-                        // 驗證密碼（直接比對明碼）
-                        Logger.log("【資料層】開始比對密碼 - 輸入密碼長度: ${password.length}, 資料庫密碼長度: ${storedPassword.length}", tag = "LoginFlow_UserRepository")
-                        if (password == storedPassword) {
-                            Logger.log("【資料層】密碼比對成功！", tag = "LoginFlow_UserRepository")
-                            val user: User = User.fromMap(document.id, userData)
-                            Logger.log("【資料層】建立 User 物件 - ID: \"${user.id}\", 帳號: \"${user.account}\"", tag = "LoginFlow_UserRepository")
-                            Logger.log("【資料層】返回 User 物件", tag = "LoginFlow_UserRepository")
-                            user
-                        } else {
-                            Logger.log("【資料層】密碼比對失敗：輸入密碼與資料庫密碼不符", tag = "LoginFlow_UserRepository")
-                            Logger.log("【資料層】返回 null", tag = "LoginFlow_UserRepository")
-                            null
-                        }
+                        null
                     }
                 }
             }
         } catch (e: Exception) {
-            Logger.log("【資料層】登入發生異常: ${e.javaClass.simpleName} - ${e.message}", tag = "LoginFlow_UserRepository")
-            Logger.log("【資料層】異常堆疊: ${e.stackTraceToString()}", tag = "LoginFlow_UserRepository")
-            Logger.log("【資料層】返回 null", tag = "LoginFlow_UserRepository")
             null
         }
     }
@@ -189,7 +188,6 @@ class UserRepository(
                 .await()
 
             if (querySnapshot.isEmpty) {
-                Logger.log("重設密碼失敗：帳號不存在 [$account]", tag = "UserRepository")
                 false
             } else {
                 val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
@@ -200,56 +198,125 @@ class UserRepository(
                     .update("password", "1111")
                     .await()
 
-                Logger.log("密碼重設成功 [帳號: $account]", tag = "UserRepository")
                 true
             }
         } catch (e: Exception) {
-            Logger.log("重設密碼失敗 [帳號: $account]: ${e.message}", tag = "UserRepository")
             false
         }
     }
 
-    // 刪除所有使用者（批次刪除）
+    // 軟刪除所有使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
     suspend fun deleteAllUsers(): Int {
-        Logger.log("【資料層】Repository.deleteAllUsers 開始執行", tag = "LoginFlow_UserRepository")
         
         return try {
-            Logger.log("【資料層】準備查詢 Firestore - Collection: \"$collectionName\"，取得所有使用者", tag = "LoginFlow_UserRepository")
             val querySnapshot: QuerySnapshot = db.collection(collectionName)
                 .get()
                 .await()
-            Logger.log("【資料層】Firestore 查詢完成 - 找到 ${querySnapshot.size()} 筆資料", tag = "LoginFlow_UserRepository")
 
             if (querySnapshot.isEmpty) {
-                Logger.log("【資料層】查詢結果為空：沒有使用者需要刪除", tag = "LoginFlow_UserRepository")
-                Logger.log("【資料層】返回 0", tag = "LoginFlow_UserRepository")
                 0
             } else {
-                Logger.log("【資料層】準備建立批次刪除操作 - 需要刪除 ${querySnapshot.size()} 個使用者", tag = "LoginFlow_UserRepository")
-                val batch: WriteBatch = db.batch()  // WriteBatch：批次寫入操作，用於一次性刪除多個文件
-                var deleteCount: Int = 0  // Int：已刪除的文件數量計數器
+                val batch: WriteBatch = db.batch()
+                var deleteCount: Int = 0
                 
-                val documents: List<DocumentSnapshot> = querySnapshot.documents  // List<DocumentSnapshot>：查詢結果中的所有文件列表
-                Logger.log("【資料層】開始遍歷文件，加入批次刪除操作...", tag = "LoginFlow_UserRepository")
-                documents.forEach { document: DocumentSnapshot ->  // DocumentSnapshot：單一文件快照，包含文件 ID 和資料
-                    val documentReference: DocumentReference = document.reference  // DocumentReference：文件的參考，用於刪除操作
-                    Logger.log("【資料層】加入刪除操作 - 文件 ID: \"${document.id}\"", tag = "LoginFlow_UserRepository")
-                    batch.delete(documentReference)
-                    deleteCount++
+                val documents: List<DocumentSnapshot> = querySnapshot.documents
+                documents.forEach { document: DocumentSnapshot ->
+                    val userData: Map<String, Any>? = document.data
+                    if (userData != null) {
+                        val originalAccount: String = userData["account"] as? String ?: ""
+                        // 跳過已刪除的帳號（已有 del_ 前綴）
+                        if (!originalAccount.startsWith("del_")) {
+                            val deletedAccount: String = "del_$originalAccount"  // 帳號前綴加上 "del_"
+                            
+                            // 建立軟刪除的 User 物件
+                            val deletedUser: User = User.fromMap(document.id, userData).copy(
+                                account = deletedAccount
+                            )
+                            
+                            val documentReference: DocumentReference = document.reference
+                            batch.set(documentReference, deletedUser.toMap())
+                            deleteCount++
+                        }
+                    }
                 }
-                Logger.log("【資料層】批次刪除操作準備完成 - 共 $deleteCount 個刪除操作", tag = "LoginFlow_UserRepository")
                 
-                Logger.log("【資料層】執行批次提交（commit）...", tag = "LoginFlow_UserRepository")
                 batch.commit().await()
-                Logger.log("【資料層】批次提交成功！成功刪除 $deleteCount 個使用者", tag = "LoginFlow_UserRepository")
-                Logger.log("【資料層】返回刪除數量: $deleteCount", tag = "LoginFlow_UserRepository")
                 deleteCount
             }
         } catch (e: Exception) {
-            Logger.log("【資料層】刪除所有使用者發生異常: ${e.javaClass.simpleName} - ${e.message}", tag = "LoginFlow_UserRepository")
-            Logger.log("【資料層】異常堆疊: ${e.stackTraceToString()}", tag = "LoginFlow_UserRepository")
-            Logger.log("【資料層】返回 0", tag = "LoginFlow_UserRepository")
             0
+        }
+    }
+    
+    // 硬刪除所有使用者（完全刪除帳號和相關數據，用於首頁清空）
+    suspend fun hardDeleteAllUsers(): Int {
+        return try {
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)
+                .get()
+                .await()
+
+            if (querySnapshot.isEmpty) {
+                0
+            } else {
+                val batch: WriteBatch = db.batch()
+                var deleteCount: Int = 0
+                
+                val documents: List<DocumentSnapshot> = querySnapshot.documents
+                documents.forEach { document: DocumentSnapshot ->
+                    val documentReference: DocumentReference = document.reference
+                    batch.delete(documentReference)
+                    deleteCount++
+                }
+                
+                batch.commit().await()
+                deleteCount
+            }
+        } catch (e: Exception) {
+            0
+        }
+    }
+    
+    // 復原已刪除的使用者帳號（移除 "del_" 前綴）
+    suspend fun restoreUser(deletedAccount: String): Boolean {
+        return try {
+            // 查詢已刪除的帳號
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)
+                .whereEqualTo("account", deletedAccount)
+                .limit(1)
+                .get()
+                .await()
+            
+            if (querySnapshot.isEmpty) {
+                false
+            } else {
+                val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
+                val userData: Map<String, Any>? = document.data
+                
+                if (userData == null) {
+                    false
+                } else {
+                    // 移除 "del_" 前綴，恢復原帳號名稱
+                    val restoredAccount: String = if (deletedAccount.startsWith("del_")) {
+                        deletedAccount.substring(4)  // 移除前 4 個字元 "del_"
+                    } else {
+                        deletedAccount
+                    }
+                    
+                    // 建立復原的 User 物件
+                    val restoredUser: User = User.fromMap(document.id, userData).copy(
+                        account = restoredAccount
+                    )
+                    
+                    db.collection(collectionName)
+                        .document(document.id)
+                        .set(restoredUser.toMap())
+                        .await()
+                    
+                    true
+                }
+            }
+        } catch (e: Exception) {
+            false
         }
     }
 }

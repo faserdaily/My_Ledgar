@@ -10,9 +10,14 @@ package com.example.my_money.data.models
 //** fromMap()              - 將Map轉為物件
 // ============================================================================
 data class User(
-    val id: String? = null,      // Firestore 文件 ID
-    val account: String,         // 使用者帳號
-    val password: String         // 密碼（明碼）
+    // 使用者唯一識別碼（Firestore 文件 ID）
+    val id: String? = null,
+    
+    // 使用者帳號（登入時使用，軟刪除時會改為 "del_" + 原帳號）
+    val account: String,
+    
+    // 使用者密碼（明碼儲存，僅用於開發/專題展示，生產環境應使用加密或 Firebase Auth）
+    val password: String
 ) {
     // 轉換為 Firestore Map 格式
     fun toMap(): Map<String, Any> = mapOf(

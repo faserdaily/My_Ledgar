@@ -35,6 +35,12 @@ class TransactionRepository {
         }
     }
 
+    // 根據使用者 ID 取得交易（客戶端篩選）
+    suspend fun getTransactionsByUserId(userId: String): List<Transaction> {
+        val allTransactions: List<Transaction> = getAllTransactions()
+        return allTransactions.filter { it.userId == userId }
+    }
+
     // 根據類別 ID 取得交易（客戶端篩選）
     suspend fun getTransactionsByCategory(categoryId: String): List<Transaction> {
         val allTransactions: List<Transaction> = getAllTransactions()

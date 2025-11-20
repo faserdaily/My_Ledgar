@@ -10,11 +10,22 @@ package com.example.my_money.data.models
 //** fromMap()              - 將Map轉為物件
 // ============================================================================
 data class Category(
+    // 類別唯一識別碼（Firestore 文件 ID）
     val id: String? = null,
+    
+    // 類別名稱（如「餐飲」、「交通」、「薪資」等）
     val name: String,
+    
+    // 類別類型（收入或支出，決定此類別用於哪種交易）
     val type: TransactionType,
+    
+    // 類別圖示（emoji 或圖示代碼，如 "🍽️" 表示餐飲）
     val icon: String? = null,
+    
+    // 類別顏色（十六進制顏色碼，如 "#FF5252"，用於 UI 顯示）
     val color: String? = null,
+    
+    // 排序順序（用於在 UI 中排列類別的顯示順序）
     val sortOrder: Int = 0
 ) {
     // 轉換為 Firestore Map 格式（可選屬性僅在非 null 時添加）

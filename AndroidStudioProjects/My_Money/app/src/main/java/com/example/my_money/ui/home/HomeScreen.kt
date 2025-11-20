@@ -5,16 +5,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,10 +45,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.my_money.R
+import com.example.my_money.data.models.PaymentMethod
+import com.example.my_money.data.models.Transaction
+import com.example.my_money.data.models.TransactionStatus
+import com.example.my_money.data.models.TransactionType
 import com.example.my_money.ui.theme.My_MoneyTheme
 
 // ============================================================================
@@ -59,6 +70,7 @@ import com.example.my_money.ui.theme.My_MoneyTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
+    transactions: List<Transaction> = emptyList(),
     onNavigateToDetails: () -> Unit = {},
     onNavigateToAddTransaction: () -> Unit = {},
     onNavigateToChart: () -> Unit = {},
@@ -170,38 +182,126 @@ fun HomeScreen(
         },
         containerColor = Color.Transparent
     ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
+        if (transactions.isEmpty()) {
+            // 沒有交易時顯示歡迎文字
             Box(
-                modifier = Modifier.padding(bottom = 330.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier.padding(bottom = 330.dp)
                 ) {
-                    Text(
-                        text = "歡迎使用我的記帳本",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "歡迎使用我的記帳本",
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
                         )
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    Text(
-                        text = "點擊 + 按鈕新增您的第一筆交易",
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.Medium
+                        Text(
+                            text = "點擊 + 按鈕新增您的第一筆交易",
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Medium
+                            )
                         )
-                    )
+                    }
+                }
+            }
+        } else {
+            // 有交易時顯示交易列表
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(transactions) { transaction ->
+                    TransactionCard(transaction = transaction)
                 }
             }
         }
+    }
+    }
+}
+
+// 交易卡片組件
+@Composable
+fun TransactionCard(transaction: Transaction) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFEFDCB2).copy(alpha = 0.9f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            // 第一行：類別名稱和金額
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = transaction.categoryId,  // 暫時顯示類別 ID，後續可改為類別名稱
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF6F6B61)
+                    ),
+                    modifier = Modifier.weight(1f)
+                )
+                
+                Text(
+                    text = "NT$ ${String.format("%.2f", transaction.amount)}",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = if (transaction.type == TransactionType.Income) Color(0xFF4CAF50) else Color(0xFFE53935)
+                    )
+                )
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // 第二行：備註和日期
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = transaction.notes?.ifEmpty { "無備註" } ?: "無備註",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = Color(0xFF6F6B61)
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                
+                Text(
+                    text = java.text.SimpleDateFormat("MM/dd", java.util.Locale.getDefault()).format(
+                        java.util.Date(transaction.date as? Long ?: System.currentTimeMillis())
+                    ),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = Color(0xFF6F6B61)
+                    )
+                )
+            }
         }
     }
 }
@@ -209,8 +309,54 @@ fun HomeScreen(
 
 @Preview(showBackground = true)
 @Composable
-private fun HomeScreenPreview() {
+private fun HomeScreenPreviewEmpty() {
     My_MoneyTheme {
         HomeScreen()
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenPreviewWithTransactions() {
+    My_MoneyTheme {
+        val sampleTransactions = listOf(
+            Transaction(
+                id = "1",
+                userId = "user1",
+                accountId = "acc1",
+                categoryId = "cat1",
+                amount = 150.50,
+                type = TransactionType.Expense,
+                paymentMethod = PaymentMethod.Cash,
+                status = TransactionStatus.Cleared,
+                notes = "午餐",
+                date = System.currentTimeMillis()
+            ),
+            Transaction(
+                id = "2",
+                userId = "user1",
+                accountId = "acc1",
+                categoryId = "cat2",
+                amount = 2500.00,
+                type = TransactionType.Expense,
+                paymentMethod = PaymentMethod.CreditCard,
+                status = TransactionStatus.Pending,
+                notes = "電費帳單",
+                date = System.currentTimeMillis() - 86400000
+            ),
+            Transaction(
+                id = "3",
+                userId = "user1",
+                accountId = "acc1",
+                categoryId = "cat3",
+                amount = 5000.00,
+                type = TransactionType.Income,
+                paymentMethod = PaymentMethod.BankTransfer,
+                status = TransactionStatus.Cleared,
+                notes = "月薪",
+                date = System.currentTimeMillis() - 172800000
+            )
+        )
+        HomeScreen(transactions = sampleTransactions)
     }
 }

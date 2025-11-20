@@ -10,7 +10,8 @@
 6. [當前導航流程](#當前導航流程)
 7. [使用範例](#使用範例)
 8. [擴充指南](#擴充指南)
-9. [待實作功能](#待實作功能)
+9. [當前實作狀態](#當前實作狀態)
+10. [常見問題](#常見問題)
 
 ---
 
@@ -25,9 +26,9 @@ MyMoneyApp (Composable 根組件)
     ↓
 AppNavHost (導航主機，管理所有路由)
     ↓
-各 Route 組件 (LoginRoute, RegisterRoute...)
+各 Route 組件 (LoginRoute, HomeRoute, TransactionRoute...)
     ↓
-各 Screen 組件 (LoginScreen, RegisterScreen...)
+各 Screen 組件 (LoginScreen, HomeScreen, TransactionScreen...)
 ```
 
 ### 檔案結構
@@ -36,7 +37,7 @@ AppNavHost (導航主機，管理所有路由)
 navigation/
 ├── AppDestination.kt    # 路由定義（sealed class）
 ├── AppNavHost.kt        # 導航主機（NavHost 實作）
-└── NAVIGATION.md        # 本文件
+└── NAVIGATION.md        # 本文件（整合文檔）
 ```
 
 ---
@@ -58,10 +59,29 @@ navigation/
 **當前路由：**
 ```kotlin
 sealed class AppDestination(val route: String) {
+    // 認證相關
     data object Login : AppDestination("login")
     data object Register : AppDestination("register")
     data object ForgotPassword : AppDestination("forgot_password")
-    // 未來可在此新增主畫面、報表等頁面
+    
+    // 主功能
+    data object Home : AppDestination("home")
+    data object Statistics : AppDestination("statistics")
+    data object Budget : AppDestination("budget")
+    data object Settings : AppDestination("settings")
+    
+    // 工具
+    data object Calculator : AppDestination("calculator")
+    
+    // 交易相關
+    data object Transaction : AppDestination("transaction")
+    
+    companion object {
+        val authenticatedRoutes = listOf(
+            Home.route, Statistics.route, Budget.route,
+            Settings.route, Transaction.route, Calculator.route
+        )
+    }
 }
 ```
 
@@ -106,7 +126,10 @@ fun AppNavHost(
 **當前實作的路由：**
 - ✅ `Login` - 登入畫面
 - ✅ `Register` - 註冊畫面
-- ❌ `ForgotPassword` - 已定義但未實作（目前使用 Dialog）
+- ✅ `Calculator` - 計算器畫面
+- ✅ `Home` - 主畫面
+- ✅ `Transaction` - 交易新增/編輯畫面
+- ⚠️ `ForgotPassword` - 已定義但使用 Dialog 實作，未作為獨立路由
 
 ---
 
@@ -380,6 +403,33 @@ UI Update (狀態更新)
 - ✅ 透過 **Lambda 回呼** 傳遞導航事件
 - ✅ Screen 組件**不依賴** Navigation
 
+### 5. Lambda 傳遞的優勢
+
+**為什麼使用 Lambda 而不直接傳入 NavController？**
+
+```kotlin
+// ❌ 不好的設計：直接依賴 NavController
+@Composable
+fun LoginRoute(navController: NavHostController) {
+    // 問題：LoginRoute 直接依賴 NavController，耦合度高
+    // 測試時需要實際的 NavController
+}
+
+// ✅ 好的設計：透過 Lambda 注入導航邏輯
+@Composable
+fun LoginRoute(
+    onRegister: () -> Unit  // 只接收導航邏輯
+) {
+    // 優點：解耦、可測試、可重用
+}
+```
+
+**Lambda 傳遞的優點：**
+- ✅ **解耦**：Route 層不依賴 NavController
+- ✅ **可測試**：可以傳入假的 lambda 進行測試
+- ✅ **可重用**：可以在不同場景使用（測試、預覽）
+- ✅ **集中管理**：所有導航邏輯集中在 AppNavHost
+
 ---
 
 ## 🔄 當前導航流程
@@ -398,31 +448,7 @@ AppNavHost(startDestination = Login)
 顯示 LoginRoute
 ```
 
-### 註冊流程
-
-```
-LoginRoute 顯示
-    ↓
-使用者點擊「註冊」按鈕
-    ↓
-觸發 onRegisterClick()
-    ↓
-navController.navigate(Register.route)
-    ↓
-顯示 RegisterRoute
-    ↓
-使用者填寫表單並註冊
-    ↓
-註冊成功 (registrationSuccess = true)
-    ↓
-LaunchedEffect 監聽到狀態變化
-    ↓
-navController.popBackStack()
-    ↓
-返回 LoginRoute
-```
-
-### 登入流程（待實作）
+### 登入流程
 
 ```
 LoginRoute 顯示
@@ -437,7 +463,87 @@ ViewModel 驗證登入
     ↓
 觸發 onLogin() 回呼
     ↓
-[TODO] 導向主畫面
+navController.navigate(Home) 並清除返回堆疊
+    ↓
+顯示 HomeRoute
+```
+
+### 註冊流程
+
+```
+LoginRoute 顯示
+    ↓
+使用者點擊「註冊」按鈕
+    ↓
+觸發 onRegisterClick()
+    ↓
+navController.navigate(Register)
+    ↓
+顯示 RegisterRoute
+    ↓
+使用者填寫表單並註冊
+    ↓
+註冊成功 (registrationSuccess = true)
+    ↓
+LaunchedEffect 監聽到狀態變化
+    ↓
+navController.popBackStack()
+    ↓
+返回 LoginRoute
+```
+
+### 計算器流程
+
+```
+LoginRoute 顯示
+    ↓
+使用者點擊「計算器」按鈕
+    ↓
+觸發 onCalculator()
+    ↓
+navController.navigate(Calculator)
+    ↓
+顯示 CalculatorRoute
+    ↓
+使用者返回
+    ↓
+navController.popBackStack()
+    ↓
+返回 LoginRoute
+```
+
+### 交易流程
+
+```
+HomeRoute 顯示
+    ↓
+使用者點擊「新增交易」按鈕
+    ↓
+觸發 onNavigateToAddTransaction()
+    ↓
+navController.navigate(Transaction)
+    ↓
+顯示 TransactionRoute
+    ↓
+使用者返回
+    ↓
+navController.popBackStack()
+    ↓
+返回 HomeRoute
+```
+
+### 登出流程
+
+```
+HomeRoute 顯示
+    ↓
+使用者點擊「登出」按鈕
+    ↓
+觸發 onSignOut()
+    ↓
+navController.navigate(Login) 並清除所有返回堆疊
+    ↓
+顯示 LoginRoute
 ```
 
 ---
@@ -482,7 +588,21 @@ composable(AppDestination.Register.route) {
 }
 ```
 
-### 範例 4：狀態驅動導航
+### 範例 4：清除返回堆疊的導航
+
+```kotlin
+// AppNavHost.kt
+val onLogin: () -> Unit = {
+    navController.navigate(AppDestination.Home.route) {
+        // 清除登入畫面，避免使用者按返回鍵回到登入頁
+        popUpTo(AppDestination.Login.route) {
+            inclusive = true
+        }
+    }
+}
+```
+
+### 範例 5：狀態驅動導航
 
 ```kotlin
 // RegisterRoute.kt
@@ -582,81 +702,44 @@ fun HomeScreen(
 
 ---
 
-## 📝 待實作功能
+## 📝 當前實作狀態
 
-### 1. 登入後導向主畫面
+### 已實作的路由
 
-**當前狀態：**
-```kotlin
-onLogin = {
-    // TODO: 登入後導向主畫面
-}
-```
+| 路由 | 狀態 | 說明 |
+|------|------|------|
+| `Login` | ✅ 完成 | 登入畫面，支援帳號密碼登入 |
+| `Register` | ✅ 完成 | 註冊畫面，支援新帳號註冊 |
+| `Home` | ✅ 完成 | 主畫面，顯示帳戶和交易資訊 |
+| `Transaction` | ✅ 完成 | 交易新增/編輯畫面 |
+| `Calculator` | ✅ 完成 | 計算器工具畫面 |
+| `ForgotPassword` | ⚠️ 部分 | 已定義但使用 Dialog 實作，未作為獨立路由 |
+| `Statistics` | ❌ 未實作 | 統計頁面（已定義，待實作） |
+| `Budget` | ❌ 未實作 | 預算頁面（已定義，待實作） |
+| `Settings` | ❌ 未實作 | 設定頁面（已定義，待實作） |
 
-**建議實作：**
-```kotlin
-onLogin = {
-    navController.navigate(AppDestination.Home.route) {
-        // 清除登入相關的返回堆疊
-        popUpTo(AppDestination.Login.route) { inclusive = true }
-    }
-}
-```
+### 導航回呼說明
 
-### 2. ForgotPassword 路由實作
+#### LoginRoute 的導航回呼
 
-**當前狀態：**
-- ✅ 已在 `AppDestination` 定義
-- ❌ 未在 `AppNavHost` 實作
-- ✅ 目前使用 Dialog 實作
+- `onLogin: () -> Unit` - 登入成功後導航到主畫面
+- `onRegister: () -> Unit` - 導航到註冊畫面
+- `onCalculator: () -> Unit` - 導航到計算器畫面
 
-**建議方案：**
+#### HomeRoute 的導航回呼
 
-**選項 A：實作獨立畫面**
-```kotlin
-composable(AppDestination.ForgotPassword.route) {
-    ForgotPasswordRoute(
-        onNavigateBack = { navController.popBackStack() }
-    )
-}
-```
+- `onNavigateToDetails: () -> Unit` - 導航到明細頁面（待實作）
+- `onNavigateToAddTransaction: () -> Unit` - 導航到新增交易畫面
+- `onNavigateToChart: () -> Unit` - 導航到圖表頁面（待實作）
+- `onSignOut: () -> Unit` - 登出並返回登入畫面
 
-**選項 B：移除路由定義（維持 Dialog）**
-```kotlin
-// 從 AppDestination 移除 ForgotPassword
-// 維持目前的 Dialog 實作方式
-```
+#### TransactionRoute 的導航回呼
 
-### 3. 主功能頁面路由
+- `onNavigateBack: () -> Unit` - 返回主畫面
 
-**建議新增的路由：**
-- `Home` - 主畫面（儀表板）
-- `Transactions` - 交易列表/管理
-- `TransactionDetail` - 交易詳細（帶參數）
-- `Categories` - 類別管理
-- `Accounts` - 帳戶管理
-- `Budgets` - 預算管理
-- `Reports` - 報表/統計
+#### CalculatorRoute 的導航回呼
 
-**範例：**
-```kotlin
-sealed class AppDestination(val route: String) {
-    // 認證相關
-    data object Login : AppDestination("login")
-    data object Register : AppDestination("register")
-    
-    // 主功能
-    data object Home : AppDestination("home")
-    data object Transactions : AppDestination("transactions")
-    data object TransactionDetail : AppDestination("transaction_detail/{id}") {
-        fun createRoute(id: String) = "transaction_detail/$id"
-    }
-    data object Categories : AppDestination("categories")
-    data object Accounts : AppDestination("accounts")
-    data object Budgets : AppDestination("budgets")
-    data object Reports : AppDestination("reports")
-}
-```
+- `onNavigateBack: () -> Unit` - 返回登入畫面
 
 ---
 
@@ -715,6 +798,16 @@ composable(
 ) { ... }
 ```
 
+### Q4: 為什麼使用 Lambda 而不直接傳入 NavController？
+
+**A:** Lambda 傳遞提供以下優勢：
+- **解耦**：Route 層不依賴 NavController
+- **可測試**：可以傳入假的 lambda 進行測試
+- **集中管理**：所有導航邏輯集中在 AppNavHost
+- **單一職責**：每層只負責自己的職責
+
+詳見 [設計原則](#5-lambda-傳遞的優勢) 章節。
+
 ---
 
 ## 📚 參考資源
@@ -726,6 +819,11 @@ composable(
 
 ## 📌 更新記錄
 
-- **2024-XX-XX** - 初始版本，包含 Login 和 Register 路由
-- 待更新：新增主功能頁面路由
-
+- **2024-11-20** - 整合 NAVIGATION.md 和 NAVIGATION_DESIGN.md，更新當前實作狀態
+  - 新增已實作路由表格
+  - 新增導航回呼說明
+  - 新增 Lambda 傳遞的優勢說明
+  - 新增當前導航流程的詳細說明（登入、註冊、計算器、交易、登出）
+  - 新增 Q4 常見問題
+  - 移除過時的待實作功能章節
+  - 刪除舊的 NAVIGATION_DESIGN.md 文件

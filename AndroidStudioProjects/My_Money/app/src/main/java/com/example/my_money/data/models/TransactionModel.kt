@@ -12,22 +12,47 @@ import com.google.firebase.firestore.FieldValue
 //** fromMap()              - 將Map轉為物件
 // ============================================================================
 data class Transaction(
+    // 交易唯一識別碼（Firestore 文件 ID）
     val id: String? = null,
+    
+    // 使用者 ID，關聯到 User 表（用於多用戶隔離）
+    val userId: String = "",
+    
+    // 交易金額（正數表示實際金額，符號由 type 決定）
     val amount: Double,
+    
+    // 交易類型（收入或支出）
     val type: TransactionType,
+    
+    // 分類 ID，關聯到 Category 表
     val categoryId: String,
+    
+    // 帳戶 ID，關聯到 Account 表（null 表示未指定帳戶）
     val accountId: String? = null,
+    
+    // 付款方式（現金、信用卡、電子支付等）
     val paymentMethod: PaymentMethod = PaymentMethod.Cash,
+    
+    // 交易狀態（待處理、已結清、逾期、已取消）
     val status: TransactionStatus = TransactionStatus.Cleared,
+    
+    // 交易日期（Firestore 伺服器時間戳）
     val date: Any = FieldValue.serverTimestamp(),
+    
+    // 交易備註（如商家名稱、交易說明等）
     val notes: String? = null,
+    
+    // 交易建立時間（Firestore 伺服器時間戳）
     val createdAt: Any = FieldValue.serverTimestamp(),
+    
+    // 交易最後修改時間（null 表示未修改過）
     val updatedAt: Any? = null
 ) {
     // 轉換為 Firestore Map 格式（可選屬性僅在非 null 時添加）
     fun toMap(): Map<String, Any> {
         val map: MutableMap<String, Any> = mutableMapOf()
         
+        map["userId"] = userId
         map["amount"] = amount
         map["type"] = type.value
         map["categoryId"] = categoryId
@@ -62,6 +87,7 @@ data class Transaction(
         fun fromMap(id: String, data: Map<String, Any>): Transaction {
             return Transaction(
                 id = id,
+                userId = data["userId"] as? String ?: "",
                 amount = (data["amount"] as? Number)?.toDouble() ?: 0.0,
                 type = TransactionType.fromValue(data["type"] as? String),
                 categoryId = data["categoryId"] as? String ?: "",
@@ -143,7 +169,7 @@ sealed class TransactionStatus(
     val description: String
 ) {
     object Pending : TransactionStatus("PENDING", "待處理：尚未結清或確認")
-    object Cleared : TransactionStatus("CLEARED", "已結清：已確認並入帳")
+    object Cleared : TransactionStatus("CLEARED", "已結清：已確認")
     object Overdue : TransactionStatus("OVERDUE", "逾期：已超過應付款日")
     object Cancelled : TransactionStatus("CANCELLED", "已取消：交易作廢或撤銷")
 

@@ -1,7 +1,11 @@
 package com.example.my_money.ui.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.my_money.data.UserSession
+import com.example.my_money.data.models.Transaction
 
 // ============================================================================
 // HomeRoute
@@ -30,7 +34,23 @@ fun HomeRoute(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // 使用 UserSession 中的 userId 創建 ViewModel
+    val viewModel: HomeViewModel = viewModel(
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return HomeViewModel(userId = UserSession.currentUserId) as T
+            }
+        }
+    )
+    
+    // 每次進入首頁時刷新交易列表（確保顯示最新的交易）
+    LaunchedEffect(Unit) {
+        viewModel.refreshTransactions()
+    }
+    
     HomeScreen(
+        transactions = viewModel.transactions,
         onNavigateToDetails = onNavigateToDetails,
         onNavigateToAddTransaction = onNavigateToAddTransaction,
         onNavigateToChart = onNavigateToChart,
