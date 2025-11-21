@@ -13,19 +13,21 @@ data/
 │   ├── BudgetModel.kt           - 預算資料模型
 │   ├── ReminderModel.kt         - 提醒資料模型
 │   └── UserModel.kt             - 使用者資料模型
-└── repositories/            # Repository
-    ├── FirestoreRepository.kt   - 通用 Firestore 操作
-    ├── TransactionRepository.kt - 交易 Repository
-    ├── CategoryRepository.kt    - 類別 Repository
-    ├── AccountRepository.kt     - 帳戶 Repository
-    ├── BudgetRepository.kt      - 預算 Repository
-    ├── ReminderRepository.kt    - 提醒 Repository
-    └── UserRepository.kt        - 使用者 Repository
+├── repositories/            # Repository
+│   ├── FirestoreRepository.kt   - 通用 Firestore 操作
+│   ├── TransactionRepository.kt - 交易 Repository
+│   ├── CategoryRepository.kt    - 類別 Repository
+│   ├── AccountRepository.kt     - 帳戶 Repository
+│   ├── BudgetRepository.kt      - 預算 Repository
+│   ├── ReminderRepository.kt    - 提醒 Repository
+│   └── UserRepository.kt        - 使用者 Repository
+└── UserSession.kt          # 用戶會話管理（單例模式）
 ```
 
 **Package 結構：**
 - 模型：`com.example.my_money.data.models`
 - Repository：`com.example.my_money.data.repositories`
+- 會話管理：`com.example.my_money.data.UserSession`
 
 ## 📊 資料模型
 
@@ -156,6 +158,27 @@ data/
 - 生產環境應使用 Firebase Authentication 或密碼雜湊
 
 **Firestore 集合：** `users`
+
+### 7. UserSession（用戶會話管理）
+
+**設計原理：**
+- 單例模式（`object`），應用全局只有一個實例
+- 存儲當前登入用戶的 ID 和帳號
+- 在登入時設置，在登出時清除
+
+**屬性：**
+- `currentUserId: String` - 當前登入用戶的 ID
+- `currentUserAccount: String` - 當前登入用戶的帳號
+
+**方法：**
+- `setCurrentUser(userId: String, account: String)` - 設置當前用戶
+- `clearCurrentUser()` - 清除當前用戶
+- `isUserLoggedIn(): Boolean` - 檢查是否有用戶登入
+
+**使用場景：**
+- 登入成功後設置用戶會話
+- ViewModel 創建時獲取當前用戶 ID
+- 登出時清除用戶會話
 
 ## 🔧 Repository 使用方式
 
@@ -313,7 +336,31 @@ val user = repo.registerUser(
 )
 println("新使用者 ID = ${user.id}")
 ```
-```
+
+### UserSession
+
+```kotlin
+import com.example.my_money.data.UserSession
+
+// 登入成功後設置用戶會話
+UserSession.setCurrentUser(
+    userId = user.id ?: "",
+    account = user.account
+)
+
+// 獲取當前用戶 ID（用於創建 ViewModel）
+val currentUserId: String = UserSession.currentUserId
+
+// 獲取當前用戶帳號
+val currentUserAccount: String = UserSession.currentUserAccount
+
+// 檢查是否有用戶登入
+if (UserSession.isUserLoggedIn()) {
+    // 執行需要登入的操作
+}
+
+// 登出時清除用戶會話
+UserSession.clearCurrentUser()
 ```
 
 ## 🔗 資料關聯
@@ -338,4 +385,7 @@ println("新使用者 ID = ${user.id}")
 - 文件 ID 由 Firestore 自動產生
 - 更新交易時會自動更新 `updatedAt` 時間戳記
 - 刪除類別或帳戶前，請確認沒有相關的交易記錄
+- **UserSession** 是全局單例，應用重啟後會重置，不持久化存儲
+- 登入成功後必須調用 `UserSession.setCurrentUser()` 設置會話
+- 登出時必須調用 `UserSession.clearCurrentUser()` 清除會話
 
