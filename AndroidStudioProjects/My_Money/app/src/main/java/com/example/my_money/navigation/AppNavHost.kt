@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.my_money.data.UserSession
+import com.example.my_money.ui.account.AccountRoute
 import com.example.my_money.ui.calculator.CalculatorRoute
 import com.example.my_money.ui.home.HomeRoute
 import com.example.my_money.ui.login.LoginRoute
@@ -84,6 +85,9 @@ fun AppNavHost(
             val onNavigateToDetails: () -> Unit = {
                 // TODO: 導航到明細頁面
             }
+            val onNavigateToAccount: () -> Unit = {
+                navController.navigate(AppDestination.Account.route)
+            }
             val onNavigateToAddTransaction: () -> Unit = {
                 navController.navigate(AppDestination.Transaction.route)
             }
@@ -103,6 +107,7 @@ fun AppNavHost(
             
             HomeRoute(
                 onNavigateToDetails = onNavigateToDetails,
+                onNavigateToAccount = onNavigateToAccount,
                 onNavigateToAddTransaction = onNavigateToAddTransaction,
                 onNavigateToChart = onNavigateToChart,
                 onSignOut = onSignOut
@@ -121,6 +126,16 @@ fun AppNavHost(
             TransactionRoute(
                 onNavigateBack = onNavigateBack,
                 onCalculator = onCalculator
+            )
+        }
+
+        composable(AppDestination.Account.route) {
+            val onNavigateBack: () -> Unit = {
+                navController.popBackStack()
+            }
+            
+            AccountRoute(
+                onNavigateBack = onNavigateBack
             )
         }
     }

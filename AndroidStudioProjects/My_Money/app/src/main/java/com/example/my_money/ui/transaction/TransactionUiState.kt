@@ -1,5 +1,6 @@
 package com.example.my_money.ui.transaction
 
+import com.example.my_money.data.models.Account
 import com.example.my_money.data.models.Category
 import com.example.my_money.data.models.PaymentMethod
 import com.example.my_money.data.models.TransactionStatus
@@ -22,13 +23,16 @@ data class TransactionUiState(
     
     // 選填欄位
     val accountId: String = "",
+    val selectedAccount: Account? = null,
     val paymentMethod: PaymentMethod = PaymentMethod.Cash,
     val status: TransactionStatus = TransactionStatus.Cleared,
     val notes: String = "",
     val selectedDate: Long = System.currentTimeMillis(),
     
-    // 類別列表
+    // 類別列表、帳戶列表和支出方式列表
     val categories: List<Category> = emptyList(),
+    val accounts: List<Account> = emptyList(),
+    val availablePaymentMethods: List<PaymentMethod> = PaymentMethod.values(),
     
     // 狀態標誌
     val isLoading: Boolean = false,

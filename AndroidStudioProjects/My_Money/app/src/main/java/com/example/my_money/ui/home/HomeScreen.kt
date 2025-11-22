@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Logout
@@ -72,6 +73,7 @@ import com.example.my_money.ui.theme.My_MoneyTheme
 fun HomeScreen(
     transactions: List<Transaction> = emptyList(),
     onNavigateToDetails: () -> Unit = {},
+    onNavigateToAccount: () -> Unit = {},
     onNavigateToAddTransaction: () -> Unit = {},
     onNavigateToChart: () -> Unit = {},
     onSignOut: () -> Unit = {}
@@ -93,144 +95,171 @@ fun HomeScreen(
 
         Scaffold(
             topBar = {
-            TopAppBar(
-                title = { 
-                    Text(
-                        "我的記帳本",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = setMainTextColor
+                TopAppBar(
+                    title = {
+                        Text(
+                            "我的記帳本",
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = setMainTextColor
+                            )
                         )
-                    ) 
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = setMainColor,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    actions = {
+                        IconButton(onClick = { showMenu = !showMenu }) {
+                            Icon(
+                                imageVector = Icons.Filled.MoreVert,
+                                contentDescription = "更多選項",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "登出",
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    showMenu = false
+                                    onSignOut()
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Logout,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            )
+                        }
+                    }
+                )
+            },
+            bottomBar = {
+                NavigationBar(
                     containerColor = setMainColor,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                actions = {
-                    IconButton(onClick = { showMenu = !showMenu }) {
-                        Icon(
-                            imageVector = Icons.Filled.MoreVert, 
-                            contentDescription = "更多選項",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surface)
-                    ) {
-                        DropdownMenuItem(
-                            text = { 
-                                Text(
-                                    "登出",
-                                    color = MaterialTheme.colorScheme.onSurface
-                                ) 
-                            },
-                            onClick = { 
-                                showMenu = false
-                                onSignOut() 
-                            },
-                            leadingIcon = { 
-                                Icon(
-                                    imageVector = Icons.Outlined.Logout, 
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                ) 
-                            }
-                        )
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = setMainColor,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ) {
-                val navigationBarItemColors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                
-                NavigationBarItem(
-                    icon = { Icon(imageVector = Icons.Outlined.Description, contentDescription = "明細") },
-                    label = { Text("明細", fontSize = 20.sp) },
-                    selected = true,
-                    onClick = onNavigateToDetails,
-                    colors = navigationBarItemColors
-                )
-                NavigationBarItem(
-                    icon = { Icon(imageVector = Icons.Filled.Add, contentDescription = "新增") },
-                    label = { Text("新增", fontSize = 20.sp) },
-                    selected = false,
-                    onClick = onNavigateToAddTransaction,
-                    colors = navigationBarItemColors
-                )
-                NavigationBarItem(
-                    icon = { Icon(imageVector = Icons.Outlined.BarChart, contentDescription = "圖表") },
-                    label = { Text("圖表", fontSize = 20.sp) },
-                    selected = false,
-                    onClick = onNavigateToChart,
-                    colors = navigationBarItemColors
-                )
-            }
-        },
-        containerColor = Color.Transparent
-    ) { padding ->
-        if (transactions.isEmpty()) {
-            // 沒有交易時顯示歡迎文字
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier.padding(bottom = 330.dp)
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "歡迎使用我的記帳本",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
+                    val navigationBarItemColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
-                        Text(
-                            text = "點擊 + 按鈕新增您的第一筆交易",
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.Medium
+                    NavigationBarItem(
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.AccountBalance,
+                                contentDescription = "帳戶"
                             )
-                        )
+                        },
+                        label = { Text("帳戶", fontSize = 20.sp) },
+                        selected = false,
+                        onClick = onNavigateToAccount,
+                        colors = navigationBarItemColors
+                    )
+                    NavigationBarItem(
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Description,
+                                contentDescription = "明細"
+                            )
+                        },
+                        label = { Text("明細", fontSize = 20.sp) },
+                        selected = true,
+                        onClick = onNavigateToDetails,
+                        colors = navigationBarItemColors
+                    )
+                    NavigationBarItem(
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = "新增"
+                            )
+                        },
+                        label = { Text("新增", fontSize = 20.sp) },
+                        selected = false,
+                        onClick = onNavigateToAddTransaction,
+                        colors = navigationBarItemColors
+                    )
+                    NavigationBarItem(
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.BarChart,
+                                contentDescription = "圖表"
+                            )
+                        },
+                        label = { Text("圖表", fontSize = 20.sp) },
+                        selected = false,
+                        onClick = onNavigateToChart,
+                        colors = navigationBarItemColors
+                    )
+                }
+            },
+            containerColor = Color.Transparent
+        ) { padding ->
+            if (transactions.isEmpty()) {
+                // 沒有交易時顯示歡迎文字
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier.padding(bottom = 330.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "歡迎使用我的記帳本",
+                                style = MaterialTheme.typography.headlineMedium.copy(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Text(
+                                text = "點擊 + 按鈕新增您的第一筆交易",
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                        }
                     }
                 }
-            }
-        } else {
-            // 有交易時顯示交易列表
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(transactions) { transaction ->
-                    TransactionCard(transaction = transaction)
+            } else {
+                // 有交易時顯示交易列表
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(transactions) { transaction ->
+                        TransactionCard(transaction = transaction)
+                    }
                 }
             }
         }
-    }
     }
 }
 
@@ -265,18 +294,20 @@ fun TransactionCard(transaction: Transaction) {
                     ),
                     modifier = Modifier.weight(1f)
                 )
-                
+
                 Text(
                     text = "NT$ ${String.format("%.2f", transaction.amount)}",
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = if (transaction.type == TransactionType.Income) Color(0xFF4CAF50) else Color(0xFFE53935)
+                        color = if (transaction.type == TransactionType.Income) Color(0xFF4CAF50) else Color(
+                            0xFFE53935
+                        )
                     )
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             // 第二行：備註和日期
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -292,11 +323,12 @@ fun TransactionCard(transaction: Transaction) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                
+
                 Text(
-                    text = java.text.SimpleDateFormat("MM/dd", java.util.Locale.getDefault()).format(
-                        java.util.Date(transaction.date as? Long ?: System.currentTimeMillis())
-                    ),
+                    text = java.text.SimpleDateFormat("MM/dd", java.util.Locale.getDefault())
+                        .format(
+                            java.util.Date(transaction.date as? Long ?: System.currentTimeMillis())
+                        ),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = Color(0xFF6F6B61)
                     )

@@ -39,6 +39,15 @@ class AccountRepository {
     // 根據使用者 ID 取得帳戶（客戶端篩選）
     suspend fun getAccountsByUserId(userId: String): List<Account> {
         val allAccounts: List<Account> = getAllAccounts()
+        // 根據 userId 篩選，並按帳戶名稱去重（保留第一個出現的帳戶）
+        return allAccounts.filter { it.userId == userId }
+            .distinctBy { it.name }
+    }
+
+    // 根據使用者 ID 取得該 ID 所有帳戶（客戶端篩選）
+    suspend fun getAllAccountsByUserId(userId: String): List<Account> {
+        val allAccounts: List<Account> = getAllAccounts()
+        // 根據 userId 篩選，保留所有帳戶
         return allAccounts.filter { it.userId == userId }
     }
 

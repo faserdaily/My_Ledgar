@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.my_money.data.models.Account
 import com.example.my_money.data.models.Category
 import com.example.my_money.data.models.PaymentMethod
 import com.example.my_money.data.models.TransactionStatus
@@ -54,6 +55,8 @@ private val TransactionBackgroundColor: Color = Color(0xFFECDABF)
 private val FormPadding: Int = 16
 private val SectionSpacing: Int = 16
 private val FieldSpacing: Int = 12
+private val LabelFontSize: Int = 16  // 標籤字體大小（適合老年用戶）
+private val ButtonFontSize: Int = 16  // 按鈕字體大小
 
 @OptIn(ExperimentalMaterial3Api::class)
 // ============================================================================
@@ -72,6 +75,7 @@ fun TransactionScreen(
     onAmountChanged: (String) -> Unit,
     onTypeChanged: (TransactionType) -> Unit,
     onCategorySelected: (Category) -> Unit,
+    onAccountSelected: (Account) -> Unit,
     onPaymentMethodChanged: (PaymentMethod) -> Unit,
     onStatusChanged: (TransactionStatus) -> Unit,
     onNotesChanged: (String) -> Unit,
@@ -124,7 +128,8 @@ fun TransactionScreen(
                         Text(
                             text = "必填欄位",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp
                             )
                         )
                         
@@ -150,16 +155,18 @@ fun TransactionScreen(
                         OutlinedTextField(
                             value = uiState.amount,
                             onValueChange = onAmountChanged,
-                            label = { Text("金額 *") },
+                            label = { Text("金額 *", fontSize = LabelFontSize.sp) },
                             modifier = Modifier.fillMaxWidth(),
                             isError = uiState.amountError != null,
-                            singleLine = true
+                            singleLine = true,
+                            textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 16.sp)
                         )
                         if (uiState.amountError != null) {
                             Text(
                                 text = uiState.amountError,
                                 color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 14.sp
                             )
                         }
                     }
@@ -193,13 +200,23 @@ fun TransactionScreen(
                     }
                 }
                 
+                // 帳戶選擇
+                item {
+                    AccountSelector(
+                        selectedAccount = uiState.selectedAccount,
+                        accounts = uiState.accounts,
+                        onAccountSelected = onAccountSelected
+                    )
+                }
+                
                 // 選填欄位區域
                 item {
                     Spacer(modifier = Modifier.height(SectionSpacing.dp))
                     Text(
                         text = "選填欄位",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp
                         )
                     )
                 }
@@ -209,6 +226,7 @@ fun TransactionScreen(
                     PaymentMethodSelector(
                         selectedMethod = uiState.paymentMethod,
                         transactionType = uiState.type,
+                        availableMethods = uiState.availablePaymentMethods,
                         onMethodChanged = onPaymentMethodChanged
                     )
                 }
@@ -227,11 +245,12 @@ fun TransactionScreen(
                     OutlinedTextField(
                         value = uiState.notes,
                         onValueChange = onNotesChanged,
-                        label = { Text("備註") },
+                        label = { Text("備註", fontSize = LabelFontSize.sp) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(100.dp),
-                        maxLines = 4
+                        maxLines = 4,
+                        textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 16.sp)
                     )
                 }
                 
@@ -269,7 +288,7 @@ fun TransactionScreen(
                                 .weight(1f)
                                 .height(48.dp)
                         ) {
-                            Text("取消")
+                            Text("取消", fontSize = ButtonFontSize.sp)
                         }
                         
                         Button(
@@ -277,11 +296,16 @@ fun TransactionScreen(
                             enabled = !uiState.isSaving,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .height(48.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFD4A574)
+                            )
                         ) {
                             Text(
                                 text = if (uiState.isSaving) "保存中..." else "保存",
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontSize = ButtonFontSize.sp,
+                                color = Color.White
                             )
                         }
                     }
@@ -320,12 +344,16 @@ private fun TransactionTypeSelector(
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp),
-                        shape = RoundedCornerShape(8.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFD4A574)
+                        )
                     ) {
                         Text(
                             text = type.description.split("：")[0],
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                     }
                 } else {
@@ -338,7 +366,7 @@ private fun TransactionTypeSelector(
                     ) {
                         Text(
                             text = type.description.split("：")[0],
-                            fontSize = 12.sp
+                            fontSize = 14.sp
                         )
                     }
                 }
@@ -363,7 +391,8 @@ private fun CategorySelector(
         Text(
             text = "類別 *",
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontSize = LabelFontSize.sp
             )
         )
         
@@ -404,6 +433,7 @@ private fun CategorySelector(
 private fun PaymentMethodSelector(
     selectedMethod: PaymentMethod,
     transactionType: TransactionType,
+    availableMethods: List<PaymentMethod> = PaymentMethod.values(),
     onMethodChanged: (PaymentMethod) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -430,7 +460,8 @@ private fun PaymentMethodSelector(
         Text(
             text = methodLabel,
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontSize = LabelFontSize.sp
             )
         )
         
@@ -453,7 +484,7 @@ private fun PaymentMethodSelector(
                 onDismissRequest = { expanded = false },
                 modifier = Modifier.fillMaxWidth(0.9f)
             ) {
-                PaymentMethod.values().forEach { method: PaymentMethod ->
+                availableMethods.forEach { method: PaymentMethod ->
                     DropdownMenuItem(
                         text = { Text(getMethodLabel(method)) },
                         onClick = {
@@ -486,7 +517,8 @@ private fun TransactionStatusSelector(
         Text(
             text = "交易狀態",
             style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontSize = LabelFontSize.sp
             )
         )
         
@@ -523,6 +555,60 @@ private fun TransactionStatusSelector(
     }
 }
 
+@Composable
+private fun AccountSelector(
+    selectedAccount: Account?,
+    accounts: List<Account>,
+    onAccountSelected: (Account) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded: Boolean by remember { mutableStateOf(false) }
+    
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+    ) {
+        Text(
+            text = "帳戶",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = LabelFontSize.sp
+            )
+        )
+        
+        Box(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = selectedAccount?.name ?: "請選擇帳戶",
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start
+                )
+            }
+            
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.fillMaxWidth(0.9f)
+            ) {
+                accounts.forEach { account: Account ->
+                    DropdownMenuItem(
+                        text = { Text(account.name) },
+                        onClick = {
+                            onAccountSelected(account)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true, name = "交易新增畫面")
 // ============================================================================
 // TransactionScreen
@@ -542,6 +628,7 @@ private fun TransactionScreenPreview() {
             onAmountChanged = {},
             onTypeChanged = {},
             onCategorySelected = {},
+            onAccountSelected = {},
             onPaymentMethodChanged = {},
             onStatusChanged = {},
             onNotesChanged = {},

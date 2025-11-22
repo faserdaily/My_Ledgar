@@ -167,6 +167,7 @@ class UserRepository(
                     // 驗證密碼（直接比對明碼）
                     if (password == storedPassword) {
                         val user: User = User.fromMap(document.id, userData)
+                        android.util.Log.d("UserRepository", "登入成功 - document.id: ${document.id}, user.id: ${user.id}")
                         user
                     } else {
                         null

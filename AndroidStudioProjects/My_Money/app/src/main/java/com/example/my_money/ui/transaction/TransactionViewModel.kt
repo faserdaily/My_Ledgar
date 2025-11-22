@@ -5,11 +5,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.my_money.data.models.Account
 import com.example.my_money.data.models.Category
 import com.example.my_money.data.models.PaymentMethod
 import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
+import com.example.my_money.data.repositories.AccountRepository
 import com.example.my_money.data.repositories.CategoryRepository
 import com.example.my_money.data.repositories.TransactionRepository
 import kotlinx.coroutines.launch
@@ -24,16 +26,20 @@ import kotlinx.coroutines.launch
 // 3. 提供表單提交和驗證邏輯
 // ============================================================================
 class TransactionViewModel(
-    private val userId: String = ""
+    private val userId: String = "",
+    private val userAccount: String = ""
 ) : ViewModel() {
     private val transactionRepository: TransactionRepository = TransactionRepository()
     private val categoryRepository: CategoryRepository = CategoryRepository()
+    private val accountRepository: AccountRepository = AccountRepository()
     
     var uiState: TransactionUiState by mutableStateOf(TransactionUiState())
         private set
     
     init {
+        android.util.Log.d("TransactionViewModel", "ViewModel 初始化 - userId: $userId, userAccount: $userAccount")
         loadCategories()
+        loadAccounts()
     }
     
     // 載入類別列表
@@ -48,6 +54,45 @@ class TransactionViewModel(
                 )
                 newState
             }
+        }
+    }
+    
+    // 載入帳戶列表
+    private fun loadAccounts(): Unit {
+        viewModelScope.launch {
+            val userAccounts: List<Account> = accountRepository.getAccountsByUserId(userId)
+            
+            updateUiState { currentState: TransactionUiState ->
+                val newState: TransactionUiState = currentState.copy(
+                    accounts = userAccounts
+                )
+                newState
+            }
+        }
+    }
+    
+    // 選擇帳戶
+    fun onAccountSelected(account: Account): Unit {
+        updateUiState { currentState: TransactionUiState ->
+            // 根據帳戶類型取得對應的支出方式列表
+            val availablePaymentMethods: List<com.example.my_money.data.models.PaymentMethod> = 
+                com.example.my_money.data.models.PaymentMethod.getPaymentMethodsByAccountType(account.type)
+            
+            // 如果當前選擇的支出方式不在可用列表中，則選擇第一個可用的支出方式
+            val newPaymentMethod: com.example.my_money.data.models.PaymentMethod = 
+                if (availablePaymentMethods.contains(currentState.paymentMethod)) {
+                    currentState.paymentMethod
+                } else {
+                    availablePaymentMethods.firstOrNull() ?: com.example.my_money.data.models.PaymentMethod.Cash
+                }
+            
+            val newState: TransactionUiState = currentState.copy(
+                selectedAccount = account,
+                accountId = account.id ?: "",
+                paymentMethod = newPaymentMethod,
+                availablePaymentMethods = availablePaymentMethods
+            )
+            newState
         }
     }
     
@@ -188,8 +233,10 @@ class TransactionViewModel(
         viewModelScope.launch {
             try {
                 val amount: Double = uiState.amount.toDouble()
+                android.util.Log.d("TransactionViewModel", "新增交易 - userId: $userId, userAccount: $userAccount")
                 val transaction: Transaction = Transaction(
-                    userId = userId,
+                    userId = userId,  // 存儲 userId（Firestore 文件 ID）用於數據過濾
+                    userAccount = userAccount,  // 存儲用戶帳號用於 Firestore 中顯示
                     amount = amount,
                     type = uiState.type,
                     categoryId = uiState.selectedCategory?.id ?: "",

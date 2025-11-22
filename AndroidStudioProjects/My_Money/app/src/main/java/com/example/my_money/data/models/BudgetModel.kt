@@ -12,35 +12,16 @@ import com.google.firebase.firestore.FieldValue
 //** fromMap()              - 將Map轉為物件
 // ============================================================================
 data class Budget(
-    // 預算唯一識別碼（Firestore 文件 ID）
-    val id: String? = null,
-    
-    // 分類 ID，關聯到 Category 表
-    val categoryId: String,
-    
-    // 預算期間（每日、每週、每月、每年）
-    val period: BudgetPeriod,
-    
-    // 預算金額（該期間內的預算上限）
-    val amount: Double,
-    
-    // 已花費金額（該期間內已支出的總額）
-    val spentAmount: Double = 0.0,
-    
-    // 剩餘金額（預算金額 - 已花費金額）
-    val remainingAmount: Double = amount - spentAmount,
-    
-    // 警告閾值（百分比，如 80 表示花費達 80% 時發出警告，null 表示不設警告）
-    val alertThreshold: Double? = null,
-    
-    // 預算開始日期（Firestore 伺服器時間戳）
-    val startDate: Any = FieldValue.serverTimestamp(),
-    
-    // 預算結束日期（null 表示無期限，Firestore 伺服器時間戳）
-    val endDate: Any? = null,
-    
-    // 預算備註（如預算說明、特殊用途等）
-    val notes: String? = null
+    val id: String? = null,                                     // 預算唯一識別碼（Firestore 文件 ID）
+    val categoryId: String,                                     // 分類 ID，關聯到 Category 表
+    val period: BudgetPeriod,                                   // 預算期間（每日、每週、每月、每年）
+    val amount: Double,                                         // 預算金額（該期間內的預算上限）
+    val spentAmount: Double = 0.0,                              // 已花費金額（該期間內已支出的總額）
+    val remainingAmount: Double = amount - spentAmount,         // 剩餘金額（預算金額 - 已花費金額）
+    val alertThreshold: Double? = null,                         // 警告閾值（百分比，如 80 表示花費達 80% 時發出警告，null 表示不設警告）
+    val startDate: Any = FieldValue.serverTimestamp(),          // 預算開始日期（Firestore 伺服器時間戳）
+    val endDate: Any? = null,                                   // 預算結束日期（null 表示無期限，Firestore 伺服器時間戳）
+    val notes: String? = null                                   // 預算備註（如預算說明、特殊用途等）
 ) {
     // 驗證資料有效性
     init {

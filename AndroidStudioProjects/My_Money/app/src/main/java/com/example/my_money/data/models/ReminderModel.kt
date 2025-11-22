@@ -11,32 +11,15 @@ import com.google.firebase.firestore.FieldValue
 //** fromMap()              - 將Map轉為物件
 // ============================================================================
 data class Reminder(
-    // 提醒唯一識別碼（Firestore 文件 ID）
-    val id: String? = null,
-    
-    // 提醒標題（如「信用卡帳單」、「房租繳款」等）
-    val title: String,
-    
-    // 提醒詳細訊息（如帳單金額、繳款方式等，null 表示無詳細訊息）
-    val message: String? = null,
-    
-    // 關聯的交易 ID（null 表示此提醒不關聯特定交易）
-    val transactionId: String? = null,
-    
-    // 關聯的帳戶 ID（null 表示此提醒不關聯特定帳戶）
-    val accountId: String? = null,
-    
-    // 提醒時間（Firestore 伺服器時間戳，用於排程提醒）
-    val remindAt: Any = FieldValue.serverTimestamp(),
-    
-    // 提醒狀態（待處理、已完成、逾期）
-    val status: ReminderStatus = ReminderStatus.Open,
-    
-    // 提醒建立時間（Firestore 伺服器時間戳）
-    val createdAt: Any = FieldValue.serverTimestamp(),
-    
-    // 提醒完成時間（null 表示未完成，Firestore 伺服器時間戳）
-    val completedAt: Any? = null
+    val id: String? = null,                                     // 提醒唯一識別碼（Firestore 文件 ID）
+    val title: String,                                          // 提醒標題（如「信用卡帳單」、「房租繳款」等）
+    val message: String? = null,                                // 提醒詳細訊息（如帳單金額、繳款方式等，null 表示無詳細訊息）
+    val transactionId: String? = null,                          // 關聯的交易 ID（null 表示此提醒不關聯特定交易）
+    val accountId: String? = null,                              // 關聯的帳戶 ID（null 表示此提醒不關聯特定帳戶）
+    val remindAt: Any = FieldValue.serverTimestamp(),           // 提醒時間（Firestore 伺服器時間戳，用於排程提醒）
+    val status: ReminderStatus = ReminderStatus.Open,           // 提醒狀態（待處理、已完成、逾期）
+    val createdAt: Any = FieldValue.serverTimestamp(),          // 提醒建立時間（Firestore 伺服器時間戳）
+    val completedAt: Any? = null                                // 提醒完成時間（null 表示未完成，Firestore 伺服器時間戳）
 ) {
     // 轉換為 Firestore Map 格式（可選屬性僅在非 null 時添加）
     fun toMap(): Map<String, Any> {

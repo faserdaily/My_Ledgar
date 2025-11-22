@@ -19,7 +19,8 @@ import kotlinx.coroutines.launch
 // 3. 提供交易列表的加載和刷新邏輯
 // ============================================================================
 class HomeViewModel(
-    private val userId: String = ""
+    private val userId: String = "",
+    private val userAccount: String = ""
 ) : ViewModel() {
     private val transactionRepository: TransactionRepository = TransactionRepository()
     
@@ -46,6 +47,7 @@ class HomeViewModel(
         
         viewModelScope.launch {
             try {
+                // 根據 userId 進行客戶端過濾
                 val userTransactions: List<Transaction> = if (userId.isNotEmpty()) {
                     transactionRepository.getTransactionsByUserId(userId)
                 } else {

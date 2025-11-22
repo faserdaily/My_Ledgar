@@ -37,11 +37,14 @@ fun TransactionRoute(
     modifier: Modifier = Modifier
 ) {
     // 使用 UserSession 中的 userId 創建 ViewModel
+    android.util.Log.d("TransactionRoute", "TransactionRoute 被調用 - UserSession.currentUserId: ${UserSession.currentUserId}")
     val viewModel: TransactionViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return TransactionViewModel(userId = UserSession.currentUserId) as T
+                android.util.Log.d("TransactionRoute", "創建 ViewModel - userId: ${UserSession.currentUserId}")
+                // 傳入 userId（用於數據過濾），但在 ViewModel 中可以同時存儲帳號用於顯示
+                return TransactionViewModel(userId = UserSession.currentUserId, userAccount = UserSession.currentUserAccount) as T
             }
         }
     )
@@ -59,6 +62,9 @@ fun TransactionRoute(
         },
         onCategorySelected = { category ->
             viewModel.onCategorySelected(category)
+        },
+        onAccountSelected = { account ->
+            viewModel.onAccountSelected(account)
         },
         onPaymentMethodChanged = { newMethod ->
             viewModel.onPaymentMethodChanged(newMethod)

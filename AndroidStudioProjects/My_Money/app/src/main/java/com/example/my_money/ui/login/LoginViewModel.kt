@@ -45,6 +45,7 @@ class LoginViewModel(
 
     // 執行登入
     fun onLoginClick(onLoginSuccess: (String) -> Unit) {
+        android.util.Log.d("LoginViewModel", "onLoginClick 被調用")
         // 驗證輸入
         if (uiState.account.isBlank()) {
             uiState = uiState.copy(loginError = "請輸入帳號")
@@ -57,14 +58,18 @@ class LoginViewModel(
         }
 
         viewModelScope.launch {
+            android.util.Log.d("LoginViewModel", "開始登入 - account: ${uiState.account}")
             uiState = uiState.copy(isLoggingIn = true, loginError = null)
 
             try {
                 val user: User? = userRepository.loginUser(uiState.account, uiState.password)
+                android.util.Log.d("LoginViewModel", "登入查詢結果 - user: $user")
     
                 if (user != null) {
                     // 設置當前用戶會話
+                    android.util.Log.d("LoginViewModel", "user.id: ${user.id}, user.account: ${user.account}")
                     UserSession.setCurrentUser(user.id ?: "", user.account)
+                    android.util.Log.d("LoginViewModel", "登入成功 - userId: ${user.id}, account: ${user.account}")
                     uiState = uiState.copy(isLoggingIn = false)
                     onLoginSuccess(user.account)
                 } else {

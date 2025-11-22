@@ -29,6 +29,7 @@ import com.example.my_money.data.models.Transaction
 @Composable
 fun HomeRoute(
     onNavigateToDetails: () -> Unit,
+    onNavigateToAccount: () -> Unit,
     onNavigateToAddTransaction: () -> Unit,
     onNavigateToChart: () -> Unit,
     onSignOut: () -> Unit,
@@ -39,7 +40,7 @@ fun HomeRoute(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
-                return HomeViewModel(userId = UserSession.currentUserId) as T
+                return HomeViewModel(userId = UserSession.currentUserId, userAccount = UserSession.currentUserAccount) as T
             }
         }
     )
@@ -52,6 +53,7 @@ fun HomeRoute(
     HomeScreen(
         transactions = viewModel.transactions,
         onNavigateToDetails = onNavigateToDetails,
+        onNavigateToAccount = onNavigateToAccount,
         onNavigateToAddTransaction = onNavigateToAddTransaction,
         onNavigateToChart = onNavigateToChart,
         onSignOut = onSignOut

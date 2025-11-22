@@ -10,38 +10,15 @@ package com.example.my_money.data.models
 //** fromMap()              - 將Map轉為物件
 // ============================================================================
 data class Account(
-    // 帳戶唯一識別碼（Firestore 文件 ID）
-    val id: String? = null,
-    
-    // 帳戶所有者的用戶 ID，用於多用戶隔離
-    val userId: String,
-    
-    // 帳戶名稱（如「我的錢包」、「台新銀行」、「信用卡」等）
-    val name: String,
-    
-    // 帳戶類型（現金、銀行帳戶、信用卡、電子支付等）
-    val type: AccountType,
-    
-    // 帳戶餘額，用於追蹤資產或負債
-    val balance: Double = 0.0,
-    
-    // 貨幣代碼（預設為新台幣 TWD）
-    val currency: String = "TWD",
-    
-    // 信用額度（僅適用於信用卡帳戶，null 表示不適用）
-    val creditLimit: Double? = null,
-    
-    // 帳單週期資訊（僅適用於信用卡帳戶，包含帳單日和繳款日）
-    val billingCycle: BillingCycle? = null,
-    
-    // 是否隱藏此帳戶（隱藏後不顯示在帳戶列表中，但數據保留）
-    val isHidden: Boolean = false,
-    
-    // 是否已關閉此帳戶（關閉後無法進行新交易，但歷史記錄保留）
-    val isClosed: Boolean = false,
-    
-    // 帳戶備註（如銀行名稱、卡號末四碼、特殊說明等）
-    val notes: String? = null
+    val id: String? = null,                     // 帳戶唯一識別碼（Firestore 文件 ID）
+    val userId: String,                         // 帳戶所有者的用戶 ID，用於多用戶隔離
+    val name: String,                           // 帳戶名稱（如「我的錢包」、「台新銀行」、「信用卡」等）
+    val type: AccountType,                      // 帳戶類型（現金、銀行帳戶、信用卡、電子支付等）
+    val balance: Double = 0.0,                  // 帳戶餘額，用於追蹤資產或負債
+    val currency: String = "TWD",               // 貨幣代碼（預設為新台幣 TWD）
+    val creditLimit: Double? = null,            // 信用額度（僅適用於信用卡帳戶，null 表示不適用）
+    val billingCycle: BillingCycle? = null,     // 帳單週期資訊（僅適用於信用卡帳戶，包含帳單日和繳款日）
+    val notes: String? = null                   // 帳戶備註（如銀行名稱、卡號末四碼、特殊說明等）
 ) {
     // 轉換為 Firestore Map 格式（可選屬性僅在非 null 時添加）
     fun toMap(): Map<String, Any> {
@@ -52,8 +29,6 @@ data class Account(
         map["type"] = type.value
         map["balance"] = balance
         map["currency"] = currency
-        map["isHidden"] = isHidden
-        map["isClosed"] = isClosed
         map["notes"] = (notes ?: "")
         
         if (creditLimit != null) {
@@ -78,8 +53,6 @@ data class Account(
                 currency = data["currency"] as? String ?: "TWD",
                 creditLimit = (data["creditLimit"] as? Number)?.toDouble(),
                 billingCycle = BillingCycle.fromMap(data["billingCycle"] as? Map<String, Any>),
-                isHidden = data["isHidden"] as? Boolean ?: false,
-                isClosed = data["isClosed"] as? Boolean ?: false,
                 notes = data["notes"] as? String
             )
         }
@@ -125,14 +98,9 @@ sealed class AccountType(
 //** fromMap()              - 將Map轉為物件
 // ============================================================================
 data class BillingCycle(
-    // 帳單日（每月幾號出帳單，如 1-31）
-    val statementDay: Int,
-    
-    // 繳款截止日（null 表示未設定，通常為帳單日後 20-25 天）
-    val paymentDueDay: Int? = null,
-    
-    // 帳單週期長度（天數，null 表示預設 30 天）
-    val cycleLengthInDays: Int? = null
+    val statementDay: Int,                      // 帳單日（每月幾號出帳單，如 1-31）
+    val paymentDueDay: Int? = null,             // 繳款截止日（null 表示未設定，通常為帳單日後 20-25 天）
+    val cycleLengthInDays: Int? = null          // 帳單週期長度（天數，null 表示預設 30 天）
 ) {
         // 轉換為 Firestore Map 格式
         fun toMap(): Map<String, Any> {

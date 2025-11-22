@@ -1,97 +1,65 @@
 package com.example.my_money.ui.calculator
 
 import android.util.Log
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.Scriptable
 
-class CalculatorViewModel  : ViewModel(){
+// ============================================================================
+// CalculatorViewModel
+// ============================================================================
+// 計算器頁面的業務邏輯和狀態管理
+// 設計原理：
+// 1. 使用 UiState 管理計算器狀態
+// 2. 提供按鈕點擊處理和計算邏輯
+// 3. 支持基本的四則運算
+// ============================================================================
+class CalculatorViewModel : ViewModel() {
 
-    private val _equationText = MutableLiveData("")
-    val equationText : LiveData<String> = _equationText
+    var uiState: CalculatorUiState by mutableStateOf(CalculatorUiState())
+        private set
 
-    private val _resultText = MutableLiveData("0")
-    val resultText : LiveData<String> = _resultText
+    private fun updateUiState(block: (CalculatorUiState) -> CalculatorUiState) {
+        uiState = block(uiState)
+    }
 
-    fun onButtonClick(btn : String){
+    fun onButtonClick(btn: String) {
         Log.i("Clicked Button", btn)
 
-        _equationText.value?.let {
-            if(btn=="AC"){
-                _equationText.value = ""
-                _resultText.value = "0"
-                return
-            }
-
-            if(btn=="C"){
-                if(it.isNotEmpty()){
-                    val newValue = it.substring(0,it.length-1)
-                    _equationText.value = newValue
-                    // 重新計算結果
-                    if(newValue.isNotEmpty()) {
-                        try {
-                            _resultText.value = calculateResult(newValue)
-                        } catch (e: Exception) {
-                            // 如果計算失敗，嘗試提取最後一個數字
-                            _resultText.value = extractLastNumber(newValue) ?: "0"
-                        }
-                    } else {
-                        _resultText.value = "0"
-                    }
+        when (btn) {
+            "AC" -> updateUiState { CalculatorUiState() }
+            "C" -> {
+                if (uiState.display.isNotEmpty() && uiState.display != "0") {
+                    val newDisplay = uiState.display.substring(0, uiState.display.length - 1)
+                    updateUiState { it.copy(display = if (newDisplay.isEmpty()) "0" else newDisplay, hasDecimal = newDisplay.contains(".")) }
                 }
-                return
             }
-
-            if(btn == "="){
-                _equationText.value = _resultText.value
-                return
-            }
-
-            _equationText.value = it+btn
-
-            // 如果輸入的是運算符，且表達式以運算符結尾，計算運算符之前的部分
-            val isOperator = btn in listOf("+", "-", "*", "/", "(", ")")
-            if (isOperator && _equationText.value?.let { expr -> 
-                val trimmed = expr.trim()
-                trimmed.endsWith("+") || 
-                trimmed.endsWith("-") || 
-                trimmed.endsWith("*") || 
-                trimmed.endsWith("/")
-            } == true) {
-                // 表達式以運算符結尾，計算運算符之前的部分
-                val expressionWithoutLastOperator = removeLastOperator(_equationText.value.toString())
-                if (expressionWithoutLastOperator.isNotEmpty()) {
-                    try {
-                        _resultText.value = calculateResult(expressionWithoutLastOperator)
-                    } catch (e: Exception) {
-                        // 如果計算失敗，嘗試提取最後一個數字
-                        val lastNumber = extractLastNumber(expressionWithoutLastOperator)
-                        _resultText.value = lastNumber ?: "錯誤"
-                    }
-                } else {
-                    // 如果移除運算符後為空，顯示最後一個數字
-                    val lastNumber = extractLastNumber(_equationText.value.toString())
-                    _resultText.value = lastNumber ?: "0"
+            "=" -> {
+                try {
+                    val result = calculateResult(uiState.display)
+                    updateUiState { it.copy(display = result, previousValue = null, currentOperation = null, isNewNumber = true, hasDecimal = result.contains(".")) }
+                } catch (e: Exception) {
+                    updateUiState { it.copy(display = "錯誤") }
                 }
-                return
             }
-
-            //Calculate Result
-            try {
-               _resultText.value =  calculateResult(_equationText.value.toString())
-            }catch (e: Exception){
-                // 計算失敗時，嘗試提取最後一個有效數字
-                val lastNumber = extractLastNumber(_equationText.value.toString())
-                _resultText.value = lastNumber ?: "錯誤"
+            in listOf("+", "-", "*", "/") -> {
+                updateUiState { it.copy(previousValue = uiState.display.toDoubleOrNull(), currentOperation = btn, isNewNumber = true, hasDecimal = false) }
             }
-
-
+            "." -> {
+                if (!uiState.hasDecimal && !uiState.isNewNumber) {
+                    updateUiState { it.copy(display = uiState.display + ".", hasDecimal = true, isNewNumber = false) }
+                } else if (uiState.isNewNumber) {
+                    updateUiState { it.copy(display = "0.", hasDecimal = true, isNewNumber = false) }
+                }
+            }
+            else -> {
+                val newDisplay = if (uiState.isNewNumber) btn else uiState.display + btn
+                updateUiState { it.copy(display = newDisplay, isNewNumber = false) }
+            }
         }
-
-
-
     }
 
     fun calculateResult(equation : String) : String{

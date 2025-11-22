@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -206,12 +207,16 @@ fun LoginScreen(
                         },
                         enabled = !uiState.isLoggingIn, // 登入中時禁用按鈕
                         modifier = Modifier
-                            .width(320.dp)
+                            .width(320.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFD4A574)
+                        )
                     ) {
                         Text(
                             text = if (uiState.isLoggingIn) "登入中..." else "登入",
                             fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                     }
 
@@ -223,12 +228,16 @@ fun LoginScreen(
                             onRegisterClick()
                         },
                         modifier = Modifier
-                            .width(320.dp)
+                            .width(320.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFD4A574)
+                        )
                     ) {
                         Text(
                             text = "沒有帳號嘛？點擊註冊",
                             fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
                     }
                 }

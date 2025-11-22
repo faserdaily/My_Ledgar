@@ -33,6 +33,9 @@ sealed class AppDestination(val route: String) {
     // 工具
     data object Calculator : AppDestination("calculator")
     
+    // 帳戶相關
+    data object Account : AppDestination("account")
+    
     // 交易相關
     data object Transaction : AppDestination("transaction")
     
@@ -43,6 +46,7 @@ sealed class AppDestination(val route: String) {
             Statistics.route,
             Budget.route,
             Settings.route,
+            Account.route,
             Transaction.route,
             Calculator.route
         )

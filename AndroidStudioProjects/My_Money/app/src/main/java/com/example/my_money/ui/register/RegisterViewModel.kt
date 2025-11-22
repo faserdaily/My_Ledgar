@@ -39,15 +39,15 @@ class RegisterViewModel(
     }
 
     fun onAccountChanged(newValue: String) {
-        updateState { copy(account = newValue, errorMessage = null) }
+        updateState { copy(account = newValue, error = null, accountError = null) }
     }
 
     fun onPasswordChanged(newValue: String) {
-        updateState { copy(password = newValue, errorMessage = null) }
+        updateState { copy(password = newValue, error = null, passwordError = null) }
     }
 
     fun onConfirmPasswordChanged(newValue: String) {
-        updateState { copy(confirmPassword = newValue, errorMessage = null) }
+        updateState { copy(confirmPassword = newValue, error = null, confirmPasswordError = null) }
     }
 
     fun onRegisterClick() {
@@ -55,30 +55,59 @@ class RegisterViewModel(
         val password: String = uiState.password  // String：密碼
         val confirmPassword: String = uiState.confirmPassword  // String：確認密碼
 
-        if (account.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
-            updateState { copy(errorMessage = "請完整輸入帳號與密碼") }
+        // 驗證各個字段
+        var hasError = false
+        var accountErr: String? = null
+        var passwordErr: String? = null
+        var confirmPasswordErr: String? = null
+
+        if (account.isEmpty()) {
+            accountErr = "帳號不能為空"
+            hasError = true
+        }
+
+        if (password.isEmpty()) {
+            passwordErr = "密碼不能為空"
+            hasError = true
+        }
+
+        if (confirmPassword.isEmpty()) {
+            confirmPasswordErr = "確認密碼不能為空"
+            hasError = true
+        }
+
+        if (password.isNotEmpty() && confirmPassword.isNotEmpty() && password != confirmPassword) {
+            confirmPasswordErr = "兩次輸入的密碼不一致"
+            hasError = true
+        }
+
+        if (hasError) {
+            updateState {
+                copy(
+                    accountError = accountErr,
+                    passwordError = passwordErr,
+                    confirmPasswordError = confirmPasswordErr
+                )
+            }
             return
         }
 
-        if (password != confirmPassword) {
-            updateState { copy(errorMessage = "兩次輸入的密碼不一致") }
-            return
-        }
-
-        updateState { copy(isLoading = true, errorMessage = null) }
+        updateState { copy(isLoading = true, error = null) }
 
         viewModelScope.launch {
             try {
                 val user: User = userRepository.registerUser(account, password)  // User：註冊成功的使用者物件
+                android.util.Log.d("RegisterViewModel", "註冊成功 - user.id: ${user.id}, user.account: ${user.account}")
                 // 設置當前用戶會話（註冊後自動登入）
                 UserSession.setCurrentUser(user.id ?: "", user.account)
+                android.util.Log.d("RegisterViewModel", "UserSession 已設置 - currentUserId: ${com.example.my_money.data.UserSession.currentUserId}")
                 updateState { copy(isLoading = false, registrationSuccess = true) }
             } catch (e: IllegalStateException) {
                 // 帳號已存在的業務邏輯異常
                 updateState {
                     copy(
                         isLoading = false,
-                        errorMessage = e.message ?: "此帳號已被使用",
+                        error = e.message ?: "此帳號已被使用",
                         registrationSuccess = false
                     )
                 }
@@ -86,7 +115,7 @@ class RegisterViewModel(
                 updateState {
                     copy(
                         isLoading = false,
-                        errorMessage = e.message ?: "註冊失敗，請稍後再試",
+                        error = e.message ?: "註冊失敗，請稍後再試",
                         registrationSuccess = false
                     )
                 }

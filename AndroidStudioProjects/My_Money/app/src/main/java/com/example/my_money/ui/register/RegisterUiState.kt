@@ -1,27 +1,33 @@
 package com.example.my_money.ui.register
 
 // ============================================================================
-// UI 狀態資料類別 (RegisterUiState)
+// RegisterUiState
 // ============================================================================
-// 登入註冊畫面的輸入狀態與請求狀態。
+// 註冊頁面的 UI 狀態管理
 // 設計原理：
-// 1. 使用不可變 data class，確保 state 更新時 Compose 可以偵測差異
-// 2. 包含 loading/error/success 等欄位，方便 UI 顯示對應狀態
-// ============================================================================
-// 主要屬性：
-//  - `account` - 帳號輸入
-//  - `password` - 密碼輸入
-//  - `confirmPassword` - 確認密碼輸入
-//  - `isLoading` - 是否正在註冊
-//  - `errorMessage` - 錯誤訊息
-//  - `registrationSuccess` - 註冊是否成功
+// 1. 管理表單輸入狀態和驗證錯誤
+// 2. 管理加載、成功、錯誤狀態
+// 3. 提供字段級驗證錯誤信息
 // ============================================================================
 data class RegisterUiState(
-    val account: String = "",
-    val password: String = "",
-    val confirmPassword: String = "",
-    val isLoading: Boolean = false,
-    val errorMessage: String? = null,
-    val registrationSuccess: Boolean = false
+    // 表單輸入
+    val account: String = "",                           // 帳號
+    val password: String = "",                          // 密碼
+    val confirmPassword: String = "",                   // 確認密碼
+    
+    // 操作狀態
+    val isLoading: Boolean = false,                     // 是否正在註冊
+    
+    // 錯誤和成功消息
+    val error: String? = null,                          // 全局錯誤消息
+    val successMessage: String? = null,                 // 成功消息
+    
+    // 表單驗證錯誤
+    val accountError: String? = null,                   // 帳號錯誤
+    val passwordError: String? = null,                  // 密碼錯誤
+    val confirmPasswordError: String? = null,           // 確認密碼錯誤
+    
+    // 註冊成功標誌
+    val registrationSuccess: Boolean = false            // 註冊是否成功
 )
 
