@@ -18,18 +18,18 @@ import com.example.my_money.data.models.BudgetPeriod
 //** deleteBudget()         - 刪除預算
 // ============================================================================
 class BudgetRepository {
-    private val firestoreRepo: FirestoreRepository = FirestoreRepository()
+    private val firestoreRepoBudget: FirestoreRepository = FirestoreRepository()
     private val collectionName: String = "budgets"
 
     // 新增預算
     suspend fun addBudget(budget: Budget): String? {
         val data: Map<String, Any> = budget.toMap()
-        return firestoreRepo.addDocument(collectionName, data)
+        return firestoreRepoBudget.addDocument(collectionName, data)
     }
 
     // 取得所有預算
     suspend fun getAllBudgets(): List<Budget> {
-        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepo.getDocuments(collectionName)
+        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepoBudget.getDocuments(collectionName)
         return documents.map { (id: String, data: Map<String, Any>) ->
             Budget.fromMap(id, data)
         }
@@ -49,7 +49,7 @@ class BudgetRepository {
 
     // 根據 ID 取得單一預算
     suspend fun getBudget(id: String): Budget? {
-        val data: Map<String, Any>? = firestoreRepo.getDocument(collectionName, id)
+        val data: Map<String, Any>? = firestoreRepoBudget.getDocument(collectionName, id)
         return data?.let { Budget.fromMap(id, it) }
     }
 
@@ -57,7 +57,7 @@ class BudgetRepository {
     suspend fun updateBudget(budget: Budget): Boolean {
         return if (budget.id != null) {
             val data: Map<String, Any> = budget.toMap()
-            firestoreRepo.updateDocument(collectionName, budget.id, data)
+            firestoreRepoBudget.updateDocument(collectionName, budget.id, data)
         } else {
             false
         }
@@ -65,6 +65,6 @@ class BudgetRepository {
 
     // 刪除預算
     suspend fun deleteBudget(id: String): Boolean {
-        return firestoreRepo.deleteDocument(collectionName, id)
+        return firestoreRepoBudget.deleteDocument(collectionName, id)
     }
 }

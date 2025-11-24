@@ -29,7 +29,7 @@ data class Account(
         map["type"] = type.value
         map["balance"] = balance
         map["currency"] = currency
-        map["notes"] = (notes ?: "")
+        map["notes"] = (notes ?: "Nu_ll")
         
         if (creditLimit != null) {
             map["creditLimit"] = creditLimit
@@ -42,7 +42,7 @@ data class Account(
     }
 
     companion object {
-        // 從 Firestore Map 重建 Account 物件
+        // 從 Firestore Map 還原並重建 Account 物件
         fun fromMap(id: String, data: Map<String, Any>): Account {
             return Account(
                 id = id,

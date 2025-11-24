@@ -143,9 +143,9 @@ fun RegisterScreen(
                 )
             }
 
-            if (uiState.errorMessage != null) {
+            if (uiState.error != null) {
                 Text(
-                    text = uiState.errorMessage,
+                    text = uiState.error,
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium
                 )

@@ -71,8 +71,7 @@ fun Calculator(
     onNavigateBack: (() -> Unit)? = null,
     backgroundColor: Color = CalculatorBackgroundColor
 ) {
-    val equationText = viewModel.equationText.observeAsState()
-    val resultText = viewModel.resultText.observeAsState()
+    val uiState = viewModel.uiState
 
     Scaffold(
         topBar = {
@@ -98,8 +97,8 @@ fun Calculator(
         CalculatorLayout(
             modifier = modifier.padding(paddingValues),
             backgroundColor = backgroundColor,
-            equationText = equationText.value ?: "",
-            resultText = resultText.value ?: "",
+            equationText = uiState.display,
+            resultText = uiState.display,
             onButtonClick = { viewModel.onButtonClick(it) }
         )
     }

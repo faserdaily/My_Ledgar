@@ -18,18 +18,18 @@ import com.example.my_money.data.models.ReminderStatus
 //** deleteReminder()           - 刪除提醒
 // ============================================================================
 class ReminderRepository {
-    private val firestoreRepo: FirestoreRepository = FirestoreRepository()
+    private val firestoreRepoReminder: FirestoreRepository = FirestoreRepository()
     private val collectionName: String = "reminders"
 
     // 新增提醒
     suspend fun addReminder(reminder: Reminder): String? {
         val data: Map<String, Any> = reminder.toMap()
-        return firestoreRepo.addDocument(collectionName, data)
+        return firestoreRepoReminder.addDocument(collectionName, data)
     }
 
     // 取得所有提醒
     suspend fun getAllReminders(): List<Reminder> {
-        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepo.getDocuments(collectionName)
+        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepoReminder.getDocuments(collectionName)
         return documents.map { (id: String, data: Map<String, Any>) ->
             Reminder.fromMap(id, data)
         }
@@ -52,7 +52,7 @@ class ReminderRepository {
 
     // 根據 ID 取得單一提醒
     suspend fun getReminder(id: String): Reminder? {
-        val data: Map<String, Any>? = firestoreRepo.getDocument(collectionName, id)
+        val data: Map<String, Any>? = firestoreRepoReminder.getDocument(collectionName, id)
         return data?.let { Reminder.fromMap(id, it) }
     }
 
@@ -60,7 +60,7 @@ class ReminderRepository {
     suspend fun updateReminder(reminder: Reminder): Boolean {
         return if (reminder.id != null) {
             val data: Map<String, Any> = reminder.toMap()
-            firestoreRepo.updateDocument(collectionName, reminder.id, data)
+            firestoreRepoReminder.updateDocument(collectionName, reminder.id, data)
         } else {
             false
         }
@@ -68,7 +68,7 @@ class ReminderRepository {
 
     // 刪除提醒
     suspend fun deleteReminder(id: String): Boolean {
-        return firestoreRepo.deleteDocument(collectionName, id)
+        return firestoreRepoReminder.deleteDocument(collectionName, id)
     }
 }
 

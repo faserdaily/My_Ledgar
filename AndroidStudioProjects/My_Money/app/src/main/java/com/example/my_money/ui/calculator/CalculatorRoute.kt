@@ -28,7 +28,7 @@ fun CalculatorRoute(
     
     // 建立返回回呼，將結果存入剪貼簿
     val onNavigateBackWithResult: () -> Unit = {
-        val resultText = viewModel.resultText.value ?: "0"
+        val resultText = viewModel.uiState.display
         // 將結果存入剪貼簿（使用 Android 原生 ClipboardManager）
         val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clipData = ClipData.newPlainText("計算結果", resultText)

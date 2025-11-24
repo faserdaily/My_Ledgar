@@ -39,16 +39,23 @@ class FirestoreRepository {
     // 讀取集合中的所有文件（返回 Pair 列表：文件ID, 文件資料）
     suspend fun getDocuments(collection: String): List<Pair<String, Map<String, Any>>> {
         return try {
+
+            // 該 collection 下的 「文件快照 」集合
+            // QuerySnapshot 是 Firestore SDK 提供的「查詢結果物件」
             val result: QuerySnapshot = db.collection(collection)
                 .get()
                 .await()
-            val documents: List<DocumentSnapshot> = result.documents  // List<DocumentSnapshot>：查詢結果中的所有文件列表
-            documents.map { document: DocumentSnapshot ->  // DocumentSnapshot：單一文件快照，包含文件 ID 和資料
-                val documentId: String = document.id  // String：文件的唯一識別碼
-                val documentData: Map<String, Any>? = document.data  // Map<String, Any>?：文件的資料內容（可能為 null）
+            // result.documents ：把 Firestore 的快照 list 轉為 Kotlin 能操作的 list
+            // List<DocumentSnapshot> 則是純粹的 Kotlin/Java 集合類型
+            val documents: List<DocumentSnapshot> = result.documents                    // List<DocumentSnapshot>：查詢結果中的所有文件列表
+
+            documents.map { document: DocumentSnapshot ->                               // DocumentSnapshot：單一文件快照，包含文件 ID 和資料
+                val documentId: String = document.id                                    // String：文件的唯一識別碼
+                val documentData: Map<String, Any>? = document.data                     // Map<String, Any>?：文件的資料內容（可能為 null）
                 val documentDataNotNull: Map<String, Any> = documentData ?: emptyMap()  // Map<String, Any>：確保非 null 的資料內容
                 Pair(documentId, documentDataNotNull)
-            }
+            }   // 最後會得到 List<Pair<String, Map<String, Any>>> 型態的值，但因為沒有變數接，無法再利用
+
         } catch (e: Exception) {
             emptyList()
         }

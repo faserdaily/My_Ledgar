@@ -17,18 +17,18 @@ import com.example.my_money.data.models.TransactionType
 //** deleteCategory()       - 刪除類別
 // ============================================================================
 class CategoryRepository {
-    private val firestoreRepo: FirestoreRepository = FirestoreRepository()
+    private val firestoreRepoCategory: FirestoreRepository = FirestoreRepository()
     private val collectionName: String = "categories"
 
     // 新增類別
     suspend fun addCategory(category: Category): String? {
         val data: Map<String, Any> = category.toMap()
-        return firestoreRepo.addDocument(collectionName, data)
+        return firestoreRepoCategory.addDocument(collectionName, data)
     }
 
     // 取得所有類別
     suspend fun getAllCategories(): List<Category> {
-        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepo.getDocuments(collectionName)
+        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepoCategory.getDocuments(collectionName)
         return documents.map { (id: String, data: Map<String, Any>) ->
             Category.fromMap(id, data)
         }
@@ -42,7 +42,7 @@ class CategoryRepository {
 
     // 根據 ID 取得單一類別
     suspend fun getCategory(id: String): Category? {
-        val data: Map<String, Any>? = firestoreRepo.getDocument(collectionName, id)
+        val data: Map<String, Any>? = firestoreRepoCategory.getDocument(collectionName, id)
         return data?.let { Category.fromMap(id, it) }
     }
 
@@ -50,7 +50,7 @@ class CategoryRepository {
     suspend fun updateCategory(category: Category): Boolean {
         return if (category.id != null) {
             val data: Map<String, Any> = category.toMap()
-            firestoreRepo.updateDocument(collectionName, category.id, data)
+            firestoreRepoCategory.updateDocument(collectionName, category.id, data)
         } else {
             false
         }
@@ -58,6 +58,6 @@ class CategoryRepository {
 
     // 刪除類別
     suspend fun deleteCategory(id: String): Boolean {
-        return firestoreRepo.deleteDocument(collectionName, id)
+        return firestoreRepoCategory.deleteDocument(collectionName, id)
     }
 }

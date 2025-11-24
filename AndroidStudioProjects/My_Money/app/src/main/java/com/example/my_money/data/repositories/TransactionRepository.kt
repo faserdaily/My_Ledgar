@@ -18,18 +18,18 @@ import com.example.my_money.data.models.TransactionType
 //** deleteTransaction()           - 刪除交易
 // ============================================================================
 class TransactionRepository {
-    private val firestoreRepo: FirestoreRepository = FirestoreRepository()
+    private val firestoreRepoTransaction: FirestoreRepository = FirestoreRepository()
     private val collectionName: String = "transactions"
 
     // 新增交易記錄
     suspend fun addTransaction(transaction: Transaction): String? {
         val data: Map<String, Any> = transaction.toMap()
-        return firestoreRepo.addDocument(collectionName, data)
+        return firestoreRepoTransaction.addDocument(collectionName, data)
     }
 
     // 取得所有交易記錄
     suspend fun getAllTransactions(): List<Transaction> {
-        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepo.getDocuments(collectionName)
+        val documents: List<Pair<String, Map<String, Any>>> = firestoreRepoTransaction.getDocuments(collectionName)
         return documents.map { (id: String, data: Map<String, Any>) ->
             Transaction.fromMap(id, data)
         }
@@ -61,7 +61,7 @@ class TransactionRepository {
 
     // 根據 ID 取得單一交易
     suspend fun getTransaction(id: String): Transaction? {
-        val data: Map<String, Any>? = firestoreRepo.getDocument(collectionName, id)
+        val data: Map<String, Any>? = firestoreRepoTransaction.getDocument(collectionName, id)
         return data?.let { Transaction.fromMap(id, it) }
     }
 
@@ -69,10 +69,10 @@ class TransactionRepository {
     suspend fun updateTransaction(transaction: Transaction): Boolean {
         return if (transaction.id != null) {
             val updatedTransaction: Transaction = transaction.copy(
-                updatedAt = firestoreRepo.serverTimestamp()
+                updatedAt = firestoreRepoTransaction.serverTimestamp()
             )
             val data: Map<String, Any> = updatedTransaction.toMap()
-            firestoreRepo.updateDocument(collectionName, transaction.id, data)
+            firestoreRepoTransaction.updateDocument(collectionName, transaction.id, data)
         } else {
             false
         }
@@ -80,6 +80,6 @@ class TransactionRepository {
 
     // 刪除交易
     suspend fun deleteTransaction(id: String): Boolean {
-        return firestoreRepo.deleteDocument(collectionName, id)
+        return firestoreRepoTransaction.deleteDocument(collectionName, id)
     }
 }
