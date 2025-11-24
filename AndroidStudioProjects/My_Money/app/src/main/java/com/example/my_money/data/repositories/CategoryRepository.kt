@@ -35,6 +35,9 @@ class CategoryRepository {
     }
 
     // 根據類型取得類別（收入或支出，客戶端篩選）
+    // 例：當你呼叫
+    //     getCategoriesByType(TransactionType.Income) 時
+    //     只有 it.type == Income 的物件才會被保留
     suspend fun getCategoriesByType(type: TransactionType): List<Category> {
         val allCategories: List<Category> = getAllCategories()
         return allCategories.filter { it.type == type }
