@@ -1,10 +1,17 @@
 package com.example.my_money.ui.login
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInClient
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
 
 // ============================================================================
 // LoginRoute
@@ -31,6 +38,47 @@ fun LoginRoute(
     val uiState: LoginUiState = viewModel.uiState  // LoginUiState：登入畫面的 UI 狀態
     
     val context: Context = LocalContext.current  // Context：Android 上下文，用於顯示 Toast
+
+    // ========================================================================
+    // Google Sign-In SDK 初始化和調用
+    // ========================================================================
+    // 職責：
+    // 1. 初始化 Google Sign-In 客戶端
+    // 2. 處理 Google Sign-In 結果
+    // 3. 調用 ViewModel 進行 Firebase 認證
+    // ========================================================================
+    val googleSignInClient: GoogleSignInClient = remember {
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken("406059923871-t2vq6hq5h6ekjmlnfkhlg1cp1iqn1v71.apps.googleusercontent.com")
+            .requestEmail()
+            .build()
+        GoogleSignIn.getClient(context, gso)
+    }
+
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        try {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            val account = task.getResult(ApiException::class.java)
+            
+            if (account != null && account.idToken != null) {
+                // 獲取 ID Token 並調用 ViewModel
+                viewModel.onGoogleSignInClick(
+                    idToken = account.idToken!!,
+                    onSuccess = { displayName ->
+                        Toast.makeText(context, "Google 登入成功！歡迎 $displayName", Toast.LENGTH_SHORT).show()
+                        onLogin()
+                    },
+                    onError = { error ->
+                        Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
+        } catch (e: ApiException) {
+            Toast.makeText(context, "Google 登入失敗：${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
     
     LoginScreen(
         uiState = uiState,
@@ -69,6 +117,15 @@ fun LoginRoute(
         },
         onDismissDeleteAllUsersDialog = {
             viewModel.dismissDeleteAllUsersDialog()
+        },
+        onGoogleSignInClick = {
+            // 啟動 Google Sign-In 流程
+            val signInIntent = googleSignInClient.signInIntent
+            googleSignInLauncher.launch(signInIntent)
+        },
+        onFacebookSignInClick = {
+            // TODO: 實現 Facebook Sign-In 邏輯
+            Toast.makeText(context, "Facebook 登入功能開發中...", Toast.LENGTH_SHORT).show()
         },
         onCalculatorClick = {
             onCalculator()

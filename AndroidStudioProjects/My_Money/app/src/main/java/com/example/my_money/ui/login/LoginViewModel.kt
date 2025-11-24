@@ -6,7 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.my_money.data.UserSession
+import com.example.my_money.data.models.GoogleSignInResult
 import com.example.my_money.data.models.User
+import com.example.my_money.data.repositories.GoogleAuthRepository
 import com.example.my_money.data.repositories.UserRepository
 import kotlinx.coroutines.launch
 
@@ -16,7 +18,8 @@ import kotlinx.coroutines.launch
 // 管理登入畫面的狀態和邏輯
 // ============================================================================
 class LoginViewModel(
-    private val userRepository: UserRepository = UserRepository()
+    private val userRepository: UserRepository = UserRepository(),
+    private val googleAuthRepository: GoogleAuthRepository = GoogleAuthRepository()
 ) : ViewModel() {
 
     init {
@@ -199,6 +202,51 @@ class LoginViewModel(
     fun onSignOut() {
         // 清除當前用戶會話
         UserSession.clearCurrentUser()
+    }
+
+    // ========================================================================
+    // Google Sign-In 邏輯
+    // ========================================================================
+    // 執行 Google Sign-In
+    // 參數：idToken - Google Sign-In 返回的 ID Token
+    // 原理：
+    // 1. 調用 GoogleAuthRepository 進行 Firebase 認證
+    // 2. 根據結果設置 UI 狀態和會話
+    // 3. 調用回調函數通知上層
+    // ========================================================================
+    fun onGoogleSignInClick(idToken: String, onSuccess: (String) -> Unit, onError: (String) -> Unit) {
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoggingIn = true, loginError = null)
+
+            try {
+                val result = googleAuthRepository.signInWithGoogle(idToken)
+                
+                when (result) {
+                    is GoogleSignInResult.Success -> {
+                        // 設置當前用戶會話
+                        UserSession.setCurrentUser(result.userId, result.email)
+                        uiState = uiState.copy(isLoggingIn = false)
+                        onSuccess(result.displayName)
+                    }
+                    is GoogleSignInResult.Error -> {
+                        uiState = uiState.copy(
+                            isLoggingIn = false,
+                            loginError = result.message
+                        )
+                        onError(result.message)
+                    }
+                    else -> {
+                        uiState = uiState.copy(isLoggingIn = false)
+                    }
+                }
+            } catch (e: Exception) {
+                uiState = uiState.copy(
+                    isLoggingIn = false,
+                    loginError = "Google 登入時發生錯誤"
+                )
+                onError("Google 登入時發生錯誤")
+            }
+        }
     }
 }
 

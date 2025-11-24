@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.KeyboardOptions
@@ -74,6 +75,8 @@ fun LoginScreen(
     onDeleteAllUsersClick: () -> Unit, // 當使用者點擊「刪除所有帳號」按鈕時觸發，顯示確認刪除對話框
     onConfirmDeleteAllUsers: () -> Unit, // 當使用者在確認對話框中點擊「確定刪除」時觸發，執行刪除所有使用者邏輯
     onDismissDeleteAllUsersDialog: () -> Unit, // 當使用者關閉刪除所有使用者對話框時觸發（點擊外部或取消按鈕）
+    onGoogleSignInClick: () -> Unit = {}, // 當使用者點擊 Google 登入按鈕時觸發
+    onFacebookSignInClick: () -> Unit = {}, // 當使用者點擊 Facebook 登入按鈕時觸發
     onCalculatorClick: () -> Unit = {}, // 當使用者點擊計算器按鈕時觸發，導航到計算器頁面
     modifier: Modifier = Modifier // Compose 修飾符，用於調整 UI 組件的樣式、大小、位置等屬性
 ) {
@@ -239,6 +242,113 @@ fun LoginScreen(
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    // 分隔線 + 文字 + 分隔線
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        androidx.compose.material3.Divider(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(1.dp),
+                            color = Color(0xFF8B9D83)
+                        )
+                        Text(
+                            text = "或使用社交帳號登入",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF6F6B61)
+                        )
+                        androidx.compose.material3.Divider(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(1.dp),
+                            color = Color(0xFF8B9D83)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // 社交登入按鈕
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Google 登入按鈕
+                        OutlinedButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                onGoogleSignInClick()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.White,
+                                contentColor = Color(0xFF6F6B61)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.google_icon),
+                                    contentDescription = "Google",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Google",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        // Facebook 登入按鈕
+                        OutlinedButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                onFacebookSignInClick()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                containerColor = Color.White,
+                                contentColor = Color(0xFF6F6B61)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Image(
+                                    painter = painterResource(id = R.drawable.facebook_icon),
+                                    contentDescription = "Facebook",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Facebook",
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
                 
@@ -464,6 +574,8 @@ private fun LoginScreenPreview() {
         onDeleteAllUsersClick = {},
         onConfirmDeleteAllUsers = {},
         onDismissDeleteAllUsersDialog = {},
+        onGoogleSignInClick = {},
+        onFacebookSignInClick = {},
         onCalculatorClick = {}
     )
 }

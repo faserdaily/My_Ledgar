@@ -69,6 +69,12 @@ dependencies {
     implementation("androidx.compose.runtime:runtime-livedata:1.6.7")
     implementation("org.mozilla:rhino:1.7R4")
 
+    // Google
+    implementation("com.google.android.gms:play-services-auth:21.0.0")
+    
+    // Firebase Auth
+    implementation("com.google.firebase:firebase-auth-ktx")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

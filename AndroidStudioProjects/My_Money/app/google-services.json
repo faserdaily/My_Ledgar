@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "406059923871",
+    "firebase_url": "https://my-ledger-733d5-default-rtdb.firebaseio.com",
     "project_id": "my-ledger-733d5",
     "storage_bucket": "my-ledger-733d5.firebasestorage.app"
   },
@@ -12,7 +13,20 @@
           "package_name": "com.example.my_money"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "406059923871-7pc0j2sdj7k6cdlmkk4s5kq1ol1n10tl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.my_money",
+            "certificate_hash": "d398f99f9068162aea8d140c1ab639d3f3c93366"
+          }
+        },
+        {
+          "client_id": "406059923871-t2vq6hq5h6ekjmlnfkhlg1cp1iqn1v71.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyAGPj2BntETEiZ2FeJtXYuCsYqa1eWlwuU"
@@ -20,7 +34,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "406059923871-t2vq6hq5h6ekjmlnfkhlg1cp1iqn1v71.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

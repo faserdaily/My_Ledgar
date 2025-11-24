@@ -320,5 +320,34 @@ class UserRepository(
             false
         }
     }
+
+    // ========================================================================
+    // 創建或更新使用者（用於 Google Sign-In）
+    // ========================================================================
+    // 用途：Google Sign-In 登入時，如果用戶已存在則更新，否則創建
+    // 參數：user - User 物件（包含 id、account、password）
+    // 返回：Boolean - 操作是否成功
+    // ========================================================================
+    suspend fun createOrUpdateUser(user: User): Boolean {
+        return try {
+            if (user.id.isNullOrBlank()) {
+                // 如果沒有 ID，則創建新用戶
+                val docRef: DocumentReference = db.collection(collectionName)
+                    .add(user.toMap())
+                    .await()
+                true
+            } else {
+                // 如果有 ID，則更新現有用戶
+                db.collection(collectionName)
+                    .document(user.id)
+                    .set(user.toMap())
+                    .await()
+                true
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("UserRepository", "createOrUpdateUser 失敗", e)
+            false
+        }
+    }
 }
 
