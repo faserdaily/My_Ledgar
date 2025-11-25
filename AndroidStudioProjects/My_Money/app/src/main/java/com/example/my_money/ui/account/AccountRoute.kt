@@ -19,23 +19,23 @@ fun AccountRoute(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val viewModel: AccountViewModel = viewModel()
+    val accountViewModel: AccountViewModel = viewModel()
     
     AccountScreen(
-        uiState = viewModel.uiState,
+        uiState = accountViewModel.uiState,
         onNavigateBack = onNavigateBack,
-        onAccountNameChanged = viewModel::onAccountNameChanged,
-        onAccountTypeChanged = viewModel::onAccountTypeChanged,
-        onBalanceChanged = viewModel::onBalanceChanged,
-        onCurrencyChanged = viewModel::onCurrencyChanged,
-        onCreditLimitChanged = viewModel::onCreditLimitChanged,
-        onNotesChanged = viewModel::onNotesChanged,
-        onEditAccount = viewModel::onEditAccount,
-        onResetForm = viewModel::onResetForm,
-        onSubmitClick = viewModel::onSubmitClick,
-        onShowDeleteConfirm = viewModel::onShowDeleteConfirm,
-        onHideDeleteConfirm = viewModel::onHideDeleteConfirm,
-        onConfirmDelete = viewModel::onConfirmDelete,
+        onAccountNameChanged = accountViewModel::onAccountNameChanged,
+        onAccountTypeChanged = accountViewModel::onAccountTypeChanged,
+        onBalanceChanged = accountViewModel::onBalanceChanged,
+        onCurrencyChanged = accountViewModel::onCurrencyChanged,
+        onCreditLimitChanged = accountViewModel::onCreditLimitChanged,
+        onNotesChanged = accountViewModel::onNotesChanged,
+        onEditAccount = accountViewModel::onEditAccount,
+        onResetForm = accountViewModel::onResetForm,
+        onSubmitClick = accountViewModel::onSubmitClick,
+        onShowDeleteConfirm = accountViewModel::onShowDeleteConfirm,
+        onHideDeleteConfirm = accountViewModel::onHideDeleteConfirm,
+        onConfirmDelete = accountViewModel::onConfirmDelete,
         modifier = modifier
     )
 }

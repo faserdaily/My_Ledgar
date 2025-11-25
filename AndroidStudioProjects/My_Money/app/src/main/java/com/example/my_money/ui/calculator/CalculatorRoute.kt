@@ -22,13 +22,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 fun CalculatorRoute(
     onNavigateBack: () -> Unit,
-    viewModel: CalculatorViewModel = viewModel()
+    calculatorViewModel: CalculatorViewModel = viewModel()
 ) {
     val context = LocalContext.current
     
     // 建立返回回呼，將結果存入剪貼簿
     val onNavigateBackWithResult: () -> Unit = {
-        val resultText = viewModel.uiState.display
+        val resultText = calculatorViewModel.uiState.display
         // 將結果存入剪貼簿（使用 Android 原生 ClipboardManager）
         val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clipData = ClipData.newPlainText("計算結果", resultText)
@@ -41,7 +41,7 @@ fun CalculatorRoute(
     
     Calculator(
         modifier = Modifier.fillMaxSize(),
-        viewModel = viewModel,
+        viewModel = calculatorViewModel,
         onNavigateBack = onNavigateBackWithResult
     )
 }

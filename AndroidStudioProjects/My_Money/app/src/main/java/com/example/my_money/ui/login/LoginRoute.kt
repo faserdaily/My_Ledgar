@@ -33,9 +33,9 @@ fun LoginRoute(
     onLogin: () -> Unit,
     onRegister: () -> Unit,
     onCalculator: () -> Unit,
-    viewModel: LoginViewModel = viewModel()
+    loginViewModel: LoginViewModel = viewModel()
 ) {
-    val uiState: LoginUiState = viewModel.uiState  // LoginUiState：登入畫面的 UI 狀態
+    val uiState: LoginUiState = loginViewModel.uiState  // LoginUiState：登入畫面的 UI 狀態
     
     val context: Context = LocalContext.current  // Context：Android 上下文，用於顯示 Toast
 
@@ -64,7 +64,7 @@ fun LoginRoute(
             
             if (account != null && account.idToken != null) {
                 // 獲取 ID Token 並調用 ViewModel
-                viewModel.onGoogleSignInClick(
+                loginViewModel.onGoogleSignInClick(
                     idToken = account.idToken!!,
                     onSuccess = { displayName ->
                         Toast.makeText(context, "Google 登入成功！歡迎 $displayName", Toast.LENGTH_SHORT).show()
@@ -82,12 +82,8 @@ fun LoginRoute(
     
     LoginScreen(
         uiState = uiState,
-        onAccountChanged = { newValue: String ->
-            viewModel.onAccountChanged(newValue)
-        },
-        onPasswordChanged = { newValue: String ->
-            viewModel.onPasswordChanged(newValue)
-        },
+        onAccountChanged = { newValue: String -> loginViewModel.onAccountChanged(newValue) },
+        onPasswordChanged = { newValue: String -> loginViewModel.onPasswordChanged(newValue) },
         onLoginClick = {
             val onLoginSuccess: (String) -> Unit = { account: String ->
                 // 登入成功，顯示 Toast
@@ -95,16 +91,14 @@ fun LoginRoute(
                 // 導航到主頁面
                 onLogin()
             }
-            viewModel.onLoginClick(onLoginSuccess)
+            loginViewModel.onLoginClick(onLoginSuccess)
         },
         onRegisterClick = onRegister,
-        onForgotPasswordClick = viewModel::showForgotPasswordDialog,
-        onForgotPasswordAccountChanged = viewModel::onForgotPasswordAccountChanged,
-        onResetPasswordClick = viewModel::onResetPasswordClick,
-        onDismissForgotPasswordDialog = viewModel::dismissForgotPasswordDialog,
-        onDeleteAllUsersClick = {
-            viewModel.showDeleteAllUsersDialog()
-        },
+        onForgotPasswordClick = loginViewModel::showForgotPasswordDialog,
+        onForgotPasswordAccountChanged = loginViewModel::onForgotPasswordAccountChanged,
+        onResetPasswordClick = loginViewModel::onResetPasswordClick,
+        onDismissForgotPasswordDialog = loginViewModel::dismissForgotPasswordDialog,
+        onDeleteAllUsersClick = { loginViewModel.showDeleteAllUsersDialog() },
         onConfirmDeleteAllUsers = {
             val onDeleteSuccess: (Int) -> Unit = { deleteCount: Int ->
                 if (deleteCount > 0) {
@@ -113,11 +107,9 @@ fun LoginRoute(
                     Toast.makeText(context, "沒有帳號需要刪除", Toast.LENGTH_SHORT).show()
                 }
             }
-            viewModel.onDeleteAllUsersClick(onDeleteSuccess)
+            loginViewModel.onDeleteAllUsersClick(onDeleteSuccess)
         },
-        onDismissDeleteAllUsersDialog = {
-            viewModel.dismissDeleteAllUsersDialog()
-        },
+        onDismissDeleteAllUsersDialog = { loginViewModel.dismissDeleteAllUsersDialog() },
         onGoogleSignInClick = {
             // 啟動 Google Sign-In 流程
             val signInIntent = googleSignInClient.signInIntent
@@ -127,9 +119,7 @@ fun LoginRoute(
             // TODO: 實現 Facebook Sign-In 邏輯
             Toast.makeText(context, "Facebook 登入功能開發中...", Toast.LENGTH_SHORT).show()
         },
-        onCalculatorClick = {
-            onCalculator()
-        }
+        onCalculatorClick = { onCalculator() }
     )
 }
 

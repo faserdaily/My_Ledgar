@@ -38,7 +38,7 @@ fun TransactionRoute(
 ) {
     // 使用 UserSession 中的 userId 創建 ViewModel
     android.util.Log.d("TransactionRoute", "TransactionRoute 被調用 - UserSession.currentUserId: ${UserSession.currentUserId}")
-    val viewModel: TransactionViewModel = viewModel(
+    val transactionViewModel: TransactionViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
@@ -49,34 +49,34 @@ fun TransactionRoute(
         }
     )
     
-    val uiState: TransactionUiState = viewModel.uiState
+    val uiState: TransactionUiState = transactionViewModel.uiState
     val context: Context = LocalContext.current
     
     TransactionScreen(
         uiState = uiState,
         onAmountChanged = { newValue: String ->
-            viewModel.onAmountChanged(newValue)
+            transactionViewModel.onAmountChanged(newValue)
         },
         onTypeChanged = { newType ->
-            viewModel.onTypeChanged(newType)
+            transactionViewModel.onTypeChanged(newType)
         },
         onCategorySelected = { category ->
-            viewModel.onCategorySelected(category)
+            transactionViewModel.onCategorySelected(category)
         },
         onAccountSelected = { account ->
-            viewModel.onAccountSelected(account)
+            transactionViewModel.onAccountSelected(account)
         },
         onPaymentMethodChanged = { newMethod ->
-            viewModel.onPaymentMethodChanged(newMethod)
+            transactionViewModel.onPaymentMethodChanged(newMethod)
         },
         onStatusChanged = { newStatus ->
-            viewModel.onStatusChanged(newStatus)
+            transactionViewModel.onStatusChanged(newStatus)
         },
         onNotesChanged = { newNotes: String ->
-            viewModel.onNotesChanged(newNotes)
+            transactionViewModel.onNotesChanged(newNotes)
         },
         onDateChanged = { newDate: Long ->
-            viewModel.onDateChanged(newDate)
+            transactionViewModel.onDateChanged(newDate)
         },
         onSubmitClick = { onSuccess: () -> Unit ->
             val onSubmitSuccess: () -> Unit = {
@@ -84,7 +84,7 @@ fun TransactionRoute(
                 onSuccess()
             }
             
-            viewModel.onSubmitClick(onSubmitSuccess)
+            transactionViewModel.onSubmitClick(onSubmitSuccess)
         },
         onNavigateBack = onNavigateBack,
         onCalculator = onCalculator,

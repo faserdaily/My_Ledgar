@@ -36,7 +36,7 @@ fun HomeRoute(
     modifier: Modifier = Modifier
 ) {
     // 使用 UserSession 中的 userId 創建 ViewModel
-    val viewModel: HomeViewModel = viewModel(
+    val homeViewModel: HomeViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
                 @Suppress("UNCHECKED_CAST")
@@ -47,11 +47,11 @@ fun HomeRoute(
     
     // 每次進入首頁時刷新交易列表（確保顯示最新的交易）
     LaunchedEffect(Unit) {
-        viewModel.refreshTransactions()
+        homeViewModel.refreshTransactions()
     }
     
     HomeScreen(
-        transactions = viewModel.transactions,
+        transactions = homeViewModel.transactions,
         onNavigateToDetails = onNavigateToDetails,
         onNavigateToAccount = onNavigateToAccount,
         onNavigateToAddTransaction = onNavigateToAddTransaction,
