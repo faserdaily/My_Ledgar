@@ -23,13 +23,20 @@ import com.example.my_money.data.UserSession
 //  - 處理 Android 特定 API
 //  - 連接 ViewModel 狀態與 Screen 組件
 // ============================================================================
-// 新增交易路由入口
-// 功能：連接導航層與 TransactionScreen UI，管理 ViewModel
-// 原理：
-// 1. 取得 TransactionViewModel 實例
-// 2. 連接 ViewModel 狀態與 Screen 組件
-// 3. 處理 Toast 通知和成功回呼
-// 4. 保持 UI 層純淨
+/**
+ * 新增交易路由入口
+ * 
+ * 功能：連接導航層與 TransactionScreen UI，管理 ViewModel
+ * 設計原理：
+ * 1. 取得 TransactionViewModel 實例（使用自定義 Factory）
+ * 2. 連接 ViewModel 狀態與 Screen 組件
+ * 3. 處理 Android 特定 API（Toast、Context）
+ * 4. 保持 UI 層純淨，所有邏輯委託給 ViewModel
+ * 
+ * @param onNavigateBack 返回首頁的回呼函式（可選）
+ * @param onCalculator 打開計算機的回呼函式（可選）
+ * @param modifier Compose 修飾符，用於自定義佈局
+ */
 @Composable
 fun TransactionRoute(
     onNavigateBack: (() -> Unit)? = null,
@@ -38,6 +45,8 @@ fun TransactionRoute(
 ) {
     // 使用 UserSession 中的 userId 創建 ViewModel
     android.util.Log.d("TransactionRoute", "TransactionRoute 被調用 - UserSession.currentUserId: ${UserSession.currentUserId}")
+    
+    /** ViewModel 實例，使用自定義 Factory 傳入 userId 和 userAccount */
     val transactionViewModel: TransactionViewModel = viewModel(
         factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
@@ -49,7 +58,10 @@ fun TransactionRoute(
         }
     )
     
+    /** UI 狀態（包含表單數據、驗證錯誤、加載狀態等） */
     val uiState: TransactionUiState = transactionViewModel.uiState
+    
+    /** Android Context，用於顯示 Toast 通知 */
     val context: Context = LocalContext.current
     
     TransactionScreen(

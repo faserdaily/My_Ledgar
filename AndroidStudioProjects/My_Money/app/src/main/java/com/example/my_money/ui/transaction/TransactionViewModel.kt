@@ -16,23 +16,32 @@ import com.example.my_money.data.repositories.CategoryRepository
 import com.example.my_money.data.repositories.TransactionRepository
 import kotlinx.coroutines.launch
 
-// ============================================================================
-// TransactionViewModel
-// ============================================================================
-// 新增交易畫面的業務邏輯和狀態管理
-// 設計原理：
-// 1. 管理表單狀態和驗證
-// 2. 與 Repository 交互進行資料操作
-// 3. 提供表單提交和驗證邏輯
-// ============================================================================
+/**
+ * 新增交易畫面的業務邏輯和狀態管理
+ * 
+ * 設計原理：
+ * 1. 管理表單狀態和驗證
+ * 2. 與 Repository 交互進行資料操作
+ * 3. 提供表單提交和驗證邏輯
+ * 4. 使用 mutableStateOf 實現 Compose 響應式狀態
+ * 
+ * @param userId 當前登入用戶的 ID（用於數據過濾和保存）
+ * @param userAccount 當前登入用戶的帳號（用於顯示和日誌）
+ */
 class TransactionViewModel(
     private val userId: String = "",
     private val userAccount: String = ""
 ) : ViewModel() {
+    /** 交易數據倉庫（負責與 Firestore 交互） */
     private val transactionRepository: TransactionRepository = TransactionRepository()
+    
+    /** 分類數據倉庫（負責加載分類列表） */
     private val categoryRepository: CategoryRepository = CategoryRepository()
+    
+    /** 帳戶數據倉庫（負責加載用戶帳戶列表） */
     private val accountRepository: AccountRepository = AccountRepository()
     
+    /** UI 狀態（包含表單數據、驗證錯誤、加載狀態等） */
     var uiState: TransactionUiState by mutableStateOf(TransactionUiState())
         private set
     
@@ -42,7 +51,12 @@ class TransactionViewModel(
         loadAccounts()
     }
     
-    // 載入類別列表
+    /**
+     * 載入所有交易分類列表
+     * 
+     * 功能：從 CategoryRepository 獲取所有分類，過濾出支出分類
+     * 原理：使用 viewModelScope.launch 在後台線程執行，避免阻塞 UI
+     */
     private fun loadCategories(): Unit {
         viewModelScope.launch {
             val allCategories: List<Category> = categoryRepository.getAllCategories()
@@ -57,7 +71,12 @@ class TransactionViewModel(
         }
     }
     
-    // 載入帳戶列表
+    /**
+     * 載入當前用戶的帳戶列表
+     * 
+     * 功能：從 AccountRepository 獲取當前用戶的所有帳戶
+     * 原理：使用 userId 進行過濾，確保只加載該用戶的帳戶
+     */
     private fun loadAccounts(): Unit {
         viewModelScope.launch {
             val userAccounts: List<Account> = accountRepository.getAccountsByUserId(userId)
@@ -71,7 +90,14 @@ class TransactionViewModel(
         }
     }
     
-    // 選擇帳戶
+    /**
+     * 帳戶選擇事件處理
+     * 
+     * 功能：當用戶選擇帳戶時，更新 UI 狀態並根據帳戶類型調整可用的付款方式
+     * 原理：不同帳戶類型支持不同的付款方式（如現金帳戶只支持現金支付）
+     * 
+     * @param account 選中的帳戶對象
+     */
     fun onAccountSelected(account: Account): Unit {
         updateUiState { currentState: TransactionUiState ->
             // 根據帳戶類型取得對應的支出方式列表
@@ -96,7 +122,13 @@ class TransactionViewModel(
         }
     }
     
-    // 更新金額
+    /**
+     * 金額變更事件處理
+     * 
+     * 功能：更新表單中的金額字段，並清除之前的金額驗證錯誤
+     * 
+     * @param newAmount 新的金額字符串
+     */
     fun onAmountChanged(newAmount: String): Unit {
         updateUiState { currentState: TransactionUiState ->
             val newState: TransactionUiState = currentState.copy(
@@ -107,7 +139,13 @@ class TransactionViewModel(
         }
     }
     
-    // 更新交易類型
+    /**
+     * 交易類型變更事件處理
+     * 
+     * 功能：更新交易類型，清除之前選擇的分類，並重新加載該類型的分類列表
+     * 
+     * @param newType 新的交易類型（收入或支出）
+     */
     fun onTypeChanged(newType: TransactionType): Unit {
         updateUiState { currentState: TransactionUiState ->
             val newState: TransactionUiState = currentState.copy(
@@ -119,7 +157,14 @@ class TransactionViewModel(
         loadCategoriesByType(newType)
     }
     
-    // 根據類型載入類別
+    /**
+     * 根據交易類型載入分類列表
+     * 
+     * 功能：從 CategoryRepository 獲取指定類型的分類
+     * 原理：使用 viewModelScope.launch 在後台線程執行
+     * 
+     * @param type 交易類型（收入或支出）
+     */
     private fun loadCategoriesByType(type: TransactionType): Unit {
         viewModelScope.launch {
             val allCategories: List<Category> = categoryRepository.getAllCategories()
@@ -134,7 +179,13 @@ class TransactionViewModel(
         }
     }
     
-    // 選擇類別
+    /**
+     * 分類選擇事件處理
+     * 
+     * 功能：更新選中的分類，並清除之前的分類驗證錯誤
+     * 
+     * @param category 選中的分類對象
+     */
     fun onCategorySelected(category: Category): Unit {
         updateUiState { currentState: TransactionUiState ->
             val newState: TransactionUiState = currentState.copy(
@@ -145,7 +196,13 @@ class TransactionViewModel(
         }
     }
     
-    // 更新付款方式
+    /**
+     * 付款方式變更事件處理
+     * 
+     * 功能：更新表單中的付款方式
+     * 
+     * @param newMethod 新的付款方式
+     */
     fun onPaymentMethodChanged(newMethod: PaymentMethod): Unit {
         updateUiState { currentState: TransactionUiState ->
             val newState: TransactionUiState = currentState.copy(
@@ -155,7 +212,13 @@ class TransactionViewModel(
         }
     }
     
-    // 更新交易狀態
+    /**
+     * 交易狀態變更事件處理
+     * 
+     * 功能：更新表單中的交易狀態
+     * 
+     * @param newStatus 新的交易狀態
+     */
     fun onStatusChanged(newStatus: TransactionStatus): Unit {
         updateUiState { currentState: TransactionUiState ->
             val newState: TransactionUiState = currentState.copy(
@@ -165,7 +228,13 @@ class TransactionViewModel(
         }
     }
     
-    // 更新備註
+    /**
+     * 備註變更事件處理
+     * 
+     * 功能：更新表單中的備註字段
+     * 
+     * @param newNotes 新的備註文本
+     */
     fun onNotesChanged(newNotes: String): Unit {
         updateUiState { currentState: TransactionUiState ->
             val newState: TransactionUiState = currentState.copy(
@@ -175,7 +244,13 @@ class TransactionViewModel(
         }
     }
     
-    // 更新日期
+    /**
+     * 日期變更事件處理
+     * 
+     * 功能：更新表單中的交易日期
+     * 
+     * @param newDate 新的日期時間戳（毫秒）
+     */
     fun onDateChanged(newDate: Long): Unit {
         updateUiState { currentState: TransactionUiState ->
             val newState: TransactionUiState = currentState.copy(
@@ -185,7 +260,17 @@ class TransactionViewModel(
         }
     }
     
-    // 驗證表單
+    /**
+     * 驗證表單數據
+     * 
+     * 功能：檢查必填字段（金額、分類）是否有效
+     * 原理：
+     * - 金額必須大於 0
+     * - 分類必須被選擇
+     * - 驗證失敗時設置相應的錯誤信息
+     * 
+     * @return 表單是否有效（true 表示有效，false 表示無效）
+     */
     private fun validateForm(): Boolean {
         var isValid: Boolean = true
         var amountError: String? = null
@@ -215,7 +300,19 @@ class TransactionViewModel(
         return isValid
     }
     
-    // 提交表單
+    /**
+     * 提交表單事件處理
+     * 
+     * 功能：驗證表單，保存交易到 Firestore，處理成功和失敗情況
+     * 原理：
+     * 1. 驗證表單數據
+     * 2. 設置 isSaving 為 true 禁用提交按鈕
+     * 3. 在後台線程創建 Transaction 對象並保存
+     * 4. 根據結果更新 UI 狀態
+     * 5. 調用成功回呼返回首頁
+     * 
+     * @param onSuccess 保存成功後的回呼函式
+     */
     fun onSubmitClick(onSuccess: () -> Unit): Unit {
         
         if (!validateForm()) {
@@ -279,7 +376,17 @@ class TransactionViewModel(
         }
     }
     
-    // 更新 UI 狀態的通用方法
+    /**
+     * 更新 UI 狀態的通用方法
+     * 
+     * 功能：使用函式式編程更新 UI 狀態，確保狀態更新的一致性
+     * 原理：
+     * - 接收一個轉換函式，該函式接收當前狀態並返回新狀態
+     * - 這樣可以確保狀態更新是原子性的，避免競態條件
+     * - 所有狀態變更都通過此方法進行，便於追蹤和調試
+     * 
+     * @param update 狀態轉換函式（參數：當前狀態，返回值：新狀態）
+     */
     private fun updateUiState(update: (TransactionUiState) -> TransactionUiState): Unit {
         val currentState: TransactionUiState = uiState
         uiState = update(currentState)

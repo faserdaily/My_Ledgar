@@ -59,16 +59,29 @@ private val LabelFontSize: Int = 16  // 標籤字體大小（適合老年用戶�
 private val ButtonFontSize: Int = 16  // 按鈕字體大小
 
 @OptIn(ExperimentalMaterial3Api::class)
-// ============================================================================
-// TransactionScreen
-// ============================================================================
-// 新增交易的主要 UI 組件
-// 設計原理：
-// 1. 使用 Scaffold 提供頂部導航欄
-// 2. LazyColumn 管理表單欄位，支援滾動
-// 3. 分離必填和選填欄位，提升 UX
-// 4. 所有事件透過回呼傳遞，保持組件純淨
-// ============================================================================
+/**
+ * 新增交易的主要 UI 組件
+ * 
+ * 設計原理：
+ * 1. 使用 Scaffold 提供頂部導航欄
+ * 2. LazyColumn 管理表單欄位，支援滾動
+ * 3. 分離必填和選填欄位，提升 UX
+ * 4. 所有事件透過回呼傳遞，保持組件純淨
+ * 
+ * @param uiState UI 狀態（包含表單數據、驗證錯誤、加載狀態等）
+ * @param onAmountChanged 金額變更回呼（參數：新金額字符串）
+ * @param onTypeChanged 交易類型變更回呼（參數：新交易類型）
+ * @param onCategorySelected 分類選擇回呼（參數：選中的分類）
+ * @param onAccountSelected 帳戶選擇回呼（參數：選中的帳戶）
+ * @param onPaymentMethodChanged 付款方式變更回呼（參數：新付款方式）
+ * @param onStatusChanged 交易狀態變更回呼（參數：新交易狀態）
+ * @param onNotesChanged 備註變更回呼（參數：新備註文本）
+ * @param onDateChanged 日期變更回呼（參數：新日期時間戳）
+ * @param onSubmitClick 提交按鈕點擊回呼（參數：成功回呼函式）
+ * @param onNavigateBack 返回按鈕點擊回呼（可選）
+ * @param onCalculator 計算機按鈕點擊回呼（可選）
+ * @param modifier Compose 修飾符，用於自定義佈局
+ */
 @Composable
 fun TransactionScreen(
     uiState: TransactionUiState,
@@ -315,6 +328,15 @@ fun TransactionScreen(
     }
 }
 
+/**
+ * 交易類型選擇器子組件
+ * 
+ * 功能：顯示交易類型的按鈕組（收入/支出），用戶可點擊切換
+ * 
+ * @param selectedType 當前選中的交易類型
+ * @param onTypeChanged 類型變更回呼（參數：新交易類型）
+ * @param modifier Compose 修飾符，用於自定義佈局
+ */
 @Composable
 private fun TransactionTypeSelector(
     selectedType: TransactionType,
@@ -375,6 +397,16 @@ private fun TransactionTypeSelector(
     }
 }
 
+/**
+ * 分類選擇器子組件
+ * 
+ * 功能：顯示分類下拉菜單，用戶可選擇交易分類
+ * 
+ * @param selectedCategory 當前選中的分類（null 表示未選擇）
+ * @param categories 可用的分類列表
+ * @param onCategorySelected 分類選擇回呼（參數：選中的分類）
+ * @param modifier Compose 修飾符，用於自定義佈局
+ */
 @Composable
 private fun CategorySelector(
     selectedCategory: Category?,
@@ -429,6 +461,17 @@ private fun CategorySelector(
     }
 }
 
+/**
+ * 付款方式選擇器子組件
+ * 
+ * 功能：顯示付款方式下拉菜單，根據交易類型動態調整標籤文字
+ * 
+ * @param selectedMethod 當前選中的付款方式
+ * @param transactionType 交易類型（用於調整標籤文字：支出方式/收入方式）
+ * @param availableMethods 可用的付款方式列表
+ * @param onMethodChanged 付款方式變更回呼（參數：新付款方式）
+ * @param modifier Compose 修飾符，用於自定義佈局
+ */
 @Composable
 private fun PaymentMethodSelector(
     selectedMethod: PaymentMethod,
@@ -498,6 +541,16 @@ private fun PaymentMethodSelector(
     }
 }
 
+/**
+ * 交易狀態選擇器子組件
+ * 
+ * 功能：顯示交易狀態下拉菜單，根據付款方式動態過濾可用狀態
+ * 
+ * @param selectedStatus 當前選中的交易狀態
+ * @param paymentMethod 付款方式（用於過濾可用狀態）
+ * @param onStatusChanged 交易狀態變更回呼（參數：新交易狀態）
+ * @param modifier Compose 修飾符，用於自定義佈局
+ */
 @Composable
 private fun TransactionStatusSelector(
     selectedStatus: TransactionStatus,
@@ -555,6 +608,16 @@ private fun TransactionStatusSelector(
     }
 }
 
+/**
+ * 帳戶選擇器子組件
+ * 
+ * 功能：顯示帳戶下拉菜單，用戶可選擇交易所屬帳戶
+ * 
+ * @param selectedAccount 當前選中的帳戶（null 表示未選擇）
+ * @param accounts 可用的帳戶列表
+ * @param onAccountSelected 帳戶選擇回呼（參數：選中的帳戶）
+ * @param modifier Compose 修飾符，用於自定義佈局
+ */
 @Composable
 private fun AccountSelector(
     selectedAccount: Account?,
