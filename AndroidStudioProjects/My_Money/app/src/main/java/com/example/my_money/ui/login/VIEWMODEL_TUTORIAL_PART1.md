@@ -167,6 +167,8 @@ class LoginViewModel(
 ) : ViewModel() {
     
     // 1. 定義狀態變量（Compose 會監聽這個變量的變化）
+    // 所謂的變化，指的是 uiState 的位址
+    // 當 copy() 一個新的出來後，再往回賦值，則變成新物件
     var uiState by mutableStateOf(LoginUiState())
         private set  // 只允許 ViewModel 內部修改
     
