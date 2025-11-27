@@ -19,11 +19,15 @@ import org.mozilla.javascript.Scriptable
 // ============================================================================
 class CalculatorViewModel : ViewModel() {
 
-    var uiState: CalculatorUiState by mutableStateOf(CalculatorUiState())
-        private set
+    // 私有內部狀態
+    private var _uiState: CalculatorUiState by mutableStateOf(CalculatorUiState())
+    
+    // 公開暴露給外部使用
+    val uiState: CalculatorUiState
+        get() = _uiState
 
     private fun updateUiState(block: (CalculatorUiState) -> CalculatorUiState) {
-        uiState = block(uiState)
+        _uiState = block(_uiState)
     }
 
     fun onButtonClick(btn: String) {

@@ -41,9 +41,12 @@ class TransactionViewModel(
     /** 帳戶數據倉庫（負責加載用戶帳戶列表） */
     private val accountRepository: AccountRepository = AccountRepository()
     
-    /** UI 狀態（包含表單數據、驗證錯誤、加載狀態等） */
-    var uiState: TransactionUiState by mutableStateOf(TransactionUiState())
-        private set
+    /** 私有內部狀態 */
+    private var _uiState: TransactionUiState by mutableStateOf(TransactionUiState())
+    
+    /** 公開暴露給外部使用 */
+    val uiState: TransactionUiState
+        get() = _uiState
     
     init {
         android.util.Log.d("TransactionViewModel", "ViewModel 初始化 - userId: $userId, userAccount: $userAccount")
@@ -388,7 +391,7 @@ class TransactionViewModel(
      * @param update 狀態轉換函式（參數：當前狀態，返回值：新狀態）
      */
     private fun updateUiState(update: (TransactionUiState) -> TransactionUiState): Unit {
-        val currentState: TransactionUiState = uiState
-        uiState = update(currentState)
+        val currentState: TransactionUiState = _uiState
+        _uiState = update(currentState)
     }
 }

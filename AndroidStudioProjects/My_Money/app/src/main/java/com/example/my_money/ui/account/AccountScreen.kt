@@ -71,7 +71,7 @@ import com.example.my_money.data.models.AccountType
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(
-    uiState: AccountUiState,
+    accountUiState: AccountUiState,                     // AccountViewModel 的 UI 狀態
     onNavigateBack: () -> Unit,
     onAccountNameChanged: (String) -> Unit,
     onAccountTypeChanged: (AccountType) -> Unit,
@@ -131,7 +131,7 @@ fun AccountScreen(
                     .padding(paddingValues)
             ) {
                 // 帳戶列表
-                if (uiState.isLoading) {
+                if (accountUiState.isLoading) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -140,7 +140,7 @@ fun AccountScreen(
                     ) {
                         CircularProgressIndicator()
                     }
-                } else if (uiState.accounts.isEmpty()) {
+                } else if (accountUiState.accounts.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -162,7 +162,7 @@ fun AccountScreen(
                             .padding(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items(uiState.accounts) { account ->
+                        items(accountUiState.accounts) { account ->
                             AccountCard(
                                 account = account,
                                 onEdit = { onEditAccount(account) },
@@ -190,7 +190,7 @@ fun AccountScreen(
                 ) {
                     item {
                         Text(
-                            text = if (uiState.editingAccountId != null) "編輯帳戶" else "新增帳戶",
+                            text = if (accountUiState.editingAccountId != null) "編輯帳戶" else "新增帳戶",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -198,15 +198,15 @@ fun AccountScreen(
                     // 帳戶名稱
                     item {
                         OutlinedTextField(
-                            value = uiState.accountName,
+                            value = accountUiState.accountName,
                             onValueChange = onAccountNameChanged,
                             label = { Text("帳戶名稱") },
                             modifier = Modifier.fillMaxWidth(),
-                            isError = uiState.accountNameError != null,
+                            isError = accountUiState.accountNameError != null,
                             supportingText = {
-                                if (uiState.accountNameError != null) {
+                                if (accountUiState.accountNameError != null) {
                                     Text(
-                                        text = uiState.accountNameError,
+                                        text = accountUiState.accountNameError,
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -218,7 +218,7 @@ fun AccountScreen(
                     item {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedTextField(
-                                value = uiState.accountType.displayName,
+                                value = accountUiState.accountType.displayName,
                                 onValueChange = {},
                                 label = { Text("帳戶類型") },
                                 modifier = Modifier.fillMaxWidth(),
@@ -256,16 +256,16 @@ fun AccountScreen(
                     // 餘額
                     item {
                         OutlinedTextField(
-                            value = uiState.balance,
+                            value = accountUiState.balance,
                             onValueChange = onBalanceChanged,
                             label = { Text("餘額") },
                             modifier = Modifier.fillMaxWidth(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            isError = uiState.balanceError != null,
+                            isError = accountUiState.balanceError != null,
                             supportingText = {
-                                if (uiState.balanceError != null) {
+                                if (accountUiState.balanceError != null) {
                                     Text(
-                                        text = uiState.balanceError,
+                                        text = accountUiState.balanceError,
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -277,7 +277,7 @@ fun AccountScreen(
                     item {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedTextField(
-                                value = uiState.currency,
+                                value = accountUiState.currency,
                                 onValueChange = {},
                                 label = { Text("貨幣") },
                                 modifier = Modifier.fillMaxWidth(),
@@ -313,19 +313,19 @@ fun AccountScreen(
                     }
 
                     // 信用額度（僅信用卡帳戶顯示）
-                    if (uiState.accountType == AccountType.CreditCard) {
+                    if (accountUiState.accountType == AccountType.CreditCard) {
                         item {
                             OutlinedTextField(
-                                value = uiState.creditLimit,
+                                value = accountUiState.creditLimit,
                                 onValueChange = onCreditLimitChanged,
                                 label = { Text("信用額度（可選）") },
                                 modifier = Modifier.fillMaxWidth(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                isError = uiState.creditLimitError != null,
+                                isError = accountUiState.creditLimitError != null,
                                 supportingText = {
-                                    if (uiState.creditLimitError != null) {
+                                    if (accountUiState.creditLimitError != null) {
                                         Text(
-                                            text = uiState.creditLimitError,
+                                            text = accountUiState.creditLimitError,
                                             color = MaterialTheme.colorScheme.error
                                         )
                                     }
@@ -337,7 +337,7 @@ fun AccountScreen(
                     // 備註
                     item {
                         OutlinedTextField(
-                            value = uiState.notes,
+                            value = accountUiState.notes,
                             onValueChange = onNotesChanged,
                             label = { Text("備註") },
                             modifier = Modifier
@@ -362,25 +362,25 @@ fun AccountScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp),
-                                enabled = !uiState.isSaving,
+                                enabled = !accountUiState.isSaving,
                                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFFD4A574)
                                 )
                             ) {
-                                if (uiState.isSaving) {
+                                if (accountUiState.isSaving) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.width(20.dp),
                                         color = Color.White
                                     )
                                 } else {
                                     Text(
-                                        if (uiState.editingAccountId != null) "更新" else "新增",
+                                        if (accountUiState.editingAccountId != null) "更新" else "新增",
                                         color = Color.White
                                     )
                                 }
                             }
 
-                            if (uiState.editingAccountId != null) {
+                            if (accountUiState.editingAccountId != null) {
                                 TextButton(
                                     onClick = onResetForm,
                                     modifier = Modifier
@@ -394,7 +394,7 @@ fun AccountScreen(
                     }
 
                     // 錯誤消息
-                    if (uiState.error != null) {
+                    if (accountUiState.error != null) {
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -403,7 +403,7 @@ fun AccountScreen(
                                 )
                             ) {
                                 Text(
-                                    text = uiState.error,
+                                    text = accountUiState.error,
                                     modifier = Modifier.padding(12.dp),
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -412,7 +412,7 @@ fun AccountScreen(
                     }
 
                     // 成功消息
-                    if (uiState.successMessage != null) {
+                    if (accountUiState.successMessage != null) {
                         item {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -421,7 +421,7 @@ fun AccountScreen(
                                 )
                             ) {
                                 Text(
-                                    text = uiState.successMessage,
+                                    text = accountUiState.successMessage,
                                     modifier = Modifier.padding(12.dp),
                                     color = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
@@ -437,7 +437,7 @@ fun AccountScreen(
         }
 
         // 刪除確認對話框
-        if (uiState.showDeleteConfirmDialog) {
+        if (accountUiState.showDeleteConfirmDialog) {
             AlertDialog(
                 onDismissRequest = onHideDeleteConfirm,
                 title = { Text("確認刪除") },
@@ -445,9 +445,9 @@ fun AccountScreen(
                 confirmButton = {
                     Button(
                         onClick = onConfirmDelete,
-                        enabled = !uiState.isDeleting
+                        enabled = !accountUiState.isDeleting
                     ) {
-                        if (uiState.isDeleting) {
+                        if (accountUiState.isDeleting) {
                             CircularProgressIndicator(
                                 modifier = Modifier.width(20.dp),
                                 color = MaterialTheme.colorScheme.onPrimary

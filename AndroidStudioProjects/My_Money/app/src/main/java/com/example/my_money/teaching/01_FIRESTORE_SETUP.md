@@ -14,40 +14,27 @@
    - `TransactionModel.kt` - 記帳交易資料模型
    - `TransactionRepository.kt` - 記帳專用的 Repository
 
-## 📋 後續步驟
+## ✅ 已完成的設定
 
-### 1. 下載 google-services.json
+### 1. Firebase 依賴
+- ✅ Firebase BOM 已添加
+- ✅ Firestore KTX 已添加
+- ✅ Firebase Auth KTX 已添加
+- ✅ Google Services 插件已配置
 
-1. 前往 [Firebase Console](https://console.firebase.google.com/)
-2. 選擇你的專案
-3. 點擊專案設定（⚙️ 齒輪圖示）
-4. 在「您的應用程式」區塊，選擇或新增 Android 應用程式
-5. 輸入套件名稱：`com.example.my_money`
-6. 下載 `google-services.json`
-7. **將檔案放到 `app/` 目錄**（與 `app/build.gradle.kts` 同一層）
+### 2. google-services.json
+- ✅ 已下載並放在 `app/` 目錄
+- ✅ 專案已同步
 
-### 2. 同步專案
+### 3. Firestore 資料庫
+- ✅ 已建立 Firestore 資料庫
+- ✅ 已設定安全規則（開發階段）
 
-在 Android Studio 中：
-- 點擊 "Sync Now" 或 "Sync Project with Gradle Files"
-- 等待依賴下載完成
-
-### 3. 設定 Firestore 資料庫規則（可選）
-
-在 Firebase Console 中設定 Firestore 安全規則。開發階段可以使用：
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.time < timestamp.date(2025, 12, 31);
-    }
-  }
-}
-```
-
-⚠️ **注意**：上述規則僅供開發測試，生產環境請設定適當的權限規則。
+### 4. 集合結構
+- ✅ `users` - 使用者帳號
+- ✅ `transactions` - 交易記錄
+- ✅ `accounts` - 帳戶管理
+- ✅ `categories` - 交易分類
 
 ## 💡 使用範例
 
@@ -150,4 +137,3 @@ data class Transaction(
 - [Firestore 官方文件](https://firebase.google.com/docs/firestore)
 - [Firebase Android 設定指南](https://firebase.google.com/docs/android/setup)
 - [Kotlin Coroutines 文件](https://kotlinlang.org/docs/coroutines-overview.html)
-

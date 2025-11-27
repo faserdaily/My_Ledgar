@@ -35,9 +35,7 @@ fun LoginRoute(
     onCalculator: () -> Unit,
     loginViewModel: LoginViewModel = viewModel()
 ) {
-    val uiState: LoginUiState = loginViewModel.uiState  // LoginUiState：登入畫面的 UI 狀態
-    
-    val context: Context = LocalContext.current  // Context：Android 上下文，用於顯示 Toast
+    val context: Context = LocalContext.current as Context  // Context：Android 上下文，用於顯示 Toast
 
     // ========================================================================
     // Google Sign-In SDK 初始化和調用
@@ -81,9 +79,10 @@ fun LoginRoute(
     }
     
     LoginScreen(
-        uiState = uiState,
+        loginUiState = loginViewModel.uiState,
         onAccountChanged = { newValue: String -> loginViewModel.onAccountChanged(newValue) },
         onPasswordChanged = { newValue: String -> loginViewModel.onPasswordChanged(newValue) },
+        onTogglePasswordVisibility = { loginViewModel.togglePasswordVisibility() },
         onLoginClick = {
             val onLoginSuccess: (String) -> Unit = { account: String ->
                 // 登入成功，顯示 Toast

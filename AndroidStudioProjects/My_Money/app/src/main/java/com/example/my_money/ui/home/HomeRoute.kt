@@ -51,7 +51,7 @@ fun HomeRoute(
     }
     
     HomeScreen(
-        transactions = homeViewModel.transactions,
+        homeTransactions = homeViewModel.transactions,
         onNavigateToDetails = onNavigateToDetails,
         onNavigateToAccount = onNavigateToAccount,
         onNavigateToAddTransaction = onNavigateToAddTransaction,

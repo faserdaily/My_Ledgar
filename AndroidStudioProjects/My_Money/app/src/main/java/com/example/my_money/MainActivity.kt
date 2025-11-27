@@ -118,9 +118,10 @@ private fun MyMoneyAppPreview() {
         val onDismissDeleteAllUsersDialog: () -> Unit = {}  // () -> Unit：無參數，無返回值
         
         LoginScreen(
-            uiState = uiState,
+            loginUiState = uiState,
             onAccountChanged = onAccountChanged,
             onPasswordChanged = onPasswordChanged,
+            onTogglePasswordVisibility = {},
             onLoginClick = onLoginClick,
             onRegisterClick = onRegisterClick,
             onForgotPasswordClick = onForgotPasswordClick,

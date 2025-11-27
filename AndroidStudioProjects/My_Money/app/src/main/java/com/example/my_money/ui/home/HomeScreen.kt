@@ -71,7 +71,7 @@ import com.example.my_money.ui.theme.My_MoneyTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    transactions: List<Transaction> = emptyList(),
+    homeTransactions: List<Transaction> = emptyList(),  // HomeViewModel 的交易列表
     onNavigateToDetails: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
     onNavigateToAddTransaction: () -> Unit = {},
@@ -211,7 +211,7 @@ fun HomeScreen(
             },
             containerColor = Color.Transparent
         ) { padding ->
-            if (transactions.isEmpty()) {
+            if (homeTransactions.isEmpty()) {
                 // 沒有交易時顯示歡迎文字
                 Box(
                     modifier = Modifier
@@ -254,7 +254,7 @@ fun HomeScreen(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(transactions) { transaction ->
+                    items(homeTransactions) { transaction ->
                         TransactionCard(transaction = transaction)
                     }
                 }
@@ -389,6 +389,6 @@ private fun HomeScreenPreviewWithTransactions() {
                 date = System.currentTimeMillis() - 172800000
             )
         )
-        HomeScreen(transactions = sampleTransactions)
+        HomeScreen(homeTransactions = sampleTransactions)
     }
 }

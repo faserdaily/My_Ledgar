@@ -58,14 +58,11 @@ fun TransactionRoute(
         }
     )
     
-    /** UI 狀態（包含表單數據、驗證錯誤、加載狀態等） */
-    val uiState: TransactionUiState = transactionViewModel.uiState
-    
     /** Android Context，用於顯示 Toast 通知 */
     val context: Context = LocalContext.current
     
     TransactionScreen(
-        uiState = uiState,
+        transactionUiState = transactionViewModel.uiState,
         onAmountChanged = { newValue: String ->
             transactionViewModel.onAmountChanged(newValue)
         },

@@ -292,33 +292,11 @@ fun LoginScreen(uiState: LoginUiState) {
 - Screen 可以重用（不同場景傳不同狀態）
 - Screen 不知道 ViewModel 的存在
 
-### ❓ 困惑 4：`val uiState = viewModel.uiState` 是什麼意思？
-
-**答案**：從 ViewModel 取得狀態
-
-```kotlin
-// ViewModel 持有狀態
-class LoginViewModel {
-    var uiState = mutableStateOf(LoginUiState())  // 持有狀態
-}
-
-// Route 取得狀態
-fun LoginRoute() {
-    val uiState = viewModel.uiState  // 從 ViewModel 取得狀態
-    LoginScreen(uiState = uiState)    // 傳給 Screen
-}
-```
-
-**簡單理解**：
-- ViewModel 有一個「盒子」（uiState）
-- Route 打開盒子，拿出資料
-- Route 把資料傳給 Screen
-
 ---
 
 ## 📝 第五部分：建議的學習順序
 
-### 🎯 階段一：理解基本概念（1-2 天）
+### 🎯 階段一：理解基本概念（1-2 小時）
 
 1. **先看 `LoginUiState.kt`**
    - 理解「狀態是什麼」
@@ -332,7 +310,7 @@ fun LoginRoute() {
    - 理解「邏輯如何處理」
    - 理解「狀態如何更新」
 
-### 🎯 階段二：追蹤完整流程（2-3 天）
+### 🎯 階段二：追蹤完整流程（1-2 小時）
 
 1. **選一個簡單的操作**（例如：輸入帳號）
 2. **從 UI 開始追蹤**：
@@ -345,128 +323,17 @@ fun LoginRoute() {
    - 在每個函數設中斷點
    - 看資料如何流動
 
-### 🎯 階段三：理解架構設計（3-5 天）
+### 🎯 階段三：理解架構設計（1-2 小時）
 
-1. **理解為什麼要分層**
-2. **理解為什麼要用 Route**
-3. **理解為什麼 Screen 不直接依賴 ViewModel**
+1. 理解為什麼要分層
+2. 理解為什麼要用 Route
+3. 理解為什麼 Screen 不直接依賴 ViewModel
 
 ### 🎯 階段四：實際動手（持續）
 
 1. **修改現有功能**（例如：改變 UI 樣式）
 2. **新增簡單功能**（例如：新增一個按鈕）
 3. **理解 Navigation**（頁面切換）
-
----
-
-## 🔍 第六部分：實際追蹤範例
-
-### 範例：使用者點擊「登入」按鈕
-
-讓我們追蹤**每一步**：
-
-#### 1. 使用者點擊按鈕
-
-```kotlin
-// LoginScreen.kt
-Button(onClick = onLoginClick) {  // 點擊時呼叫 onLoginClick
-    Text("登入")
-}
-```
-
-#### 2. Route 傳遞給 ViewModel
-
-```kotlin
-// LoginRoute.kt
-onLoginClick = {
-    viewModel.onLoginClick(onLoginSuccess)  // 呼叫 ViewModel 的方法
-}
-```
-
-#### 3. ViewModel 處理邏輯
-
-```kotlin
-// LoginViewModel.kt
-fun onLoginClick(onLoginSuccess: (String) -> Unit) {
-    // 1. 驗證輸入
-    if (uiState.account.isBlank()) {
-        uiState = uiState.copy(loginError = "請輸入帳號")
-        return
-    }
-    
-    // 2. 開始登入
-    uiState = uiState.copy(isLoggingIn = true)
-    
-    // 3. 呼叫 Repository（資料庫）
-    val user = userRepository.loginUser(account, password)
-    
-    // 4. 處理結果
-    if (user != null) {
-        onLoginSuccess(user.account)  // 成功
-    } else {
-        uiState = uiState.copy(loginError = "帳號或密碼錯誤")  // 失敗
-    }
-}
-```
-
-#### 4. 狀態更新，UI 自動更新
-
-```kotlin
-// LoginScreen.kt
-if (uiState.loginError != null) {
-    Text(uiState.loginError)  // 顯示錯誤訊息
-}
-
-Button(
-    enabled = !uiState.isLoggingIn,  // 登入中時禁用按鈕
-    ...
-) {
-    Text(if (uiState.isLoggingIn) "登入中..." else "登入")
-}
-```
-
----
-
-## 💡 第七部分：學習技巧
-
-### ✅ 技巧 1：從簡單開始
-
-- 不要一開始就看完整的程式碼
-- 先理解「輸入帳號」這個簡單流程
-- 再理解「登入」這個複雜流程
-
-### ✅ 技巧 2：實際追蹤
-
-- 用 Debugger 設中斷點
-- 看資料如何流動
-- 理解每個函數的作用
-
-### ✅ 技巧 3：畫圖理解
-
-- 畫出資料流動圖
-- 標註每個層級的職責
-- 理解為什麼要這樣設計
-
-### ✅ 技巧 4：問問題
-
-- 「這個函數為什麼在這裡？」
-- 「為什麼不直接這樣做？」
-- 「這樣設計有什麼好處？」
-
-### ✅ 技巧 5：實際動手
-
-- 修改現有功能
-- 新增簡單功能
-- 理解錯誤訊息
-
----
-
-## 📚 第八部分：相關文件
-
-- **`docs/LOGIN_SCREEN_DEVELOPMENT.md`** - 登入畫面的開發流程
-- **`navigation/NAVIGATION.md`** - 導航架構說明
-- **`navigation/NAVIGATION_DESIGN.md`** - 導航設計原因
-- **`data/DATA_MODELS.md`** - 資料模型說明
 
 ---
 
@@ -502,4 +369,3 @@ Button(
 **記住**：MVVM 不是魔法，只是「把複雜的東西分開管理」的方法。
 
 **最後更新**：2024-11-13
-

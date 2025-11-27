@@ -22,7 +22,7 @@ fun AccountRoute(
     val accountViewModel: AccountViewModel = viewModel()
     
     AccountScreen(
-        uiState = accountViewModel.uiState,
+        accountUiState = accountViewModel.uiState,
         onNavigateBack = onNavigateBack,
         onAccountNameChanged = accountViewModel::onAccountNameChanged,
         onAccountTypeChanged = accountViewModel::onAccountTypeChanged,

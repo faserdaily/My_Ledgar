@@ -1,133 +1,41 @@
 # LoginScreen 開發流程與設計說明
 
 ## 📋 目錄
-1. [開發順序流程](#開發順序流程)
+1. [實際功能](#實際功能)
 2. [設計架構](#設計架構)
 3. [關鍵決策](#關鍵決策)
 4. [程式碼結構](#程式碼結構)
 
 ---
 
-## 🚀 開發順序流程
+## 🚀 實際功能
 
-### 階段一：基本架構建立
+### 1. 基本登入功能
+- **帳號輸入**：接收使用者帳號
+- **密碼輸入**：接收使用者密碼（支援顯示/隱藏）
+- **登入驗證**：驗證帳號和密碼是否正確
+- **錯誤提示**：顯示登入失敗的原因
 
-#### 1. 建立資料模型（UserModel.kt）
-- **目的**：定義使用者資料結構
-- **內容**：
-  - 建立 `User` data class
-  - 定義 `account` 和 `password` 欄位
-  - 實作 `toMap()` 和 `fromMap()` 方法，用於 Firestore 轉換
-- **設計決策**：使用明碼密碼（方便 debug 和專題展示）
+### 2. 重設密碼功能
+- **對話框**：彈出重設密碼對話框
+- **帳號輸入**：輸入要重設密碼的帳號
+- **重設邏輯**：將密碼重設為 "1111"
+- **成功提示**：顯示重設成功訊息
 
-#### 2. 建立 Repository 層（UserRepository.kt）
-- **目的**：封裝 Firestore 操作邏輯
-- **實作功能**：
-  - `registerUser()` - 註冊使用者（檢查帳號唯一性）
-  - `loginUser()` - 登入驗證（比對帳號和密碼）
-  - `resetPassword()` - 重設密碼為 "1111"
-  - `deleteAllUsers()` - 刪除所有使用者（批次刪除）
-- **設計決策**：使用 Coroutines 處理非同步操作
+### 3. 刪除所有使用者功能
+- **確認對話框**：警告使用者此操作不可逆
+- **硬刪除**：完全刪除所有使用者（包括被軟刪除的帳號）
+- **會話清除**：刪除後清除當前使用者會話
 
-#### 3. 建立 UI 狀態（LoginUiState.kt）
-- **目的**：定義登入畫面的所有狀態
-- **包含欄位**：
-  - 基本輸入：`account`、`password`
-  - 登入狀態：`loginError`、`isLoggingIn`
-  - 重設密碼對話框：`showForgotPasswordDialog`、`forgotPasswordAccount`、`forgotPasswordError`、`forgotPasswordSuccessMessage`、`isResettingPassword`
-  - 刪除使用者對話框：`showDeleteAllUsersDialog`、`isDeletingAllUsers`
-- **設計決策**：使用不可變 `data class`，透過 `copy()` 更新狀態
+### 4. Google Sign-In 功能
+- **Google 登入按鈕**：啟動 Google Sign-In 流程
+- **ID Token 獲取**：從 Google 獲取 ID Token
+- **Firebase 認證**：使用 ID Token 進行 Firebase 認證
+- **使用者建立**：自動建立或更新 Firestore 中的使用者
 
----
-
-### 階段二：ViewModel 層實作
-
-#### 4. 建立 LoginViewModel.kt
-- **目的**：管理 UI 狀態和業務邏輯
-- **實作方法**：
-  - `onAccountChanged()` - 處理帳號輸入變化，清除錯誤訊息
-  - `onPasswordChanged()` - 處理密碼輸入變化，清除錯誤訊息
-  - `onLoginClick()` - 執行登入驗證邏輯
-  - `showForgotPasswordDialog()` / `dismissForgotPasswordDialog()` - 管理重設密碼對話框
-  - `onForgotPasswordAccountChanged()` - 處理重設密碼對話框中的帳號輸入
-  - `onResetPasswordClick()` - 執行密碼重設邏輯
-  - `showDeleteAllUsersDialog()` / `dismissDeleteAllUsersDialog()` - 管理刪除使用者對話框
-  - `onDeleteAllUsersClick()` - 執行刪除所有使用者邏輯
-- **設計決策**：
-  - 使用 `mutableStateOf` 搭配 Compose 自動重組
-  - 使用 `viewModelScope.launch` 處理 Coroutine
-  - 所有狀態更新都透過 `copy()` 方法
-
----
-
-### 階段三：UI 層實作
-
-#### 5. 建立 LoginRoute（橋接層）
-- **目的**：連接導航層和 UI 層
-- **功能**：
-  - 取得 `LoginViewModel` 實例
-  - 將 ViewModel 的狀態和方法傳遞給 `LoginScreen`
-  - 處理導航事件（`onLogin`、`onRegister`）
-  - 處理 Toast 顯示（需要 Context）
-- **設計決策**：
-  - 分離導航邏輯和 UI 邏輯
-  - ViewModel 不應該知道 Android 特定 API（如 Toast）
-
-#### 6. 建立 LoginScreen（主要 UI）
-- **目的**：純 UI 組件，負責顯示和布局
-- **UI 結構**：
-  ```
-  Column (主容器)
-  ├── Text (標題)
-  ├── Column (輸入欄位區)
-  │   ├── OutlinedTextField (帳號)
-  │   ├── OutlinedTextField (密碼)
-  │   └── Text (錯誤訊息，條件顯示)
-  ├── Button (登入按鈕)
-  └── Column (操作按鈕區)
-      ├── TextButton (註冊)
-      ├── TextButton (重設密碼)
-      └── TextButton (刪除所有帳號)
-  ```
-- **設計決策**：
-  - 使用 `Column` + `spacedBy` 建構簡潔排版
-  - 使用 `FocusManager` 在登入時自動收起鍵盤
-  - 所有使用者操作透過 lambda 回傳
-
-#### 7. 建立對話框組件
-- **ForgotPasswordDialog**：
-  - 兩階段 UI（輸入階段 / 成功階段）
-  - 成功階段不允許點擊外部關閉
-  - 使用 `ForgotPasswordDialogContent` 分離內容邏輯
-- **DeleteAllUsersDialog**：
-  - 確認對話框，警告使用者危險操作
-  - 顯示刪除中狀態
-  - 刪除中時禁用所有按鈕
-
----
-
-### 階段四：功能擴展
-
-#### 8. 加入登入驗證功能
-- **需求**：實作登入驗證邏輯
-- **實作**：
-  - 在 `LoginViewModel.onLoginClick()` 中呼叫 `userRepository.loginUser()`
-  - 驗證輸入（帳號和密碼不能為空）
-  - 顯示錯誤訊息或成功 Toast
-- **設計決策**：使用 Toast 顯示登入成功（因為主頁面尚未實作）
-
-#### 9. 加入刪除所有帳號功能
-- **需求**：在重設密碼下方加入「刪除所有帳號」功能
-- **實作**：
-  - 在 `LoginUiState` 中加入對話框狀態
-  - 在 `LoginViewModel` 中加入刪除邏輯
-  - 在 `LoginScreen` 中加入按鈕和對話框
-- **設計決策**：使用批次刪除（Batch）提高效率
-
-#### 10. 修正 Unreachable Code 警告
-- **問題**：`UserRepository` 中 `try` 區塊內使用 `return` 導致警告
-- **解決**：移除 `try` 區塊內的 `return`，直接返回表達式
-- **保留**：中間變數以提升可讀性
+### 5. 計算器快捷方式
+- **計算器按鈕**：在登入頁面提供計算器快捷方式
+- **導航**：點擊後導航到計算器頁面
 
 ---
 
@@ -317,4 +225,3 @@ private fun LoginScreenPreview() { ... }
 
 **最後更新**：2024-11-13  
 **版本**：1.0
-

@@ -68,7 +68,7 @@ private val ButtonFontSize: Int = 16  // 按鈕字體大小
  * 3. 分離必填和選填欄位，提升 UX
  * 4. 所有事件透過回呼傳遞，保持組件純淨
  * 
- * @param uiState UI 狀態（包含表單數據、驗證錯誤、加載狀態等）
+ * @param uiState TransactionViewModel 的 UI 狀態（包含表單數據、驗證錯誤、加載狀態等）
  * @param onAmountChanged 金額變更回呼（參數：新金額字符串）
  * @param onTypeChanged 交易類型變更回呼（參數：新交易類型）
  * @param onCategorySelected 分類選擇回呼（參數：選中的分類）
@@ -84,7 +84,7 @@ private val ButtonFontSize: Int = 16  // 按鈕字體大小
  */
 @Composable
 fun TransactionScreen(
-    uiState: TransactionUiState,
+    transactionUiState: TransactionUiState,
     onAmountChanged: (String) -> Unit,
     onTypeChanged: (TransactionType) -> Unit,
     onCategorySelected: (Category) -> Unit,
@@ -166,17 +166,17 @@ fun TransactionScreen(
                         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
                     ) {
                         OutlinedTextField(
-                            value = uiState.amount,
+                            value = transactionUiState.amount,
                             onValueChange = onAmountChanged,
                             label = { Text("金額 *", fontSize = LabelFontSize.sp) },
                             modifier = Modifier.fillMaxWidth(),
-                            isError = uiState.amountError != null,
+                            isError = transactionUiState.amountError != null,
                             singleLine = true,
                             textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 16.sp)
                         )
-                        if (uiState.amountError != null) {
+                        if (transactionUiState.amountError != null) {
                             Text(
-                                text = uiState.amountError,
+                                text = transactionUiState.amountError,
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 14.sp
@@ -188,7 +188,7 @@ fun TransactionScreen(
                 // 交易類型選擇
                 item {
                     TransactionTypeSelector(
-                        selectedType = uiState.type,
+                        selectedType = transactionUiState.type,
                         onTypeChanged = onTypeChanged
                     )
                 }
@@ -199,13 +199,13 @@ fun TransactionScreen(
                         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
                     ) {
                         CategorySelector(
-                            selectedCategory = uiState.selectedCategory,
-                            categories = uiState.categories,
+                            selectedCategory = transactionUiState.selectedCategory,
+                            categories = transactionUiState.categories,
                             onCategorySelected = onCategorySelected
                         )
-                        if (uiState.categoryError != null) {
+                        if (transactionUiState.categoryError != null) {
                             Text(
-                                text = uiState.categoryError,
+                                text = transactionUiState.categoryError,
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -216,8 +216,8 @@ fun TransactionScreen(
                 // 帳戶選擇
                 item {
                     AccountSelector(
-                        selectedAccount = uiState.selectedAccount,
-                        accounts = uiState.accounts,
+                        selectedAccount = transactionUiState.selectedAccount,
+                        accounts = transactionUiState.accounts,
                         onAccountSelected = onAccountSelected
                     )
                 }
@@ -237,9 +237,9 @@ fun TransactionScreen(
                 // 付款方式
                 item {
                     PaymentMethodSelector(
-                        selectedMethod = uiState.paymentMethod,
-                        transactionType = uiState.type,
-                        availableMethods = uiState.availablePaymentMethods,
+                        selectedMethod = transactionUiState.paymentMethod,
+                        transactionType = transactionUiState.type,
+                        availableMethods = transactionUiState.availablePaymentMethods,
                         onMethodChanged = onPaymentMethodChanged
                     )
                 }
@@ -247,8 +247,8 @@ fun TransactionScreen(
                 // 交易狀態
                 item {
                     TransactionStatusSelector(
-                        selectedStatus = uiState.status,
-                        paymentMethod = uiState.paymentMethod,
+                        selectedStatus = transactionUiState.status,
+                        paymentMethod = transactionUiState.paymentMethod,
                         onStatusChanged = onStatusChanged
                     )
                 }
@@ -256,7 +256,7 @@ fun TransactionScreen(
                 // 備註
                 item {
                     OutlinedTextField(
-                        value = uiState.notes,
+                        value = transactionUiState.notes,
                         onValueChange = onNotesChanged,
                         label = { Text("備註", fontSize = LabelFontSize.sp) },
                         modifier = Modifier
@@ -268,10 +268,10 @@ fun TransactionScreen(
                 }
                 
                 // 錯誤訊息
-                if (uiState.error != null) {
+                if (transactionUiState.error != null) {
                     item {
                         Text(
-                            text = uiState.error,
+                            text = transactionUiState.error,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontWeight = FontWeight.Bold
@@ -306,7 +306,7 @@ fun TransactionScreen(
                         
                         Button(
                             onClick = { onSubmitClick { onNavigateBack?.invoke() } },
-                            enabled = !uiState.isSaving,
+                            enabled = !transactionUiState.isSaving,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp),
@@ -315,7 +315,7 @@ fun TransactionScreen(
                             )
                         ) {
                             Text(
-                                text = if (uiState.isSaving) "保存中..." else "保存",
+                                text = if (transactionUiState.isSaving) "保存中..." else "保存",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = ButtonFontSize.sp,
                                 color = Color.White
@@ -687,7 +687,7 @@ private fun AccountSelector(
 private fun TransactionScreenPreview() {
     My_MoneyTheme {
         TransactionScreen(
-            uiState = TransactionUiState(),
+            transactionUiState = TransactionUiState(),
             onAmountChanged = {},
             onTypeChanged = {},
             onCategorySelected = {},

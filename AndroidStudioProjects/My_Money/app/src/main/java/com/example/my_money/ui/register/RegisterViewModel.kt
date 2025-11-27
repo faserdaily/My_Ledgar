@@ -30,12 +30,16 @@ class RegisterViewModel(
     private val userRepository: UserRepository = UserRepository()
 ) : ViewModel() {
 
-    var uiState by mutableStateOf(RegisterUiState())
-        private set
+    // 私有內部狀態
+    private var _uiState by mutableStateOf(RegisterUiState())
+    
+    // 公開暴露給外部使用
+    val uiState: RegisterUiState
+        get() = _uiState
 
     // Compose 不會自動追蹤一般屬性，需要手動通知
     private fun updateState(update: RegisterUiState.() -> RegisterUiState) {
-        uiState = uiState.update()
+        _uiState = _uiState.update()
     }
 
     fun onAccountChanged(newValue: String) {

@@ -41,7 +41,7 @@ fun CalculatorRoute(
     
     Calculator(
         modifier = Modifier.fillMaxSize(),
-        viewModel = calculatorViewModel,
+        calculatorViewModel = calculatorViewModel,
         onNavigateBack = onNavigateBackWithResult
     )
 }

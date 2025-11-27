@@ -67,11 +67,11 @@ val buttonList = listOf(
 @Composable
 fun Calculator(
     modifier: Modifier = Modifier,
-    viewModel: CalculatorViewModel,
+    calculatorViewModel: CalculatorViewModel,           // CalculatorViewModel 實例，包含 uiState
     onNavigateBack: (() -> Unit)? = null,
     backgroundColor: Color = CalculatorBackgroundColor
 ) {
-    val uiState = viewModel.uiState
+    val calculatorUiState = calculatorViewModel.uiState
 
     Scaffold(
         topBar = {
@@ -97,9 +97,9 @@ fun Calculator(
         CalculatorLayout(
             modifier = modifier.padding(paddingValues),
             backgroundColor = backgroundColor,
-            equationText = uiState.display,
-            resultText = uiState.display,
-            onButtonClick = { viewModel.onButtonClick(it) }
+            equationText = calculatorUiState.display,
+            resultText = calculatorUiState.display,
+            onButtonClick = { calculatorViewModel.onButtonClick(it) }
         )
     }
 }

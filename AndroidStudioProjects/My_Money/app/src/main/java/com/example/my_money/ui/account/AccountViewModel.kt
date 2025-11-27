@@ -23,8 +23,12 @@ import kotlinx.coroutines.launch
 class AccountViewModel : ViewModel() {
     private val accountRepository: AccountRepository = AccountRepository()
     
-    var uiState: AccountUiState by mutableStateOf(AccountUiState())
-        private set
+    // 私有內部狀態
+    private var _uiState: AccountUiState by mutableStateOf(AccountUiState())
+    
+    // 公開暴露給外部使用
+    val uiState: AccountUiState
+        get() = _uiState
     
     init {
         loadAccounts()
@@ -165,21 +169,21 @@ class AccountViewModel : ViewModel() {
         var creditLimitError: String? = null
         
         // 驗證帳戶名稱
-        if (uiState.accountName.isBlank()) {
+        if (_uiState.accountName.isBlank()) {
             accountNameError = "帳戶名稱不能為空"
             isValid = false
         }
         
         // 驗證餘額
-        val balance: Double = uiState.balance.toDoubleOrNull() ?: -1.0
+        val balance: Double = _uiState.balance.toDoubleOrNull() ?: -1.0
         if (balance < 0) {
             balanceError = "餘額必須是有效的數字"
             isValid = false
         }
         
         // 驗證信用額度（如果有填寫）
-        if (uiState.creditLimit.isNotEmpty()) {
-            val creditLimit: Double = uiState.creditLimit.toDoubleOrNull() ?: -1.0
+        if (_uiState.creditLimit.isNotEmpty()) {
+            val creditLimit: Double = _uiState.creditLimit.toDoubleOrNull() ?: -1.0
             if (creditLimit < 0) {
                 creditLimitError = "信用額度必須是有效的數字"
                 isValid = false
@@ -215,25 +219,25 @@ class AccountViewModel : ViewModel() {
             try {
                 val userId: String = UserSession.currentUserId
                 if (userId.isEmpty()) throw Exception("使用者未登入")
-                val balance: Double = uiState.balance.toDouble()
-                val creditLimit: Double? = if (uiState.creditLimit.isNotEmpty()) {
-                    uiState.creditLimit.toDouble()
+                val balance: Double = _uiState.balance.toDouble()
+                val creditLimit: Double? = if (_uiState.creditLimit.isNotEmpty()) {
+                    _uiState.creditLimit.toDouble()
                 } else {
                     null
                 }
                 
                 val account: Account = Account(
-                    id = uiState.editingAccountId,  // 編輯時保留 ID，新增時為 null
+                    id = _uiState.editingAccountId,  // 編輯時保留 ID，新增時為 null
                     userId = userId,
-                    name = uiState.accountName,
-                    type = uiState.accountType,
+                    name = _uiState.accountName,
+                    type = _uiState.accountType,
                     balance = balance,
-                    currency = uiState.currency,
+                    currency = _uiState.currency,
                     creditLimit = creditLimit,
-                    notes = uiState.notes.ifEmpty { null }
+                    notes = _uiState.notes.ifEmpty { null }
                 )
                 
-                val result: String? = if (uiState.editingAccountId != null) {
+                val result: String? = if (_uiState.editingAccountId != null) {
                     // 更新帳戶
                     val success: Boolean = accountRepository.updateAccount(account)
                     if (success) account.id else null
@@ -295,7 +299,7 @@ class AccountViewModel : ViewModel() {
     
     // 確認刪除帳戶
     fun onConfirmDelete(): Unit {
-        val accountId: String = uiState.accountToDelete ?: return
+        val accountId: String = _uiState.accountToDelete ?: return
         
         updateUiState { currentState: AccountUiState ->
             currentState.copy(isDeleting = true)
@@ -341,7 +345,7 @@ class AccountViewModel : ViewModel() {
     
     // 更新 UI 狀態的通用方法
     private fun updateUiState(update: (AccountUiState) -> AccountUiState): Unit {
-        val currentState: AccountUiState = uiState
-        uiState = update(currentState)
+        val currentState: AccountUiState = _uiState
+        _uiState = update(currentState)
     }
 }
