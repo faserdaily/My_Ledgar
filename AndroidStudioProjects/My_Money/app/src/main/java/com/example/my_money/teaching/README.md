@@ -202,6 +202,14 @@ A: 參考 [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md)。
 
 ## 📝 更新日誌
 
+### 2025-11-27（最新）
+- ✅ 完成 **teaching 資料夾 MD 檔案審核** - 確保所有代碼示例與實際專案一致
+- ✅ 修正 **09_VIEWMODEL_TUTORIAL_PART1.md** - 更新 LoginRoute 和 LoginScreen 參數名稱
+- ✅ 修正 **10_VIEWMODEL_TUTORIAL_PART2.md** - 更新 HomeRoute 完整代碼示例
+- ✅ 修正 **03_LEARNING_GUIDE.md** - 更新所有代碼示例中的變數名稱
+- ✅ 添加 **TEACHING_DOCS_AUDIT_REPORT.md** - 審核報告和修正詳情
+- ✅ 所有 MD 檔案現已與實際代碼完全同步 ✨
+
 ### 2025-11-27
 - ✅ 添加 **12_APP_DEVELOPMENT_PROCESS.md** - 以 My Money 專案為例的完整開發流程指南
 - ✅ 包含 4 個階段（需求分析、架構設計、開發實施、測試驗證）

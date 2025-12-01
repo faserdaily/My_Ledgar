@@ -55,6 +55,10 @@ data class TransactionUiState(
     /** 所有可用的付款方式列表 */
     val availablePaymentMethods: List<PaymentMethod> = PaymentMethod.values(),
     
+    // ========== 編輯模式 ==========
+    /** 正在編輯的交易 ID（null 表示新增模式） */
+    val editingTransactionId: String? = null,
+    
     // ========== 加載狀態 ==========
     /** 是否正在加載數據（如分類、帳戶列表） */
     val isLoading: Boolean = false,

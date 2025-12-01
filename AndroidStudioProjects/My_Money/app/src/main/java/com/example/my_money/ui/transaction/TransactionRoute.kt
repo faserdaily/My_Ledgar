@@ -1,6 +1,7 @@
 package com.example.my_money.ui.transaction
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -24,7 +25,7 @@ import com.example.my_money.data.UserSession
 //  - 連接 ViewModel 狀態與 Screen 組件
 // ============================================================================
 /**
- * 新增交易路由入口
+ * 新增/編輯交易路由入口
  * 
  * 功能：連接導航層與 TransactionScreen UI，管理 ViewModel
  * 設計原理：
@@ -33,12 +34,14 @@ import com.example.my_money.data.UserSession
  * 3. 處理 Android 特定 API（Toast、Context）
  * 4. 保持 UI 層純淨，所有邏輯委託給 ViewModel
  * 
+ * @param transactionId 要編輯的交易 ID（null 表示新增模式）
  * @param onNavigateBack 返回首頁的回呼函式（可選）
  * @param onCalculator 打開計算機的回呼函式（可選）
  * @param modifier Compose 修飾符，用於自定義佈局
  */
 @Composable
 fun TransactionRoute(
+    transactionId: String? = null,
     onNavigateBack: (() -> Unit)? = null,
     onCalculator: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -60,6 +63,13 @@ fun TransactionRoute(
     
     /** Android Context，用於顯示 Toast 通知 */
     val context: Context = LocalContext.current
+    
+    // 如果是編輯模式，載入交易資料
+    LaunchedEffect(transactionId) {
+        if (transactionId != null) {
+            transactionViewModel.loadTransaction(transactionId)
+        }
+    }
     
     TransactionScreen(
         transactionUiState = transactionViewModel.uiState,
@@ -88,8 +98,11 @@ fun TransactionRoute(
             transactionViewModel.onDateChanged(newDate)
         },
         onSubmitClick = { onSuccess: () -> Unit ->
+            val isEditing: Boolean = transactionId != null
+            val successMessage: String = if (isEditing) "交易更新成功！" else "交易新增成功！"
+            
             val onSubmitSuccess: () -> Unit = {
-                Toast.makeText(context, "交易新增成功！", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
                 onSuccess()
             }
             

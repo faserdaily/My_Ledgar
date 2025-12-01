@@ -149,6 +149,10 @@ Screen ↔ Route ↔ ViewModel ↔ Repository ↔ Model
 
 ---
 
+**最後更新**：2025-11-27
+
+---
+
 ## 💡 建議
 
 ### 現在
@@ -175,4 +179,4 @@ Screen ↔ Route ↔ ViewModel ↔ Repository ↔ Model
 
 ---
 
-**最後更新**：2024-11-13
+**最後更新**：2025-11-27

@@ -98,10 +98,382 @@ navController.navigate("home")  // 導航到首頁
 
 // ========== 第 8 步：HomeRoute 被調用，創建新的 ViewModel ==========
 @Composable
-fun HomeRoute(viewModel: HomeViewModel = viewModel()) {
+fun HomeRoute(...) { ... }
+```
+
+---
+
+## Route 層深度解析
+
+### Route 層的四個核心職責
+
+#### 1️⃣ 創建和管理 ViewModel
+
+```kotlin
+@Composable
+fun LoginRoute(
+    onLogin: () -> Unit,
+    loginViewModel: LoginViewModel = viewModel()  // ← 由 Route 層創建
+) {
+    // ViewModel 由系統管理，屏幕旋轉時不會重新創建
+    // 這是 Route 層的核心職責
+}
+```
+
+**為什麼 Route 層要創建 ViewModel？**
+- ✅ ViewModel 需要在 Compose 的生命週期中創建
+- ✅ `viewModel()` 函數會自動處理生命週期
+- ✅ Screen 層應該保持純 UI，不涉及 ViewModel 創建
+- ✅ 便於測試時注入不同的 ViewModel
+
+#### 2️⃣ 獲取 UI 狀態並傳遞給 Screen
+
+```kotlin
+@Composable
+fun LoginRoute(
+    onLogin: () -> Unit,
+    loginViewModel: LoginViewModel = viewModel()
+) {
+    // 第 1 步：從 ViewModel 獲取狀態
+    val uiState = loginViewModel.uiState
+    // ↑ 當 uiState 變化時，Compose 會自動重新執行這個函數
+    
+    // 第 2 步：傳遞給 Screen
+    LoginScreen(
+        loginUiState = uiState,  // ← 狀態流向 Screen
+        onAccountChanged = { ... },
+        // ...
+    )
+}
+```
+
+**狀態流向圖：**
+```
+ViewModel.uiState 變化
+    ↓
+Compose 檢測到變化
+    ↓
+重新執行 LoginRoute 函數
+    ↓
+重新調用 LoginScreen（傳入新狀態）
+    ↓
+LoginScreen 重新繪製
+```
+
+#### 3️⃣ 創建回調橋樑（連接 Screen 和 ViewModel）
+
+```kotlin
+@Composable
+fun LoginRoute(
+    onLogin: () -> Unit,
+    loginViewModel: LoginViewModel = viewModel()
+) {
+    val uiState = loginViewModel.uiState
+    
+    LoginScreen(
+        loginUiState = uiState,
+        
+        // ========== 回調橋樑 ==========
+        onAccountChanged = { newValue ->
+            // Screen 調用這個回調 ↓
+            // Route 層轉發給 ViewModel ↓
+            loginViewModel.onAccountChanged(newValue)
+        },
+        
+        onLoginClick = {
+            // Screen 調用這個回調 ↓
+            // Route 層轉發給 ViewModel ↓
+            loginViewModel.onLoginClick { account ->
+                // ViewModel 調用這個回調 ↓
+                // Route 層處理結果 ↓
+                Toast.makeText(context, "登入成功！", Toast.LENGTH_SHORT).show()
+                onLogin()  // 導航
+            }
+        },
+        
+        onRegisterClick = onRegister,
+        // 直接傳遞導航回調，不需要轉發
+    )
+}
+```
+
+**回調流向圖：**
+```
+用戶操作（Screen）
+    ↓
+Screen 調用回調
+    ↓
+Route 層回調被執行
+    ↓
+Route 層調用 ViewModel 方法
+    ↓
+ViewModel 更新狀態
+    ↓
+Compose 檢測到狀態變化
+    ↓
+重新執行 Route 層函數
+    ↓
+Screen 重新繪製
+```
+
+#### 4️⃣ 處理 Android 特定 API
+
+```kotlin
+@Composable
+fun LoginRoute(
+    onLogin: () -> Unit,
+    loginViewModel: LoginViewModel = viewModel()
+) {
+    val uiState = loginViewModel.uiState
+    
+    // ========== Android API 1：Context ==========
+    val context = LocalContext.current
+    // LocalContext 只能在 Composable 中使用
+    // Screen 層不應該使用 Context
+    
+    // ========== Android API 2：Google Sign-In ==========
+    val googleSignInClient = remember {
+        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+            .requestIdToken("...")
+            .requestEmail()
+            .build()
+        GoogleSignIn.getClient(context, gso)
+    }
+    // Google Sign-In 是 Android 特定 API
+    // 應該在 Route 層初始化，不應該在 Screen 層
+    
+    // ========== Android API 3：Toast ==========
+    LoginScreen(
+        loginUiState = uiState,
+        onLoginClick = {
+            loginViewModel.onLoginClick { account ->
+                // Toast 是 Android 特定 API
+                // 應該在 Route 層顯示，不應該在 Screen 層
+                Toast.makeText(context, "登入成功！", Toast.LENGTH_SHORT).show()
+                onLogin()
+            }
+        },
+        // ...
+    )
+}
+```
+
+**為什麼 Android API 要在 Route 層處理？**
+- ✅ Screen 層應該是純 UI，不涉及 Android 框架
+- ✅ Screen 層可以獨立測試和預覽
+- ✅ Route 層是連接 Android 框架和 Compose UI 的橋樑
+- ✅ 便於在不同平台上重用 Screen 層
+
+### Route 層的完整工作流程
+
+```
+1. Navigation 系統調用 Route
+   ↓
+2. Route 層執行
+   ├─ 創建 ViewModel（如果還沒創建）
+   ├─ 獲取 ViewModel 的 uiState
+   ├─ 初始化 Android API
+   └─ 調用 Screen，傳入狀態和回調
+   ↓
+3. Screen 層顯示 UI
+   ↓
+4. 用戶操作
+   ↓
+5. Screen 調用回調
+   ↓
+6. Route 層回調被執行
+   ├─ 可能調用 ViewModel 方法
+   ├─ 可能顯示 Toast
+   ├─ 可能導航到其他頁面
+   └─ 可能初始化 Android API
+   ↓
+7. ViewModel 更新狀態
+   ↓
+8. Compose 檢測到狀態變化
+   ↓
+9. Compose 重新執行 Route 層函數
+   ↓
+10. Route 層重新獲取新的 uiState
+    ↓
+11. Route 層重新調用 Screen，傳入新狀態
+    ↓
+12. Screen 重新繪製
+    ↓
+13. 循環回到第 4 步...
+```
+
+### Route 層 vs Screen 層 vs ViewModel 層的職責
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Navigation 層                             │
+│              (AppNavHost - 管理導航)                         │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│                    Route 層                                  │
+│  ✅ 創建 ViewModel                                           │
+│  ✅ 獲取 UI 狀態                                             │
+│  ✅ 創建回調橋樑                                             │
+│  ✅ 處理 Android API（Context、Toast、Google Sign-In）      │
+│  ✅ 管理導航回調                                             │
+│  ❌ 定義 UI 佈局                                             │
+│  ❌ 處理用戶輸入                                             │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│                    Screen 層                                 │
+│  ✅ 定義 UI 佈局                                             │
+│  ✅ 接收狀態並顯示                                           │
+│  ✅ 處理用戶輸入                                             │
+│  ✅ 調用回調                                                 │
+│  ❌ 創建 ViewModel                                           │
+│  ❌ 獲取 Context                                             │
+│  ❌ 初始化 Android API                                       │
+│  ❌ 顯示 Toast                                               │
+└────────────────────────┬────────────────────────────────────┘
+                         │
+                         ↓
+┌─────────────────────────────────────────────────────────────┐
+│                  ViewModel 層                                │
+│  ✅ 管理 UI 狀態                                             │
+│  ✅ 處理業務邏輯                                             │
+│  ✅ 調用 Repository                                          │
+│  ✅ 更新狀態                                                 │
+│  ❌ 顯示 UI                                                  │
+│  ❌ 獲取 Context                                             │
+│  ❌ 初始化 Android API                                       │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### Route 層的設計模式
+
+**模式 1：簡單的 Route（無參數 ViewModel）**
+```kotlin
+@Composable
+fun LoginRoute(
+    onLogin: () -> Unit,
+    loginViewModel: LoginViewModel = viewModel()  // 無參數
+) {
+    val uiState = loginViewModel.uiState
+    LoginScreen(
+        loginUiState = uiState,
+        onLoginClick = {
+            loginViewModel.onLoginClick { account ->
+                onLogin()
+            }
+        }
+    )
+}
+```
+
+**模式 2：複雜的 Route（帶參數 ViewModel）**
+```kotlin
+@Composable
+fun HomeRoute(
+    onNavigateToDetails: () -> Unit,
+    homeViewModel: HomeViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return HomeViewModel(
+                    userId = UserSession.currentUserId,
+                    userAccount = UserSession.currentUserAccount
+                ) as T
+            }
+        }
+    )
+) {
+    LaunchedEffect(Unit) {
+        homeViewModel.refreshTransactions()
+    }
+    
+    val transactions = homeViewModel.transactions
+    HomeScreen(
+        homeTransactions = transactions,
+        onNavigateToDetails = onNavigateToDetails
+    )
+}
+```
+
+**模式 3：Route 層的測試**
+```kotlin
+// 在測試中，可以注入假的 ViewModel
+@Test
+fun testLoginRoute() {
+    val mockViewModel = mockk<LoginViewModel>()
+    every { mockViewModel.uiState } returns LoginUiState(account = "test")
+    
+    composeTestRule.setContent {
+        LoginRoute(
+            onLogin = {},
+            loginViewModel = mockViewModel  // 注入假的 ViewModel
+        )
+    }
+    
+    // 驗證 UI 是否正確顯示狀態
+    composeTestRule.onNodeWithText("test").assertExists()
+}
+```
+
+---
+
+### 為什麼 Route 層這麼重要？
+
+```
+沒有 Route 層的問題：
+❌ Screen 層變得複雜，混合了 UI 和業務邏輯
+❌ Screen 層難以測試和預覽
+❌ Screen 層依賴 Android 框架，難以重用
+❌ 導航邏輯分散在各個地方
+❌ ViewModel 創建邏輯混亂
+
+有 Route 層的優點：
+✅ Screen 層保持純 UI，易於測試和預覽
+✅ Route 層集中管理 ViewModel 和 Android API
+✅ 導航邏輯集中在 Route 層，易於維護
+✅ Screen 層可以獨立重用
+✅ 代碼結構清晰，職責明確
+```
+
+---
+
+@Composable
+fun HomeRoute(
+    onNavigateToDetails: () -> Unit,
+    onNavigateToAccount: () -> Unit,
+    onNavigateToAddTransaction: () -> Unit,
+    onNavigateToChart: () -> Unit,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    // 使用 UserSession 中的 userId 創建 ViewModel
+    val homeViewModel: HomeViewModel = viewModel(
+        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return HomeViewModel(userId = UserSession.currentUserId, userAccount = UserSession.currentUserAccount) as T
+            }
+        }
+    )
+    
+    // 每次進入首頁時刷新交易列表（確保顯示最新的交易）
+    LaunchedEffect(Unit) {
+        homeViewModel.refreshTransactions()
+    }
+    
     // HomeViewModel 會自動獲取當前用戶的交易
-    val transactions = viewModel.transactions
-    HomeScreen(transactions = transactions)
+    val transactions = homeViewModel.transactions
+    HomeScreen(
+        homeTransactions = transactions,
+        onNavigateToDetails = onNavigateToDetails,
+        onNavigateToAccount = onNavigateToAccount,
+        onNavigateToAddTransaction = onNavigateToAddTransaction,
+        onNavigateToChart = onNavigateToChart,
+        onSignOut = onSignOut
+    )
 }
 ```
 
@@ -184,7 +556,7 @@ fun LoginRoute(
     val uiState = loginViewModel.uiState  // 自動監聽 uiState 變化
     
     LoginScreen(
-        uiState = uiState,
+        loginUiState = uiState,
         onAccountChanged = { loginViewModel.onAccountChanged(it) }
     )
 }
@@ -367,4 +739,4 @@ fun onLoginClick(onLoginSuccess: (String) -> Unit) {
 
 ---
 
-**最後更新**：2024-11-13
+**最後更新**：2025-11-27

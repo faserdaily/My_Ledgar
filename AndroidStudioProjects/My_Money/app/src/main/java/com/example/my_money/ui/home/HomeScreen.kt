@@ -2,6 +2,8 @@ package com.example.my_money.ui.home
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
@@ -56,6 +59,7 @@ import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.ui.theme.My_MoneyTheme
+import com.google.firebase.Timestamp
 
 // ============================================================================
 // HomeScreen
@@ -72,9 +76,11 @@ import com.example.my_money.ui.theme.My_MoneyTheme
 @Composable
 fun HomeScreen(
     homeTransactions: List<Transaction> = emptyList(),  // HomeViewModel 的交易列表
+    getCategoryName: (String) -> String = { it },  // 根據 categoryId 取得分類名稱的函數
     onNavigateToDetails: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
     onNavigateToAddTransaction: () -> Unit = {},
+    onNavigateToEditTransaction: (String) -> Unit = {},  // 導航到編輯交易頁面（參數：交易 ID）
     onNavigateToChart: () -> Unit = {},
     onSignOut: () -> Unit = {}
 ) {
@@ -255,7 +261,14 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(homeTransactions) { transaction ->
-                        TransactionCard(transaction = transaction)
+                        TransactionCard(
+                            transaction = transaction,
+                            getCategoryName = getCategoryName,
+                            onClick = {
+                                val transactionId: String = transaction.id ?: return@TransactionCard
+                                onNavigateToEditTransaction(transactionId)
+                            }
+                        )
                     }
                 }
             }
@@ -265,72 +278,126 @@ fun HomeScreen(
 
 // 交易卡片組件
 @Composable
-fun TransactionCard(transaction: Transaction) {
+fun TransactionCard(
+    transaction: Transaction,
+    getCategoryName: (String) -> String = { it },  // 根據 categoryId 取得分類名稱的函數
+    onClick: () -> Unit = {}  // 點擊事件回呼
+) {
+    // 格式化日期時間
+    val transactionDate: Long = when (val dateValue = transaction.date) {
+        is Long -> dateValue
+        is Timestamp -> dateValue.toDate().time
+        else -> System.currentTimeMillis()
+    }
+    val date: java.util.Date = java.util.Date(transactionDate)
+    
+    // 星期幾（中文格式：週一、週二等）
+    val calendar: java.util.Calendar = java.util.Calendar.getInstance()
+    calendar.time = date
+    val dayOfWeekNumber: Int = calendar.get(java.util.Calendar.DAY_OF_WEEK)
+    val dayOfWeekChinese: String = when (dayOfWeekNumber) {
+        java.util.Calendar.MONDAY -> "週一"
+        java.util.Calendar.TUESDAY -> "週二"
+        java.util.Calendar.WEDNESDAY -> "週三"
+        java.util.Calendar.THURSDAY -> "週四"
+        java.util.Calendar.FRIDAY -> "週五"
+        java.util.Calendar.SATURDAY -> "週六"
+        java.util.Calendar.SUNDAY -> "週日"
+        else -> "週一"
+    }
+    
+    // 幾月幾號
+    val monthDay: String = java.text.SimpleDateFormat("MM月dd日", java.util.Locale("zh_TW")).format(date)
+    // 時間(24H制)
+    val time24H: String = java.text.SimpleDateFormat("HH:mm", java.util.Locale("zh_TW")).format(date)
+    
+    // 第一行：星期幾 幾月幾號 時間(24H制)
+    val dateTimeText: String = "$dayOfWeekChinese $monthDay $time24H"
+    
+    // 交易類型文字
+    val typeText: String = if (transaction.type == TransactionType.Income) "收入" else "支出"
+    
+    // 分類名稱
+    val categoryName: String = getCategoryName(transaction.categoryId)
+    
+    // 金額文字
+    val amountText: String = String.format("%.2f", transaction.amount)
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick)
+            .border(
+                width = 2.dp,
+                color = Color.Black,
+                shape = RoundedCornerShape(8.dp)
+            ),
         colors = CardDefaults.cardColors(
             containerColor = Color(0xFFEFDCB2).copy(alpha = 0.9f)
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        shape = RoundedCornerShape(8.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            // 第一行：類別名稱和金額
+            // 第一行：星期幾 幾月幾號 時間(24H制)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = transaction.categoryId,  // 暫時顯示類別 ID，後續可改為類別名稱
+                    text = dateTimeText,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
                         color = Color(0xFF6F6B61)
                     ),
                     modifier = Modifier.weight(1f)
                 )
-
+                
                 Text(
-                    text = "NT$ ${String.format("%.2f", transaction.amount)}",
+                    text = categoryName,
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontWeight = FontWeight.Bold,
-                        color = if (transaction.type == TransactionType.Income) Color(0xFF4CAF50) else Color(
-                            0xFFE53935
-                        )
+                        fontSize = 18.sp,
+                        color = Color(0xFF6F6B61)
                     )
                 )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // 第二行：備註和日期
+            // 第二行：備註（靠左） 支出或收入:金額（靠右）
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // 備註（靠左）
                 Text(
                     text = transaction.notes?.ifEmpty { "無備註" } ?: "無備註",
-                    style = MaterialTheme.typography.bodySmall.copy(
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
                         color = Color(0xFF6F6B61)
                     ),
+                    modifier = Modifier.weight(1f),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    overflow = TextOverflow.Ellipsis
                 )
-
+                
+                // 支出或收入:金額（靠右）
                 Text(
-                    text = java.text.SimpleDateFormat("MM/dd", java.util.Locale.getDefault())
-                        .format(
-                            java.util.Date(transaction.date as? Long ?: System.currentTimeMillis())
-                        ),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = Color(0xFF6F6B61)
+                    text = "$typeText:$amountText",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = if (transaction.type == TransactionType.Income) Color(0xFF4CAF50) else Color(0xFFE53935)
                     )
                 )
             }

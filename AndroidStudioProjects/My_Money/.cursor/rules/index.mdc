@@ -5,21 +5,32 @@
 - 所有回應、註解、文件都必須使用繁體中文
 - 與使用者溝通時一律使用繁體中文
 
-## 程式碼風格規則
+---
 
-### Kotlin 程式碼風格
+## 1. Kotlin 程式碼風格規則
+
+### 1.1 禁止使用的語法
 - **禁止使用 `let` 函數**：所有空值檢查和條件判斷都必須使用 `if` 判斷，不使用 `?.let { }` 或 `.let { }`
 - **禁止使用 `takeIf`**：改用 `if` 判斷來處理條件過濾
 - **空值處理**：使用明確的 `if (value != null)` 判斷，不使用 `?.let` 或 `?.takeIf`
-- **Map 操作**：在 `toMap()` 方法中，先建立空的 `mutableMapOf<String, Any>()`，然後依序加入必填欄位，可選欄位使用 `if` 判斷加入
-- **Return 語句規範**：所有 `return` 後面接單行表達式的地方，必須先用變數接收表達式，再 return 變數。禁止直接 `return expression`，應改為 `val result = expression; return result`
-- **變數型別標註**：所有變數都必須加入明確型別標註，除非明確標註型別會導致編譯錯誤（如 lambda 參數在集合操作中會與泛型推斷衝突）。明確型別標註有助於學習和理解程式碼，提升可讀性
 
-### 範例格式
+### 1.2 Map 操作規範
+- 在 `toMap()` 方法中，先建立空的 `mutableMapOf<String, Any>()`，然後依序加入必填欄位，可選欄位使用 `if` 判斷加入
+
+### 1.3 Return 語句規範
+- 所有 `return` 後面接單行表達式的地方，必須先用變數接收表達式，再 return 變數
+- 禁止直接 `return expression`，應改為 `val result = expression; return result`
+
+### 1.4 變數型別標註
+- 所有變數都必須加入明確型別標註，除非明確標註型別會導致編譯錯誤（如 lambda 參數在集合操作中會與泛型推斷衝突）
+- 明確型別標註有助於學習和理解程式碼，提升可讀性
+
+### 1.5 程式碼風格範例
 ```kotlin
 // ✅ 正確：使用 if 判斷
 if (data != null) {
-    return Model.fromMap(id, data)
+    val result = Model.fromMap(id, data)
+    return result
 } else {
     return null
 }
@@ -72,9 +83,11 @@ val userName = "John"  // 應該寫成 val userName: String = "John"
 val userAge = 25  // 應該寫成 val userAge: Int = 25
 ```
 
-## 註解規範
+---
 
-### 註解風格
+## 2. 註解風格
+
+### 2.1 註解基本規則
 - **統一使用 `//` 單行註解**：不使用 `/* */` 區塊註解
 - **註解內容**：必須包含原理說明和詳細解釋，參考 `AccountModel.kt` 的註解風格
 - **註解位置**：
@@ -82,11 +95,24 @@ val userAge = 25  // 應該寫成 val userAge: Int = 25
   - 方法上方：說明方法的功能、原理、參數、返回值、錯誤處理
   - 重要欄位：說明欄位的用途和設計考量
 
-### 註解修改權限
+### 2.2 註解修改權限
 - **`//` 註解**：可以由 Cursor AI 自由修改和優化
 - **`//**` 註解**：這是用戶自己加入的註解，Cursor AI **不可以修改**，必須完整保留
 
-### 註解範例
+### 2.3 區塊分隔符
+- 使用 `// ============================================================================` 作為主要區塊分隔符
+- 用於標記類別、函數、重要區塊的開始和結束
+
+### 2.4 類別/函數註解格式
+- 每個類別和主要函數都有詳細的說明註解
+- 包含：功能說明、設計原理、主要方法列表
+- 使用 `//**` 標記重要方法列表
+
+### 2.5 行內註解
+- 參數註解：每個函數參數都有詳細說明，包含類型和使用場景
+- 變數註解：重要變數使用 `// 類型：說明` 格式
+
+### 2.6 註解範例
 ```kotlin
 // ============================================================================
 // 資料模型說明
@@ -102,6 +128,15 @@ val userAge = 25  // 應該寫成 val userAge: Int = 25
 // - 場景二
 // ============================================================================
 
+// ============================================================================
+// ViewModel (LoginViewModel)
+// ============================================================================
+// 管理登入畫面的狀態和邏輯
+// ============================================================================
+//** registerUser()         - 註冊使用者
+//** loginUser()            - 登入驗證
+// ============================================================================
+
 // 方法功能說明
 // 原理：說明方法的實作原理
 // 參數：
@@ -110,65 +145,292 @@ val userAge = 25  // 應該寫成 val userAge: Int = 25
 fun methodName(param1: String): String {
     // 實作細節
 }
+
+fun LoginScreen(
+    loginUiState: LoginUiState,                         // LoginViewModel 的 UI 狀態
+    onAccountChanged: (String) -> Unit,                 // 當使用者在帳號欄位輸入時觸發
+    modifier: Modifier = Modifier                       // Compose 修飾符
+)
 ```
 
-## 架構規範
+### 2.7 特殊註解標記
+- `//**` - 用於標記重要方法列表（在類別註解區塊中），用戶自加，Cursor 不可修改
+- `// TODO:` - 標記待實作功能
+- `// 類型：說明` - 變數類型說明
 
-### MVVM 架構
+---
+
+## 3. 命名風格
+
+### 3.1 類別命名
+- **ViewModel**: 使用 `[功能]ViewModel` 格式，如 `LoginViewModel`、`TransactionViewModel`
+- **Route**: 使用 `[功能]Route` 格式，如 `LoginRoute`、`HomeRoute`
+- **Screen**: 使用 `[功能]Screen` 格式，如 `LoginScreen`、`HomeScreen`
+- **UiState**: 使用 `[功能]UiState` 格式，如 `LoginUiState`、`TransactionUiState`
+- **Repository**: 使用 `[功能]Repository` 格式，如 `UserRepository`、`TransactionRepository`
+- **Model**: 使用單數名詞，如 `User`、`Transaction`、`Account`
+- **類別名稱**：使用 PascalCase（如 `TransactionModel`, `AccountRepository`）
+
+### 3.2 變數命名
+- 使用駝峰命名（camelCase）
+- 私有狀態變數：使用 `_` 前綴，如 `_uiState`
+- 公開屬性：不使用前綴，如 `uiState`
+- 回呼函數：使用 `on` 前綴，如 `onLoginClick`、`onAccountChanged`
+
+### 3.3 函數命名
+- **方法名稱**：使用 camelCase（如 `getAllTransactions`, `addAccount`）
+- 事件處理函數：使用 `on` 前綴，如 `onLoginClick()`、`onAccountChanged()`
+- 狀態更新函數：使用動詞，如 `updateUiState()`、`loadCategories()`
+- 驗證函數：使用 `validate` 前綴，如 `validateAccountFormat()`
+
+### 3.4 檔案命名
+- 檔案名稱：與類別名稱一致（如 `TransactionModel.kt`）
+
+### 3.5 回呼函數命名
+- 事件回呼：`on[事件]Click`、`on[事件]Changed`
+- 導航回呼：`onNavigateTo[目標]`、`onNavigateBack`
+- 對話框回呼：`onDismiss[對話框名稱]Dialog`、`onConfirm[操作]`
+
+---
+
+## 4. 架構規範
+
+### 4.1 MVVM 架構模式
 - **嚴格遵循 MVVM 架構模式**：
   - **Model**：資料模型和 Repository，放在 `data/models/` 和 `data/repositories/`
   - **View**：UI 層，使用 Jetpack Compose，放在 `ui/` 目錄下
   - **ViewModel**：業務邏輯和狀態管理，放在對應的 `ui/` 子目錄中
 
-### 檔案組織
+### 4.2 ViewModel 狀態管理
+- ViewModel 必須繼承 `ViewModel`
+- 使用 `mutableStateOf` 創建私有狀態 `_uiState`
+- 公開屬性 `uiState` 使用 `get()` 方法暴露
+- 狀態更新使用 `copy()` 方法創建新實例
+- 所有非同步操作使用 `viewModelScope.launch`
+- ViewModel 不直接持有 View 引用
+
+### 4.3 Composable 函數結構
+- 參數順序：狀態 → 事件回呼 → 可選參數
+- 所有回呼函數都有詳細註解說明觸發時機
+- 使用 `modifier: Modifier = Modifier` 作為最後一個參數
+
+### 4.4 Route 函數結構
+- Route 函數負責連接導航層與 UI 層
+- 管理 ViewModel 實例化
+- 處理導航回呼
+- 使用 `LaunchedEffect` 處理副作用（如導航）
+
+### 4.5 UI 規範
+- 使用 Jetpack Compose 建立 UI
+- 畫面分為 `{Feature}Route`（導航入口）和 `{Feature}Screen`（純 UI）
+
+### 4.6 檔案組織
 - **資料模型**：`app/src/main/java/com/example/my_money/data/models/`
 - **Repository**：`app/src/main/java/com/example/my_money/data/repositories/`
 - **UI 畫面**：`app/src/main/java/com/example/my_money/ui/{feature}/`
   - `{Feature}Screen.kt`：UI Composable
+  - `{Feature}Route.kt`：導航入口
   - `{Feature}ViewModel.kt`：ViewModel
   - `{Feature}UiState.kt`：UI 狀態資料類別
 - **導航**：`app/src/main/java/com/example/my_money/navigation/`
+- **主題**：`app/src/main/java/com/example/my_money/ui/theme/`
 
-### ViewModel 規範
-- ViewModel 必須繼承 `ViewModel`
-- 使用 `mutableStateOf` 管理 UI 狀態
-- 所有非同步操作使用 `viewModelScope.launch`
-- ViewModel 不直接持有 View 引用
+### 4.7 代碼結構範例
+```kotlin
+// ViewModel 狀態管理範例
+private var _uiState by mutableStateOf(LoginUiState())
+val uiState: LoginUiState
+    get() = _uiState
 
-### UI 規範
-- 使用 Jetpack Compose 建立 UI
-- 畫面分為 `{Feature}Route`（導航入口）和 `{Feature}Screen`（純 UI）
-- 使用 `LaunchedEffect` 處理副作用（如導航）
+fun onAccountChanged(newValue: String) {
+    _uiState = _uiState.copy(
+        account = newValue,
+        loginError = null
+    )
+}
 
-## Firebase Firestore 規範
+// Route 函數範例
+@Composable
+fun HomeRoute(
+    onNavigateToDetails: () -> Unit,
+    onNavigateToAccount: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val homeViewModel: HomeViewModel = viewModel(...)
+    HomeScreen(
+        homeTransactions = homeViewModel.transactions,
+        onNavigateToDetails = onNavigateToDetails,
+        ...
+    )
+}
+```
 
-### 資料轉換
+---
+
+## 5. Firebase Firestore 規範
+
+### 5.1 資料轉換
 - 所有 Model 必須實作 `toMap()` 和 `fromMap()` 方法
 - 使用 `FieldValue.serverTimestamp()` 處理時間戳記
 - 空值處理：可選欄位為 null 時，在 `toMap()` 中轉為空字串（維持 Firestore 相容性）
 
-### Repository 規範
+### 5.2 Repository 規範
 - 所有 Repository 方法都是 `suspend` 函數
 - 透過 `FirestoreRepository` 處理底層 CRUD 操作
 - 提供專用的查詢方法（如 `getByCategory`, `getByType` 等）
+- 使用 `viewModelScope.launch` 在 ViewModel 中調用
 
-## 其他規範
+### 5.3 Firestore 轉換範例
+```kotlin
+class UserRepository(
+    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+    suspend fun loginUser(account: String, password: String): User? {
+        // Firestore 查詢邏輯
+    }
+}
 
-### 命名規範
-- 類別名稱：使用 PascalCase（如 `TransactionModel`, `AccountRepository`）
-- 方法名稱：使用 camelCase（如 `getAllTransactions`, `addAccount`）
-- 檔案名稱：與類別名稱一致（如 `TransactionModel.kt`）
+// Model 轉換範例
+fun toMap(): Map<String, Any> {
+    val map: MutableMap<String, Any> = mutableMapOf()
+    map["account"] = account
+    map["password"] = password
+    val result = map
+    return result
+}
 
-### 錯誤處理
+companion object {
+    fun fromMap(id: String, data: Map<String, Any>): User {
+        val account: String = data["account"] as? String ?: ""
+        val password: String = data["password"] as? String ?: ""
+        val result = User(
+            id = id,
+            account = account,
+            password = password
+        )
+        return result
+    }
+}
+```
+
+---
+
+## 6. 資料模型
+
+### 6.1 Data Class 結構
+- 使用 `data class` 定義不可變資料模型
+- 所有屬性都有預設值
+- 可選屬性使用 `?` 標記為可空類型
+
+### 6.2 資料模型範例
+```kotlin
+data class LoginUiState(
+    val account: String = "",
+    val password: String = "",
+    val loginError: String? = null,
+    val isLoggingIn: Boolean = false
+)
+```
+
+---
+
+## 7. 導航模式
+
+### 7.1 類型安全的導航
+- 使用 `AppDestination` sealed class 定義路由
+- Route 字串統一管理
+
+### 7.2 導航回呼
+- 導航邏輯集中在 `AppNavHost` 中
+- Route 函數接收導航回呼作為參數
+- 使用 `popUpTo` 控制返回堆疊
+
+### 7.3 導航範例
+```kotlin
+sealed class AppDestination(val route: String) {
+    object Login : AppDestination("login")
+    object Home : AppDestination("home")
+}
+```
+
+---
+
+## 8. 錯誤處理
+
+### 8.1 異常處理
+- 使用 `try-catch` 區塊處理異常
+- 在 catch 區塊中更新 UI 狀態顯示錯誤訊息
 - 使用安全轉型（`as?`）和 Elvis 運算子（`?:`）處理空值
 - 型別轉換失敗時使用預設值，避免應用程式崩潰
 - 在註解中說明錯誤處理邏輯
 
-### Git 提交規範
+### 8.2 日誌記錄
+- 使用 `Logger.log()` 或 `android.util.Log.d()` 記錄重要操作
+- 日誌包含上下文信息（如 userId、account 等）
+
+### 8.3 錯誤處理範例
+```kotlin
+try {
+    val user: User? = userRepository.loginUser(account, password)
+    // 處理成功邏輯
+} catch (e: Exception) {
+    _uiState = _uiState.copy(
+        isLoggingIn = false,
+        loginError = "登入失敗：${e.message}"
+    )
+}
+```
+
+---
+
+## 9. Import 順序
+
+1. Android/Compose 框架 imports
+2. 第三方庫 imports
+3. 專案內部 imports
+
+---
+
+## 10. Git 提交規範
+
 - 提交訊息使用繁體中文
 - 清楚描述變更內容
 
-## 檢查清單
+---
+
+## 11. 狀態更新模式
+
+### 11.1 狀態不可變性
+- 始終使用 `copy()` 創建新狀態實例
+- 清除錯誤時設置為 `null`
+- 載入狀態使用布林值標記
+
+### 11.2 狀態更新範例
+```kotlin
+// 更新狀態
+_uiState = _uiState.copy(
+    account = newValue,
+    loginError = null  // 清除錯誤
+)
+
+// 載入狀態
+_uiState = _uiState.copy(isLoggingIn = true)
+```
+
+---
+
+## 12. 最佳實踐
+
+1. **狀態不可變性**: 始終使用 `copy()` 創建新狀態實例
+2. **單一職責**: 每個類別和函數只負責一個明確的職責
+3. **詳細註解**: 為所有公開 API 提供詳細註解
+4. **類型安全**: 使用類型安全的導航和狀態管理
+5. **錯誤處理**: 所有可能失敗的操作都應該有錯誤處理
+6. **日誌記錄**: 記錄重要的操作和狀態變化
+
+---
+
+## 13. 檢查清單
 
 在修改或新增程式碼時，請確認：
 - [ ] 沒有使用 `let` 或 `takeIf`
@@ -178,3 +440,6 @@ fun methodName(param1: String): String {
 - [ ] 遵循 MVVM 架構
 - [ ] 檔案放在正確的目錄結構中
 - [ ] 回應使用繁體中文
+- [ ] Return 語句使用變數接收表達式
+- [ ] toMap() 方法使用正確格式
+- [ ] 錯誤處理完整

@@ -17,6 +17,8 @@
 ```
 用戶操作 (UI層)
     ↓
+Route (橋接層)
+    ↓    
 ViewModel (中間人)
     ↓
 數據層 (Repository)
@@ -26,6 +28,7 @@ ViewModel (中間人)
 
 ViewModel 的作用：
 - **接收** UI 層的用戶操作（點擊、輸入等）
+- **橋接** 對接 UI 與 viewmodel
 - **處理** 業務邏輯（驗證、計算等）
 - **調用** Repository 進行數據操作
 - **更新** UI 狀態，讓 UI 自動重新繪製
@@ -195,23 +198,53 @@ class LoginViewModel(
 - 創建 ViewModel 實例
 - 處理 Android 特定 API（Toast、Context 等）
 - 連接 ViewModel 狀態與 Screen 組件
+- 管理導航回調
+
+**為什麼需要 Route 層？**
+
+```
+直接方案（不好）：
+AppNavHost → LoginScreen
+  問題：
+  1. LoginScreen 需要創建 ViewModel（職責混亂）
+  2. LoginScreen 需要處理 Toast、Context（違反純 UI 原則）
+  3. LoginScreen 需要管理導航邏輯（耦合度高）
+
+使用 Route 層（好）：
+AppNavHost → LoginRoute → LoginScreen
+  優點：
+  1. LoginRoute 負責 ViewModel 創建和 Android API
+  2. LoginScreen 保持純 UI，只接收數據和回調
+  3. 導航邏輯集中在 Route 層，易於維護
+  4. LoginScreen 可以獨立測試和預覽
+```
+
+**完整代碼示例：**
 
 ```kotlin
 @Composable
 fun LoginRoute(
-    onLogin: () -> Unit,           // 登入成功後的導航回調
-    onRegister: () -> Unit,        // 點擊註冊按鈕的導航回調
-    onCalculator: () -> Unit,      // 點擊計算器按鈕的導航回調
-    loginViewModel: LoginViewModel = viewModel()  // 由系統創建和管理的 ViewModel
+    // ========== 導航回調（來自 AppNavHost）==========
+    onLogin: () -> Unit,           // 登入成功後導航到首頁
+    onRegister: () -> Unit,        // 點擊註冊按鈕導航到註冊頁
+    onCalculator: () -> Unit,      // 點擊計算器按鈕導航到計算器
+    
+    // ========== ViewModel（由系統自動創建和管理）==========
+    loginViewModel: LoginViewModel = viewModel()
 ) {
-    // 1. 從 ViewModel 獲取 UI 狀態
-    val uiState = loginViewModel.uiState
+    // ========== 第 1 步：獲取 ViewModel 中的 UI 狀態 ==========
+    val uiState = loginViewModel._uiState
+    // 當 ViewModel 中的 uiState 變化時，Compose 會自動重新執行這個函數
+    // 進而重新調用 LoginScreen，傳入新的狀態
     
-    // 2. 獲取 Android Context（用於顯示 Toast）
+    // ========== 第 2 步：獲取 Android Context（用於 Toast） ==========
     val context = LocalContext.current
+    // LocalContext 是 Compose 提供的，用於獲取當前的 Android Context
+    // 這是 Route 層的職責，不應該在 Screen 層處理
     
-    // 3. 初始化 Google Sign-In（Android 特定 API）
+    // ========== 第 3 步：初始化 Android 特定 API（Google Sign-In） ==========
     val googleSignInClient = remember {
+        // remember 確保這個對象只創建一次，不會隨著 Compose 重組而重複創建
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
             .requestIdToken("...")
             .requestEmail()
@@ -219,29 +252,102 @@ fun LoginRoute(
         GoogleSignIn.getClient(context, gso)
     }
     
-    // 4. 調用 LoginScreen，傳入狀態和回調
+    // ========== 第 4 步：調用 LoginScreen，傳入狀態和回調 ==========
     LoginScreen(
-        uiState = uiState,
+        // 傳入 UI 狀態
+        loginUiState = uiState,
+        
+        // 傳入回調函數（連接 Screen 和 ViewModel）
         onAccountChanged = { newValue ->
-            loginViewModel.onAccountChanged(newValue)  // 用戶輸入時調用 ViewModel
+            // 用戶在 Screen 中輸入帳號時，調用 ViewModel 的方法
+            loginViewModel.onAccountChanged(newValue)
         },
+        
+        onPasswordChanged = { newValue ->
+            loginViewModel.onPasswordChanged(newValue)
+        },
+        
         onLoginClick = {
+            // 用戶點擊登入按鈕時，調用 ViewModel 的登入方法
             loginViewModel.onLoginClick { account ->
+                // 登入成功後的回調（由 ViewModel 調用）
+                // 在這裡顯示 Toast（Android 特定 API）
                 Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
-                onLogin()  // 導航到首頁
+                // 調用導航回調，導航到首頁
+                onLogin()
             }
         },
+        
         onRegisterClick = onRegister,
+        // 直接傳遞導航回調給 Screen
+        // Screen 不需要知道導航的具體實現，只需要調用這個回調
+        
+        onCalculatorClick = onCalculator,
+        // 同樣，計算器導航也通過回調傳遞
+        
         // ... 其他回調
     )
 }
 ```
 
+**Route 層的工作流程：**
+
+```
+1. AppNavHost 調用 LoginRoute
+   ↓
+2. LoginRoute 創建 LoginViewModel（第一次）
+   ↓
+3. LoginRoute 獲取 ViewModel 的 uiState
+   ↓
+4. LoginRoute 調用 LoginScreen，傳入狀態和回調
+   ↓
+5. LoginScreen 顯示 UI
+   ↓
+6. 用戶操作（輸入、點擊等）
+   ↓
+7. LoginScreen 調用回調函數
+   ↓
+8. LoginRoute 中的回調被執行
+   ↓
+9. 回調調用 ViewModel 的方法（如 onAccountChanged）
+   ↓
+10. ViewModel 更新 uiState
+    ↓
+11. Compose 檢測到 uiState 變化
+    ↓
+12. Compose 重新執行 LoginRoute 函數
+    ↓
+13. LoginRoute 獲取新的 uiState
+    ↓
+14. LoginRoute 重新調用 LoginScreen，傳入新的狀態
+    ↓
+15. LoginScreen 重新繪製，顯示新的狀態
+    ↓
+16. 循環回到第 6 步...
+```
+
+**Route 層 vs Screen 層的職責劃分：**
+
+| 職責 | Route 層 | Screen 層 |
+|------|---------|---------|
+| 創建 ViewModel | ✅ | ❌ |
+| 獲取 Android Context | ✅ | ❌ |
+| 初始化 Android API | ✅ | ❌ |
+| 顯示 Toast | ✅ | ❌ |
+| 管理導航 | ✅ | ❌ |
+| 定義 UI 佈局 | ❌ | ✅ |
+| 接收狀態 | ✅ | ✅ |
+| 定義回調 | ✅ | ✅ |
+| 處理用戶輸入 | ❌ | ✅ |
+| 調用回調 | ❌ | ✅ |
+
 **關鍵點：**
 - 使用 `@Composable` 註解
 - 參數中有 `viewModel: LoginViewModel = viewModel()`
   - `viewModel()` 是 Compose 提供的函數，會自動創建和管理 ViewModel
-  - 屏幕旋轉時，ViewModel 不會重新創建
+  - 屏幕旋轉時，ViewModel 不會重新創建，狀態會保留
+- Route 層是 Compose 中的「膠水層」，連接 Navigation 和 UI
+- Route 層的回調形成了一個「橋樑」，讓 Screen 和 ViewModel 通信
 
 ---
 
@@ -252,7 +358,7 @@ fun LoginRoute(
 ```kotlin
 @Composable
 fun LoginScreen(
-    uiState: LoginUiState,                    // 接收狀態
+    loginUiState: LoginUiState,               // 接收狀態
     onAccountChanged: (String) -> Unit,       // 帳號變化回調
     onPasswordChanged: (String) -> Unit,      // 密碼變化回調
     onLoginClick: () -> Unit,                 // 登入點擊回調
@@ -263,22 +369,22 @@ fun LoginScreen(
     Column(modifier = modifier) {
         // 帳號輸入框
         OutlinedTextField(
-            value = uiState.account,           // 顯示目前的帳號
+            value = loginUiState.account,           // 顯示目前的帳號
             onValueChange = onAccountChanged,  // 輸入時呼叫回調
             label = { Text("帳號") }
         )
         
         // 密碼輸入框
         OutlinedTextField(
-            value = uiState.password,          // 顯示目前的密碼
+            value = loginUiState.password,          // 顯示目前的密碼
             onValueChange = onPasswordChanged,  // 輸入時呼叫回調
             label = { Text("密碼") }
         )
         
         // 錯誤訊息（條件顯示）
-        if (uiState.loginError != null) {
+        if (loginUiState.loginError != null) {
             Text(
-                text = uiState.loginError,
+                text = loginUiState.loginError,
                 color = Color.Red
             )
         }
@@ -363,4 +469,4 @@ OutlinedTextField 顯示 "user123"
 
 ---
 
-**最後更新**：2024-11-13
+**最後更新**：2025-11-27

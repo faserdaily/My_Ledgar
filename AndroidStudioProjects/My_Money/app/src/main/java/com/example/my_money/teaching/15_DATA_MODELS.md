@@ -389,3 +389,6 @@ UserSession.clearCurrentUser()
 - 登入成功後必須調用 `UserSession.setCurrentUser()` 設置會話
 - 登出時必須調用 `UserSession.clearCurrentUser()` 清除會話
 
+---
+
+**最後更新**：2025-11-27

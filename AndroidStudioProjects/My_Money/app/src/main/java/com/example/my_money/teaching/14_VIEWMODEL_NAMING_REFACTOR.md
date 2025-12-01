@@ -204,3 +204,7 @@ grep -n "loginViewModel\|homeViewModel" ui/login/VIEWMODEL_TUTORIAL_PART2.md
 
 - `VIEWMODEL_TUTORIAL_PART1.md` - ViewModel 基礎概念
 - `VIEWMODEL_TUTORIAL_PART2.md` - ViewModel 進階內容和常見問題
+
+---
+
+**最後更新**：2025-11-27

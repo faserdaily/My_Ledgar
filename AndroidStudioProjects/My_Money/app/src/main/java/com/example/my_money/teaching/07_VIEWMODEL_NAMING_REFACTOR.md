@@ -102,4 +102,4 @@ registerViewModel: RegisterViewModel = viewModel()  // 如果有 Route 文件
 
 ---
 
-**最後更新**：2024-11-13
+**最後更新**：2025-11-27

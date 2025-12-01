@@ -31,6 +31,7 @@ fun HomeRoute(
     onNavigateToDetails: () -> Unit,
     onNavigateToAccount: () -> Unit,
     onNavigateToAddTransaction: () -> Unit,
+    onNavigateToEditTransaction: (String) -> Unit,  // 導航到編輯交易頁面（參數：交易 ID）
     onNavigateToChart: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier
@@ -52,9 +53,11 @@ fun HomeRoute(
     
     HomeScreen(
         homeTransactions = homeViewModel.transactions,
+        getCategoryName = { categoryId: String -> homeViewModel.getCategoryName(categoryId) },
         onNavigateToDetails = onNavigateToDetails,
         onNavigateToAccount = onNavigateToAccount,
         onNavigateToAddTransaction = onNavigateToAddTransaction,
+        onNavigateToEditTransaction = onNavigateToEditTransaction,
         onNavigateToChart = onNavigateToChart,
         onSignOut = onSignOut
     )

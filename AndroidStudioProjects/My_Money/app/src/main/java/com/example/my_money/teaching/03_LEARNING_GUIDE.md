@@ -71,14 +71,14 @@ OutlinedTextField(
 #### 步驟 2：LoginRoute 傳遞給 ViewModel
 
 ```kotlin
-// LoginRoute.kt（第 35 行）
-onAccountChanged = viewModel::onAccountChanged,
+// LoginRoute.kt（第 83 行）
+onAccountChanged = { newValue: String -> loginViewModel.onAccountChanged(newValue) },
 ```
 
 **發生了什麼？**
 - `onAccountChanged("user123")` 被呼叫
-- 這個函數指向 `viewModel::onAccountChanged`
-- 所以 `viewModel.onAccountChanged("user123")` 被執行
+- 這個函數指向 `loginViewModel::onAccountChanged`
+- 所以 `loginViewModel.onAccountChanged("user123")` 被執行
 
 #### 步驟 3：ViewModel 更新狀態
 
@@ -111,12 +111,12 @@ var uiState by mutableStateOf(LoginUiState())
 #### 步驟 5：LoginRoute 重新執行
 
 ```kotlin
-// LoginRoute.kt（第 30 行）
-val uiState: LoginUiState = viewModel.uiState  // 取得新的狀態
+// LoginRoute.kt（第 82 行）
+val uiState = loginViewModel.uiState  // 取得新的狀態
 ```
 
 **發生了什麼？**
-- `viewModel.uiState` 現在是新的狀態（account = "user123"）
+- `loginViewModel.uiState` 現在是新的狀態（account = "user123"）
 - `uiState` 變數被更新
 
 #### 步驟 6：LoginScreen 重新組合
@@ -185,11 +185,11 @@ class LoginViewModel {
 ```kotlin
 @Composable
 fun LoginScreen(
-    uiState: LoginUiState,           // 接收狀態
+    loginUiState: LoginUiState,           // 接收狀態
     onAccountChanged: (String) -> Unit  // 接收處理函數
 ) {
     OutlinedTextField(
-        value = uiState.account,        // 顯示帳號
+        value = loginUiState.account,        // 顯示帳號
         onValueChange = onAccountChanged // 輸入時呼叫處理函數
     )
 }
@@ -368,4 +368,4 @@ fun LoginScreen(uiState: LoginUiState) {
 
 **記住**：MVVM 不是魔法，只是「把複雜的東西分開管理」的方法。
 
-**最後更新**：2024-11-13
+**最後更新**：2025-11-27

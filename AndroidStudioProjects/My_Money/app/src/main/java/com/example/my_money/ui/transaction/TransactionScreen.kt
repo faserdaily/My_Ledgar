@@ -102,7 +102,7 @@ fun TransactionScreen(
         topBar = {
             if (onNavigateBack != null) {
                 TopAppBar(
-                    title = { Text("新增交易") },
+                    title = { Text(if (transactionUiState.editingTransactionId != null) "編輯交易" else "新增交易") },
                     navigationIcon = {
                         IconButton(onClick = onNavigateBack) {
                             Icon(

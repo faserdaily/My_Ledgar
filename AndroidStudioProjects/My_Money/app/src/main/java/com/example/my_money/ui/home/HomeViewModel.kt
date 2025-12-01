@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.my_money.data.models.Category
 import com.example.my_money.data.models.Transaction
+import com.example.my_money.data.repositories.CategoryRepository
 import com.example.my_money.data.repositories.TransactionRepository
 import kotlinx.coroutines.launch
 
@@ -23,9 +25,14 @@ class HomeViewModel(
     private val userAccount: String = ""
 ) : ViewModel() {
     private val transactionRepository: TransactionRepository = TransactionRepository()
+    private val categoryRepository: CategoryRepository = CategoryRepository()
     
     // 交易列表狀態
     var transactions: List<Transaction> by mutableStateOf(emptyList())
+        private set
+    
+    // 分類列表狀態（用於根據 categoryId 查找分類名稱）
+    var categories: List<Category> by mutableStateOf(emptyList())
         private set
     
     // 加載狀態
@@ -38,6 +45,7 @@ class HomeViewModel(
     
     init {
         loadTransactions()
+        loadCategories()
     }
     
     // 載入所有交易
@@ -60,6 +68,25 @@ class HomeViewModel(
                 isLoading = false
             }
         }
+    }
+    
+    // 載入所有分類
+    fun loadCategories(): Unit {
+        viewModelScope.launch {
+            try {
+                val allCategories: List<Category> = categoryRepository.getAllCategories()
+                categories = allCategories
+            } catch (e: Exception) {
+                // 分類載入失敗不影響主要功能，靜默處理
+            }
+        }
+    }
+    
+    // 根據 categoryId 取得分類名稱
+    fun getCategoryName(categoryId: String): String {
+        val category: Category? = categories.find { it.id == categoryId }
+        val result: String = category?.name ?: categoryId
+        return result
     }
     
     // 刷新交易列表

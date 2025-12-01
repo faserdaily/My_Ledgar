@@ -2,6 +2,7 @@ package com.example.my_money.data.repositories
 
 import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionType
+import com.google.firebase.Timestamp
 
 // ============================================================================
 // 交易專用的 Repository (TransactionRepository)
@@ -35,10 +36,23 @@ class TransactionRepository {
         }
     }
 
-    // 根據使用者 ID 取得交易（客戶端篩選）
+    // 根據使用者 ID 取得交易（客戶端篩選，按日期倒序排列）
     suspend fun getTransactionsByUserId(userId: String): List<Transaction> {
         val allTransactions: List<Transaction> = getAllTransactions()
-        return allTransactions.filter { it.userId == userId }
+        val userTransactions: List<Transaction> = allTransactions.filter { it.userId == userId }
+        
+        // 按交易日期倒序排列（最新的在上面）
+        val sortedTransactions: List<Transaction> = userTransactions.sortedByDescending { transaction: Transaction ->
+            // 將交易日期轉換為 Long 時間戳進行比較
+            val transactionDate: Long = when (val dateValue = transaction.date) {
+                is Long -> dateValue
+                is Timestamp -> dateValue.toDate().time
+                else -> 0L
+            }
+            transactionDate
+        }
+        
+        return sortedTransactions
     }
 
     // 根據類別 ID 取得交易（客戶端篩選）

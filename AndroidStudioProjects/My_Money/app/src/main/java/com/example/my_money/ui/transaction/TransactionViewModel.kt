@@ -55,6 +55,86 @@ class TransactionViewModel(
     }
     
     /**
+     * 載入現有交易資料（編輯模式）
+     * 
+     * 功能：根據交易 ID 載入交易資料並填充表單
+     * 原理：使用 viewModelScope.launch 在後台線程執行，避免阻塞 UI
+     * 
+     * @param transactionId 要編輯的交易 ID
+     */
+    fun loadTransaction(transactionId: String): Unit {
+        viewModelScope.launch {
+            try {
+                updateUiState { currentState: TransactionUiState ->
+                    val newState: TransactionUiState = currentState.copy(
+                        isLoading = true,
+                        error = null
+                    )
+                    newState
+                }
+                
+                val transaction: Transaction? = transactionRepository.getTransaction(transactionId)
+                
+                if (transaction != null) {
+                    // 載入分類和帳戶列表（確保選項可用）
+                    val allCategories: List<Category> = categoryRepository.getAllCategories()
+                    val userAccounts: List<Account> = accountRepository.getAccountsByUserId(userId)
+                    
+                    // 找到對應的分類和帳戶
+                    val category: Category? = allCategories.find { it.id == transaction.categoryId }
+                    val account: Account? = if (transaction.accountId != null) {
+                        userAccounts.find { it.id == transaction.accountId }
+                    } else {
+                        null
+                    }
+                    
+                    // 轉換日期
+                    val transactionDate: Long = when (val dateValue = transaction.date) {
+                        is Long -> dateValue
+                        is com.google.firebase.Timestamp -> dateValue.toDate().time
+                        else -> System.currentTimeMillis()
+                    }
+                    
+                    updateUiState { currentState: TransactionUiState ->
+                        val newState: TransactionUiState = currentState.copy(
+                            editingTransactionId = transactionId,
+                            amount = String.format("%.2f", transaction.amount),
+                            type = transaction.type,
+                            selectedCategory = category,
+                            accountId = transaction.accountId ?: "",
+                            selectedAccount = account,
+                            paymentMethod = transaction.paymentMethod,
+                            status = transaction.status,
+                            notes = transaction.notes ?: "",
+                            selectedDate = transactionDate,
+                            categories = allCategories.filter { it.type == transaction.type },
+                            accounts = userAccounts,
+                            isLoading = false
+                        )
+                        newState
+                    }
+                } else {
+                    updateUiState { currentState: TransactionUiState ->
+                        val newState: TransactionUiState = currentState.copy(
+                            isLoading = false,
+                            error = "找不到該交易"
+                        )
+                        newState
+                    }
+                }
+            } catch (e: Exception) {
+                updateUiState { currentState: TransactionUiState ->
+                    val newState: TransactionUiState = currentState.copy(
+                        isLoading = false,
+                        error = "載入交易失敗：${e.message}"
+                    )
+                    newState
+                }
+            }
+        }
+    }
+    
+    /**
      * 載入所有交易分類列表
      * 
      * 功能：從 CategoryRepository 獲取所有分類，過濾出支出分類
@@ -333,38 +413,80 @@ class TransactionViewModel(
         viewModelScope.launch {
             try {
                 val amount: Double = uiState.amount.toDouble()
-                android.util.Log.d("TransactionViewModel", "新增交易 - userId: $userId, userAccount: $userAccount")
-                val transaction: Transaction = Transaction(
-                    userId = userId,  // 存儲 userId（Firestore 文件 ID）用於數據過濾
-                    userAccount = userAccount,  // 存儲用戶帳號用於 Firestore 中顯示
-                    amount = amount,
-                    type = uiState.type,
-                    categoryId = uiState.selectedCategory?.id ?: "",
-                    accountId = uiState.accountId.ifEmpty { null },
-                    paymentMethod = uiState.paymentMethod,
-                    status = uiState.status,
-                    notes = uiState.notes.ifEmpty { null },
-                    date = uiState.selectedDate
-                )
+                val isEditing: Boolean = uiState.editingTransactionId != null
                 
-                val result: String? = transactionRepository.addTransaction(transaction)
-                
-                if (result != null) {
-                    updateUiState { currentState: TransactionUiState ->
-                        val newState: TransactionUiState = currentState.copy(
-                            isSaving = false,
-                            successMessage = "交易新增成功！"
-                        )
-                        newState
+                if (isEditing) {
+                    // 編輯模式：更新現有交易
+                    android.util.Log.d("TransactionViewModel", "更新交易 - transactionId: ${uiState.editingTransactionId}")
+                    val transaction: Transaction = Transaction(
+                        id = uiState.editingTransactionId,
+                        userId = userId,
+                        userAccount = userAccount,
+                        amount = amount,
+                        type = uiState.type,
+                        categoryId = uiState.selectedCategory?.id ?: "",
+                        accountId = uiState.accountId.ifEmpty { null },
+                        paymentMethod = uiState.paymentMethod,
+                        status = uiState.status,
+                        notes = uiState.notes.ifEmpty { null },
+                        date = uiState.selectedDate
+                    )
+                    
+                    val result: Boolean = transactionRepository.updateTransaction(transaction)
+                    
+                    if (result) {
+                        updateUiState { currentState: TransactionUiState ->
+                            val newState: TransactionUiState = currentState.copy(
+                                isSaving = false,
+                                successMessage = "交易更新成功！"
+                            )
+                            newState
+                        }
+                        onSuccess()
+                    } else {
+                        updateUiState { currentState: TransactionUiState ->
+                            val newState: TransactionUiState = currentState.copy(
+                                isSaving = false,
+                                error = "交易更新失敗，請重試"
+                            )
+                            newState
+                        }
                     }
-                    onSuccess()
                 } else {
-                    updateUiState { currentState: TransactionUiState ->
-                        val newState: TransactionUiState = currentState.copy(
-                            isSaving = false,
-                            error = "交易新增失敗，請重試"
-                        )
-                        newState
+                    // 新增模式：創建新交易
+                    android.util.Log.d("TransactionViewModel", "新增交易 - userId: $userId, userAccount: $userAccount")
+                    val transaction: Transaction = Transaction(
+                        userId = userId,
+                        userAccount = userAccount,
+                        amount = amount,
+                        type = uiState.type,
+                        categoryId = uiState.selectedCategory?.id ?: "",
+                        accountId = uiState.accountId.ifEmpty { null },
+                        paymentMethod = uiState.paymentMethod,
+                        status = uiState.status,
+                        notes = uiState.notes.ifEmpty { null },
+                        date = uiState.selectedDate
+                    )
+                    
+                    val result: String? = transactionRepository.addTransaction(transaction)
+                    
+                    if (result != null) {
+                        updateUiState { currentState: TransactionUiState ->
+                            val newState: TransactionUiState = currentState.copy(
+                                isSaving = false,
+                                successMessage = "交易新增成功！"
+                            )
+                            newState
+                        }
+                        onSuccess()
+                    } else {
+                        updateUiState { currentState: TransactionUiState ->
+                            val newState: TransactionUiState = currentState.copy(
+                                isSaving = false,
+                                error = "交易新增失敗，請重試"
+                            )
+                            newState
+                        }
                     }
                 }
             } catch (e: Exception) {

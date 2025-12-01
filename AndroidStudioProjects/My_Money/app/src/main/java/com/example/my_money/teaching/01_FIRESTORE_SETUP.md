@@ -137,3 +137,7 @@ data class Transaction(
 - [Firestore 官方文件](https://firebase.google.com/docs/firestore)
 - [Firebase Android 設定指南](https://firebase.google.com/docs/android/setup)
 - [Kotlin Coroutines 文件](https://kotlinlang.org/docs/coroutines-overview.html)
+
+---
+
+**最後更新**：2025-11-27

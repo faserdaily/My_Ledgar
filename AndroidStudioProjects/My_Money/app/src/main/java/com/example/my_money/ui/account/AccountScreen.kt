@@ -151,7 +151,13 @@ fun AccountScreen(
                         Text(
                             text = "還沒有帳戶，點擊下方新增按鈕建立帳戶",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .background(
+                                    color = Color(0xFFEFDCB2).copy(alpha = 0.8f),
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                     }
                 } else {
@@ -210,7 +216,12 @@ fun AccountScreen(
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
-                            }
+                            },
+                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                unfocusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                disabledContainerColor = Color.White.copy(alpha = 0.5f)
+                            )
                         )
                     }
 
@@ -232,7 +243,12 @@ fun AccountScreen(
                                             contentDescription = "選擇類型"
                                         )
                                     }
-                                }
+                                },
+                                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                    unfocusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                    disabledContainerColor = Color.White.copy(alpha = 0.5f)
+                                )
                             )
 
                             DropdownMenu(
@@ -269,7 +285,12 @@ fun AccountScreen(
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
-                            }
+                            },
+                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                unfocusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                disabledContainerColor = Color.White.copy(alpha = 0.5f)
+                            )
                         )
                     }
 
@@ -291,7 +312,12 @@ fun AccountScreen(
                                             contentDescription = "選擇貨幣"
                                         )
                                     }
-                                }
+                                },
+                                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                    unfocusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                    disabledContainerColor = Color.White.copy(alpha = 0.5f)
+                                )
                             )
 
                             DropdownMenu(
@@ -329,7 +355,12 @@ fun AccountScreen(
                                             color = MaterialTheme.colorScheme.error
                                         )
                                     }
-                                }
+                                },
+                                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                    unfocusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                    disabledContainerColor = Color.White.copy(alpha = 0.5f)
+                                )
                             )
                         }
                     }
@@ -343,7 +374,12 @@ fun AccountScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(100.dp),
-                            maxLines = 4
+                            maxLines = 4,
+                            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                unfocusedContainerColor = Color.White.copy(alpha = 0.5f),
+                                disabledContainerColor = Color.White.copy(alpha = 0.5f)
+                            )
                         )
                     }
 

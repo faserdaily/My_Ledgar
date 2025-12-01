@@ -37,7 +37,12 @@ sealed class AppDestination(val route: String) {
     data object Account : AppDestination("account")
     
     // 交易相關
-    data object Transaction : AppDestination("transaction")
+    data object Transaction : AppDestination("transaction") {
+        // 帶參數的路由（用於編輯交易）
+        fun routeWithTransactionId(transactionId: String): String {
+            return "$route/$transactionId"
+        }
+    }
     
     companion object {
         // 定義需要登入才能訪問的頁面

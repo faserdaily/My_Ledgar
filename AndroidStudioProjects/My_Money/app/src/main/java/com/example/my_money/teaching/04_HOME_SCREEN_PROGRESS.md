@@ -51,3 +51,7 @@
 - `HomeRoute.kt`：路由層（包含 LaunchedEffect 自動刷新）
 - `HomeViewModel.kt`：業務邏輯層（包含 userId 過濾）
 - `AppNavHost.kt`：導航配置
+
+---
+
+**最後更新**：2025-11-27
