@@ -78,6 +78,20 @@ fun HomeRoute(
         homeTransactions = homeViewModel.transactions,
         snackbarHostState = snackbarHostState,
         getCategoryName = { categoryId: String -> homeViewModel.getCategoryName(categoryId) },
+        accounts = homeViewModel.accounts,
+        categories = homeViewModel.getAvailableCategories(),
+        filterAccountId = homeViewModel.filterAccountId,
+        filterCategoryId = homeViewModel.filterCategoryId,
+        filterType = homeViewModel.filterType,
+        onFilterAccountChanged = { accountId: String? -> 
+            homeViewModel.setFilterAccount(accountId) 
+        },
+        onFilterCategoryChanged = { categoryId: String? -> 
+            homeViewModel.setFilterCategory(categoryId) 
+        },
+        onFilterTypeChanged = { type: com.example.my_money.data.models.TransactionType? -> 
+            homeViewModel.setFilterType(type) 
+        },
         onNavigateToDetails = onNavigateToDetails,
         onNavigateToAccount = onNavigateToAccount,
         onNavigateToAddTransaction = onNavigateToAddTransaction,

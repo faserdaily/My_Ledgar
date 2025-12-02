@@ -41,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -95,6 +96,14 @@ fun HomeScreen(
     homeTransactions: List<Transaction> = emptyList(),  // HomeViewModel 的交易列表
     snackbarHostState: SnackbarHostState,                // Snackbar 狀態管理
     getCategoryName: (String) -> String = { it },  // 根據 categoryId 取得分類名稱的函數
+    accounts: List<com.example.my_money.data.models.Account> = emptyList(),  // 帳戶列表
+    categories: List<com.example.my_money.data.models.Category> = emptyList(),  // 分類列表（已根據交易類型過濾）
+    filterAccountId: String? = null,  // 當前篩選的帳戶 ID（null = 全部）
+    filterCategoryId: String? = null,  // 當前篩選的分類 ID（null = 全部）
+    filterType: TransactionType? = null,  // 當前篩選類型（null = 全部）
+    onFilterAccountChanged: (String?) -> Unit = {},  // 帳戶篩選變更回呼
+    onFilterCategoryChanged: (String?) -> Unit = {},  // 分類篩選變更回呼
+    onFilterTypeChanged: (TransactionType?) -> Unit = {},  // 交易類型篩選變更回呼
     onNavigateToDetails: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
     onNavigateToAddTransaction: () -> Unit = {},
@@ -343,14 +352,34 @@ fun HomeScreen(
                 }
             } else {
                 // 有交易時顯示交易列表
-                LazyColumn(
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(homeTransactions) { transaction ->
+                    // 篩選下拉選單欄（三個下拉選單）
+                    FilterDropdownBar(
+                        accounts = accounts,
+                        categories = categories,
+                        filterAccountId = filterAccountId,
+                        filterCategoryId = filterCategoryId,
+                        filterType = filterType,
+                        onFilterAccountChanged = onFilterAccountChanged,
+                        onFilterCategoryChanged = onFilterCategoryChanged,
+                        onFilterTypeChanged = onFilterTypeChanged,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    
+                    // 交易列表
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(homeTransactions) { transaction ->
                         TransactionCard(
                             transaction = transaction,
                             getCategoryName = getCategoryName,
@@ -364,6 +393,7 @@ fun HomeScreen(
                                 showDeleteDialog = true
                             }
                         )
+                    }
                     }
                 }
             }
@@ -575,6 +605,151 @@ fun TransactionCard(
     }
 }
 
+// 篩選下拉選單欄組件（三個下拉選單）
+@Composable
+private fun FilterDropdownBar(
+    accounts: List<com.example.my_money.data.models.Account>,
+    categories: List<com.example.my_money.data.models.Category>,
+    filterAccountId: String?,
+    filterCategoryId: String?,
+    filterType: TransactionType?,
+    onFilterAccountChanged: (String?) -> Unit,
+    onFilterCategoryChanged: (String?) -> Unit,
+    onFilterTypeChanged: (TransactionType?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .background(
+                color = Color.White.copy(alpha = 0.8f),  // 白色，透明度 50%
+                shape = RoundedCornerShape(8.dp)  // 圓角
+            )
+            .padding(8.dp),  // 內邊距
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // 帳戶下拉選單
+        FilterDropdown(
+            label = "帳戶",
+            selectedText = if (filterAccountId == null) "全部" else accounts.find { it.id == filterAccountId }?.name ?: "全部",
+            items = listOf("全部") + accounts.map { it.name },
+            onItemSelected = { index ->
+                if (index == 0) {
+                    onFilterAccountChanged(null)
+                } else {
+                    val account: com.example.my_money.data.models.Account? = accounts.getOrNull(index - 1)
+                    onFilterAccountChanged(account?.id)
+                }
+            },
+            modifier = Modifier.weight(1f)
+        )
+        
+        // 交易類型下拉選單
+        FilterDropdown(
+            label = "類型",
+            selectedText = when (filterType) {
+                null -> "全部"
+                TransactionType.Income -> "收入"
+                TransactionType.Expense -> "支出"
+            },
+            items = listOf("全部", "收入", "支出"),
+            onItemSelected = { index ->
+                val type: TransactionType? = when (index) {
+                    0 -> null
+                    1 -> TransactionType.Income
+                    2 -> TransactionType.Expense
+                    else -> null
+                }
+                onFilterTypeChanged(type)
+            },
+            modifier = Modifier.weight(1f)
+        )
+        
+        // 分類下拉選單
+        FilterDropdown(
+            label = "類別",
+            selectedText = if (filterCategoryId == null) "全部" else categories.find { it.id == filterCategoryId }?.name ?: "全部",
+            items = listOf("全部") + categories.map { it.name },
+            onItemSelected = { index ->
+                if (index == 0) {
+                    onFilterCategoryChanged(null)
+                } else {
+                    val category: com.example.my_money.data.models.Category? = categories.getOrNull(index - 1)
+                    // 檢查類別是否存在於交易列表中，如果不存在會顯示錯誤提示
+                    onFilterCategoryChanged(category?.id)
+                }
+            },
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+// 單個篩選下拉選單組件
+@Composable
+private fun FilterDropdown(
+    label: String,
+    selectedText: String,
+    items: List<String>,
+    onItemSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded: Boolean by remember { mutableStateOf(false) }
+    
+    Column(
+        modifier = modifier
+    ) {
+        // 標籤
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(
+                color = Color(0xFF6F6B61),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold  // 粗體
+            ),
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        
+        Box {
+            OutlinedButton(
+                onClick = { expanded = !expanded },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = selectedText,
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Start,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight.Bold  // 粗體
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier.fillMaxWidth(0.9f)
+            ) {
+                items.forEachIndexed { index, item ->
+                    DropdownMenuItem(
+                        text = { 
+                            Text(
+                                text = item,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontWeight = FontWeight.Bold  // 粗體
+                                )
+                            )
+                        },
+                        onClick = {
+                            onItemSelected(index)
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Preview(showBackground = true)
 @Composable
