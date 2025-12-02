@@ -467,6 +467,10 @@ class TransactionViewModel(
                 if (isEditing) {
                     // 編輯模式：更新現有交易
                     android.util.Log.d("TransactionViewModel", "更新交易 - transactionId: ${uiState.editingTransactionId}")
+                    
+                    // 先載入舊交易（用於撤銷舊交易的餘額影響）
+                    val oldTransaction: Transaction? = transactionRepository.getTransaction(uiState.editingTransactionId!!)
+                    
                     val transaction: Transaction = Transaction(
                         id = uiState.editingTransactionId,
                         userId = userId,
@@ -484,6 +488,32 @@ class TransactionViewModel(
                     val result: Boolean = transactionRepository.updateTransaction(transaction)
                     
                     if (result) {
+                        // 撤銷舊交易的影響（如果舊交易是已結清狀態）
+                        if (oldTransaction != null && 
+                            oldTransaction.status == TransactionStatus.Cleared && 
+                            oldTransaction.accountId != null) {
+                            val oldTransactionDate: Long = DateUtils.convertDateToLong(oldTransaction.date)
+                            updateAccountBalance(
+                                accountId = oldTransaction.accountId,
+                                transactionType = oldTransaction.type,
+                                amount = oldTransaction.amount,
+                                transactionDate = oldTransactionDate,
+                                isAdd = false  // 撤銷
+                            )
+                        }
+                        
+                        // 應用新交易的影響（如果新交易是已結清狀態）
+                        if (transaction.status == TransactionStatus.Cleared && transaction.accountId != null) {
+                            val newTransactionDate: Long = DateUtils.convertDateToLong(transaction.date)
+                            updateAccountBalance(
+                                accountId = transaction.accountId,
+                                transactionType = transaction.type,
+                                amount = transaction.amount,
+                                transactionDate = newTransactionDate,
+                                isAdd = true  // 應用
+                            )
+                        }
+                        
                         updateUiState { currentState: TransactionUiState ->
                             currentState.copy(
                                 isSaving = false,
@@ -518,6 +548,18 @@ class TransactionViewModel(
                     val result: String? = transactionRepository.addTransaction(transaction)
                     
                     if (result != null) {
+                        // 更新帳戶餘額（只有已結清的交易才影響餘額）
+                        if (transaction.status == TransactionStatus.Cleared && transaction.accountId != null) {
+                            val transactionDate: Long = DateUtils.convertDateToLong(transaction.date)
+                            updateAccountBalance(
+                                accountId = transaction.accountId,
+                                transactionType = transaction.type,
+                                amount = transaction.amount,
+                                transactionDate = transactionDate,
+                                isAdd = true
+                            )
+                        }
+                        
                         updateUiState { currentState: TransactionUiState ->
                             currentState.copy(
                                 isSaving = false,
@@ -567,6 +609,61 @@ class TransactionViewModel(
             null
         }
         return Pair(filteredAccounts, accountError)
+    }
+    
+    /**
+     * 更新帳戶餘額（根據交易）
+     * 
+     * 功能：根據交易類型和金額更新帳戶餘額
+     * 原理：
+     * - 只有已結清的交易才影響餘額
+     * - 只有交易日期在帳戶創建時間之後的交易才影響餘額
+     * - 收入：餘額增加；支出：餘額減少
+     * 
+     * @param accountId 帳戶 ID（null 表示未指定帳戶，不更新）
+     * @param transactionType 交易類型（收入/支出）
+     * @param amount 交易金額
+     * @param transactionDate 交易日期（時間戳）
+     * @param isAdd true=增加影響，false=撤銷影響（用於編輯或刪除）
+     */
+    private suspend fun updateAccountBalance(
+        accountId: String?,
+        transactionType: TransactionType,
+        amount: Double,
+        transactionDate: Long,
+        isAdd: Boolean
+    ) {
+        if (accountId == null || accountId.isEmpty()) {
+            return  // 沒有指定帳戶，不更新
+        }
+        
+        val account: Account? = accountRepository.getAccount(accountId)
+        if (account == null) {
+            android.util.Log.w("TransactionViewModel", "帳戶不存在: $accountId")
+            return  // 帳戶不存在
+        }
+        
+        // 檢查交易日期是否在帳戶創建時間之後
+        val accountCreatedAt: Long = DateUtils.convertDateToLong(account.createdAt)
+        if (transactionDate < accountCreatedAt) {
+            // 交易日期早於帳戶創建時間，不影響餘額
+            android.util.Log.d("TransactionViewModel", "交易日期 ($transactionDate) 早於帳戶創建時間 ($accountCreatedAt)，不影響餘額")
+            return
+        }
+        
+        // 計算餘額變化
+        val balanceChange: Double = when (transactionType) {
+            TransactionType.Income -> if (isAdd) amount else -amount
+            TransactionType.Expense -> if (isAdd) -amount else amount
+        }
+        
+        val newBalance: Double = account.balance + balanceChange
+        android.util.Log.d("TransactionViewModel", "更新帳戶餘額: ${account.name} ($accountId) - 舊餘額: ${account.balance}, 變化: $balanceChange, 新餘額: $newBalance")
+        
+        val success: Boolean = accountRepository.updateAccountBalance(accountId, newBalance)
+        if (!success) {
+            android.util.Log.e("TransactionViewModel", "更新帳戶餘額失敗: $accountId")
+        }
     }
     
     

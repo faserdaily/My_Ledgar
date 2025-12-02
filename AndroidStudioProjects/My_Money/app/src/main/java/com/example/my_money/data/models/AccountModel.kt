@@ -1,5 +1,7 @@
 package com.example.my_money.data.models
 
+import com.google.firebase.firestore.FieldValue
+
 // ============================================================================
 // 帳戶資料模型 (Account)
 // ============================================================================
@@ -18,7 +20,8 @@ data class Account(
     val currency: String = "TWD",               // 貨幣代碼（預設為新台幣 TWD）
     val creditLimit: Double? = null,            // 信用額度（僅適用於信用卡帳戶，null 表示不適用）
     val billingCycle: BillingCycle? = null,     // 帳單週期資訊（僅適用於信用卡帳戶，包含帳單日和繳款日）
-    val notes: String? = null                   // 帳戶備註（如銀行名稱、卡號末四碼、特殊說明等）
+    val notes: String? = null,                   // 帳戶備註（如銀行名稱、卡號末四碼、特殊說明等）
+    val createdAt: Any = FieldValue.serverTimestamp()  // 帳戶創建時間（只有此時間之後的交易才影響餘額）
 ) {
     // 轉換為 Firestore Map 格式（可選屬性僅在非 null 時添加）
     fun toMap(): Map<String, Any> {
@@ -30,6 +33,7 @@ data class Account(
         map["balance"] = balance
         map["currency"] = currency
         map["notes"] = (notes ?: "Nu_ll")
+        map["createdAt"] = createdAt
         
         if (creditLimit != null) {
             map["creditLimit"] = creditLimit
@@ -44,6 +48,13 @@ data class Account(
     companion object {
         // 從 Firestore Map 還原並重建 Account 物件
         fun fromMap(id: String, data: Map<String, Any>): Account {
+            // 處理舊數據：如果沒有 createdAt，使用當前時間
+            val createdAtValue: Any = if (data.containsKey("createdAt")) {
+                data["createdAt"]!!
+            } else {
+                System.currentTimeMillis()
+            }
+            
             return Account(
                 id = id,
                 userId = data["userId"] as? String ?: "",
@@ -53,7 +64,8 @@ data class Account(
                 currency = data["currency"] as? String ?: "TWD",
                 creditLimit = (data["creditLimit"] as? Number)?.toDouble(),
                 billingCycle = BillingCycle.fromMap(data["billingCycle"] as? Map<String, Any>),
-                notes = data["notes"] as? String
+                notes = data["notes"] as? String,
+                createdAt = createdAtValue
             )
         }
     }

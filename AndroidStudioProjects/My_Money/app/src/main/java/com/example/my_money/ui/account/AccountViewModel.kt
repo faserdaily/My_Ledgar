@@ -226,23 +226,41 @@ class AccountViewModel : ViewModel() {
                     null
                 }
                 
-                val account: Account = Account(
-                    id = _uiState.editingAccountId,  // 編輯時保留 ID，新增時為 null
-                    userId = userId,
-                    name = _uiState.accountName,
-                    type = _uiState.accountType,
-                    balance = balance,
-                    currency = _uiState.currency,
-                    creditLimit = creditLimit,
-                    notes = _uiState.notes.ifEmpty { null }
-                )
-                
                 val result: String? = if (_uiState.editingAccountId != null) {
+                    // 編輯模式：先載入舊帳戶以保留 createdAt
+                    val oldAccount: Account? = accountRepository.getAccount(_uiState.editingAccountId!!)
+                    if (oldAccount == null) {
+                        throw Exception("找不到要編輯的帳戶")
+                    }
+                    
+                    // 使用舊帳戶的 createdAt，保留創建時間
+                    val account: Account = Account(
+                        id = _uiState.editingAccountId,
+                        userId = userId,
+                        name = _uiState.accountName,
+                        type = _uiState.accountType,
+                        balance = balance,
+                        currency = _uiState.currency,
+                        creditLimit = creditLimit,
+                        notes = _uiState.notes.ifEmpty { null },
+                        createdAt = oldAccount.createdAt  // 保留原有的創建時間
+                    )
+                    
                     // 更新帳戶
                     val success: Boolean = accountRepository.updateAccount(account)
                     if (success) account.id else null
                 } else {
-                    // 新增帳戶
+                    // 新增模式：創建新帳戶（使用默認的 createdAt）
+                    val account: Account = Account(
+                        id = null,
+                        userId = userId,
+                        name = _uiState.accountName,
+                        type = _uiState.accountType,
+                        balance = balance,
+                        currency = _uiState.currency,
+                        creditLimit = creditLimit,
+                        notes = _uiState.notes.ifEmpty { null }
+                    )
                     accountRepository.addAccount(account)
                 }
                 

@@ -7,8 +7,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.my_money.data.models.Category
 import com.example.my_money.data.models.Transaction
+import com.example.my_money.data.models.TransactionStatus
+import com.example.my_money.data.models.TransactionType
+import com.example.my_money.data.repositories.AccountRepository
 import com.example.my_money.data.repositories.CategoryRepository
 import com.example.my_money.data.repositories.TransactionRepository
+import com.example.my_money.utils.DateUtils
 import kotlinx.coroutines.launch
 
 // ============================================================================
@@ -118,16 +122,50 @@ class HomeViewModel(
     /**
      * 刪除交易
      * 
-     * 功能：從 Firestore 刪除指定的交易，並刷新交易列表
+     * 功能：從 Firestore 刪除指定的交易，撤銷對帳戶餘額的影響，並刷新交易列表
+     * 原理：
+     * - 只有已結清的交易才影響餘額
+     * - 只有交易日期在帳戶創建時間之後的交易才影響餘額
+     * - 刪除交易時需要撤銷該交易對餘額的影響
      * 
      * @param transactionId 要刪除的交易 ID
-     * @return 刪除是否成功
      */
     fun deleteTransaction(transactionId: String): Unit {
         viewModelScope.launch {
             try {
+                val accountRepository: AccountRepository = AccountRepository()
+                
+                // 先載入交易（獲取帳戶信息和交易詳情）
+                val transaction: Transaction? = transactionRepository.getTransaction(transactionId)
+                
+                // 刪除交易
                 val success: Boolean = transactionRepository.deleteTransaction(transactionId)
+                
                 if (success) {
+                    // 撤銷交易的影響（只有已結清的交易才影響餘額）
+                    if (transaction != null && 
+                        transaction.status == TransactionStatus.Cleared && 
+                        transaction.accountId != null) {
+                        
+                        val account: com.example.my_money.data.models.Account? = accountRepository.getAccount(transaction.accountId)
+                        
+                        if (account != null) {
+                            // 檢查交易日期是否在帳戶創建時間之後
+                            val accountCreatedAt: Long = DateUtils.convertDateToLong(account.createdAt)
+                            val transactionDate: Long = DateUtils.convertDateToLong(transaction.date)
+                            
+                            if (transactionDate >= accountCreatedAt) {
+                                // 只有交易日期在帳戶創建時間之後才撤銷影響
+                                val balanceChange: Double = when (transaction.type) {
+                                    TransactionType.Income -> -transaction.amount  // 撤銷收入
+                                    TransactionType.Expense -> transaction.amount  // 撤銷支出
+                                }
+                                val newBalance: Double = account.balance + balanceChange
+                                accountRepository.updateAccountBalance(transaction.accountId, newBalance)
+                            }
+                        }
+                    }
+                    
                     // 刪除成功後刷新交易列表
                     loadTransactions()
                 } else {
