@@ -10,10 +10,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.material3.SnackbarHostState
 import com.example.my_money.navigation.AppDestination
 import com.example.my_money.navigation.AppNavHost
 import com.example.my_money.ui.login.LoginScreen
@@ -120,6 +122,7 @@ private fun MyMoneyAppPreview() {
         
         LoginScreen(
             loginUiState = uiState,
+            snackbarHostState = remember { SnackbarHostState() },
             onAccountChanged = onAccountChanged,
             onPasswordChanged = onPasswordChanged,
             onTogglePasswordVisibility = {},

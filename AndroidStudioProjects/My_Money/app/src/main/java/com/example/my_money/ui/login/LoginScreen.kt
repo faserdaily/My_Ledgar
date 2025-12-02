@@ -28,9 +28,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
@@ -68,6 +72,7 @@ import com.example.my_money.R
 @Composable
 fun LoginScreen(
     loginUiState: LoginUiState,                         // LoginViewModel 的 UI 狀態，包含帳號、密碼、錯誤訊息、載入狀態等所有畫面需要的資料
+    snackbarHostState: SnackbarHostState,              // Snackbar 狀態管理
     onAccountChanged: (String) -> Unit,                 // 當使用者在帳號欄位輸入時觸發，參數為新的帳號值
     onPasswordChanged: (String) -> Unit,                // 當使用者在密碼欄位輸入時觸發，參數為新的密碼值
     onTogglePasswordVisibility: () -> Unit,             // 當使用者點擊密碼顯示/隱藏按鈕時觸發
@@ -88,10 +93,16 @@ fun LoginScreen(
 
     val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
 
-    // 使用 Box 來疊加背景圖和內容
-    Box(
-        modifier = modifier.fillMaxSize()
-    ) {
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = Color.Transparent
+    ) { paddingValues ->
+        // 使用 Box 來疊加背景圖和內容
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
         Image(
             painter = painterResource(id = R.drawable.zen_art),
             contentDescription = "背景圖",
@@ -439,6 +450,7 @@ fun LoginScreen(
                 }
             )
         }
+        }
     }
 }
 
@@ -660,6 +672,7 @@ private fun DeleteAllUsersDialog(
 private fun LoginScreenPreview() {
     LoginScreen(
         loginUiState = LoginUiState(account = "demo@user.com", password = "123456"),
+        snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() },
         onAccountChanged = { _: String -> },
         onPasswordChanged = { _: String -> },
         onTogglePasswordVisibility = {},

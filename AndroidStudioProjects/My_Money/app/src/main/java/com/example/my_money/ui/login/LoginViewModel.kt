@@ -100,7 +100,7 @@ class LoginViewModel(
             } catch (e: Exception) {
                 _uiState = _uiState.copy(
                     isLoggingIn = false,
-                    loginError = "登入時發生錯誤，請稍後再試"
+                    loginError = "登入失敗，請檢查網絡連接後重試"
                 )
             }
         }
@@ -164,7 +164,7 @@ class LoginViewModel(
                 }
             } catch (e: Exception) {
                 _uiState = _uiState.copy(
-                    forgotPasswordError = "重設密碼時發生錯誤，請稍後再試",
+                    forgotPasswordError = "重設密碼失敗，請檢查網絡連接後重試",
                     forgotPasswordSuccessMessage = null,
                     isResettingPassword = false
                 )
@@ -258,7 +258,7 @@ class LoginViewModel(
             } catch (e: Exception) {
                 _uiState = _uiState.copy(
                     isLoggingIn = false,
-                    loginError = "Google 登入時發生錯誤"
+                    loginError = "Google 登入失敗，請檢查網絡連接後重試"
                 )
                 onError("Google 登入時發生錯誤")
             }

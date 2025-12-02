@@ -17,8 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.scale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.BarChart
@@ -39,6 +46,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -46,7 +55,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.SnackbarDuration
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -81,6 +93,7 @@ import com.google.firebase.Timestamp
 @Composable
 fun HomeScreen(
     homeTransactions: List<Transaction> = emptyList(),  // HomeViewModel 的交易列表
+    snackbarHostState: SnackbarHostState,                // Snackbar 狀態管理
     getCategoryName: (String) -> String = { it },  // 根據 categoryId 取得分類名稱的函數
     onNavigateToDetails: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
@@ -95,6 +108,7 @@ fun HomeScreen(
     var transactionToDelete: String? by remember { mutableStateOf(null) }
     var setMainTextColor = Color(0xFF6F6B61)
     var setMainColor = Color(0xFFEFDCB2)
+    val scope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -108,6 +122,7 @@ fun HomeScreen(
         )
 
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 TopAppBar(
                     title = {
@@ -125,6 +140,39 @@ fun HomeScreen(
                         actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     actions = {
+                        // 測試 Snackbar 按鈕（僅用於測試，之後可以移除）
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        message = "✅ 這是成功訊息的 Snackbar 測試！",
+                                        duration = SnackbarDuration.Short
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = "測試成功 Snackbar",
+                                tint = Color(0xFF4CAF50) // 綠色表示成功
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        message = "❌ 這是錯誤訊息的 Snackbar 測試！",
+                                        duration = SnackbarDuration.Long
+                                    )
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Error,
+                                contentDescription = "測試錯誤 Snackbar",
+                                tint = Color(0xFFE53935) // 紅色表示錯誤
+                            )
+                        }
                         IconButton(onClick = { showMenu = !showMenu }) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
@@ -137,6 +185,40 @@ fun HomeScreen(
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                         ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "測試 Snackbar（成功）",
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    showMenu = false
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = "✅ 測試成功！這是成功訊息的 Snackbar",
+                                            duration = SnackbarDuration.Short
+                                        )
+                                    }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "測試 Snackbar（錯誤）",
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    showMenu = false
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = "❌ 測試錯誤！這是錯誤訊息的 Snackbar",
+                                            duration = SnackbarDuration.Long
+                                        )
+                                    }
+                                }
+                            )
                             DropdownMenuItem(
                                 text = {
                                     Text(
@@ -337,6 +419,32 @@ fun TransactionCard(
     onClick: () -> Unit = {},  // 點擊事件回呼
     onLongClick: () -> Unit = {}  // 長按事件回呼
 ) {
+    // 震動反饋
+    val hapticFeedback = LocalHapticFeedback.current
+    
+    // 長按狀態管理
+    var isLongPressed by remember { mutableStateOf(false) }
+    
+    // 長按時的縮放動畫
+    val scale by animateFloatAsState(
+        targetValue = if (isLongPressed) 0.95f else 1f,
+        animationSpec = tween(durationMillis = 150),
+        label = "cardScale"
+    )
+    
+    // 處理長按事件
+    val scope = rememberCoroutineScope()
+    val handleLongClick: () -> Unit = {
+        isLongPressed = true
+        // 觸發震動反饋（長按類型）
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+        onLongClick()
+        // 延遲重置狀態，讓用戶看到視覺反饋
+        scope.launch {
+            kotlinx.coroutines.delay(1000) // 1 秒後恢復視覺效果
+            isLongPressed = false
+        }
+    }
     // 格式化日期時間
     val transactionDate: Long = DateUtils.convertDateToLong(transaction.date)
     val date: java.util.Date = java.util.Date(transactionDate)
@@ -377,20 +485,29 @@ fun TransactionCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
+            .scale(scale) // 長按時縮放效果
             .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick
+                onClick = {
+                    isLongPressed = false
+                    onClick()
+                },
+                onLongClick = handleLongClick
             )
             .border(
-                width = 2.dp,
-                color = Color.Black,
+                width = if (isLongPressed) 3.dp else 2.dp, // 長按時邊框變粗
+                color = if (isLongPressed) Color(0xFFE53935) else Color.Black, // 長按時邊框變紅色
                 shape = RoundedCornerShape(8.dp)
             ),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFFEFDCB2).copy(alpha = 0.9f)
+            containerColor = if (isLongPressed) 
+                Color(0xFFFFEBEE).copy(alpha = 0.95f) // 長按時背景變淺紅色
+            else 
+                Color(0xFFEFDCB2).copy(alpha = 0.9f)
         ),
         shape = RoundedCornerShape(8.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (isLongPressed) 8.dp else 0.dp // 長按時提升陰影
+        )
     ) {
         Column(
             modifier = Modifier
@@ -463,7 +580,9 @@ fun TransactionCard(
 @Composable
 private fun HomeScreenPreviewEmpty() {
     My_MoneyTheme {
-        HomeScreen()
+        HomeScreen(
+            snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+        )
     }
 }
 
@@ -509,6 +628,9 @@ private fun HomeScreenPreviewWithTransactions() {
                 date = System.currentTimeMillis() - 172800000
             )
         )
-        HomeScreen(homeTransactions = sampleTransactions)
+        HomeScreen(
+            homeTransactions = sampleTransactions,
+            snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
+        )
     }
 }

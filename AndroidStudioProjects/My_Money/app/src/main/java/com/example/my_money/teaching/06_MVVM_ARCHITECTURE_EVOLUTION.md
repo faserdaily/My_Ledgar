@@ -136,7 +136,7 @@ Screen ↔ Route ↔ ViewModel ↔ Repository ↔ Model
 ### 為什麼選擇中級？
 1. ✅ 需要處理 Firestore 複雜性
 2. ✅ 有多個數據源（Firestore、UserSession、SharedPreferences）
-3. ✅ 需要處理 Android API（Toast、Context、Navigation）
+3. ✅ 需要處理 Android API（Snackbar、Context、Navigation）
 4. ✅ 應用規模適中（中型應用）
 5. ✅ 易於測試和維護
 

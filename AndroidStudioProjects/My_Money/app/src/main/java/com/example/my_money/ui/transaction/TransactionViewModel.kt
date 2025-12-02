@@ -119,7 +119,7 @@ class TransactionViewModel(
                     updateUiState { currentState: TransactionUiState ->
                         currentState.copy(
                             isLoading = false,
-                            error = "找不到該交易"
+                            error = "找不到該交易，可能已被刪除"
                         )
                     }
                 }
@@ -127,7 +127,7 @@ class TransactionViewModel(
                 updateUiState { currentState: TransactionUiState ->
                     currentState.copy(
                         isLoading = false,
-                        error = "載入交易失敗：${e.message}"
+                        error = "無法載入交易資料，請檢查網絡連接後重試"
                     )
                 }
             }
@@ -525,7 +525,7 @@ class TransactionViewModel(
                         updateUiState { currentState: TransactionUiState ->
                             currentState.copy(
                                 isSaving = false,
-                                error = "交易更新失敗，請重試"
+                                error = "無法更新交易，請檢查網絡連接後重試"
                             )
                         }
                     }
@@ -571,7 +571,7 @@ class TransactionViewModel(
                         updateUiState { currentState: TransactionUiState ->
                             currentState.copy(
                                 isSaving = false,
-                                error = "交易新增失敗，請重試"
+                                error = "無法新增交易，請檢查網絡連接後重試"
                             )
                         }
                     }
@@ -580,10 +580,21 @@ class TransactionViewModel(
                 updateUiState { currentState: TransactionUiState ->
                     currentState.copy(
                         isSaving = false,
-                        error = "發生錯誤: ${e.message}"
+                        error = "操作失敗，請檢查網絡連接後重試"
                     )
                 }
             }
+        }
+    }
+    
+    /**
+     * 清除錯誤訊息
+     * 
+     * 功能：清除 UI 狀態中的錯誤訊息
+     */
+    fun clearError(): Unit {
+        updateUiState { currentState: TransactionUiState ->
+            currentState.copy(error = null)
         }
     }
     

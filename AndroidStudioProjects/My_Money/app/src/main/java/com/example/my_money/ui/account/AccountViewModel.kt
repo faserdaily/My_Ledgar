@@ -56,7 +56,7 @@ class AccountViewModel : ViewModel() {
                 updateUiState { currentState: AccountUiState ->
                     currentState.copy(
                         isLoading = false,
-                        error = "加載帳戶失敗: ${e.message}"
+                        error = "無法載入帳戶資料，請檢查網絡連接後重試"
                     )
                 }
             }
@@ -280,7 +280,7 @@ class AccountViewModel : ViewModel() {
                     updateUiState { currentState: AccountUiState ->
                         currentState.copy(
                             isSaving = false,
-                            error = "帳戶操作失敗，請重試"
+                            error = "無法儲存帳戶，請檢查網絡連接後重試"
                         )
                     }
                 }
@@ -288,7 +288,7 @@ class AccountViewModel : ViewModel() {
                 updateUiState { currentState: AccountUiState ->
                     currentState.copy(
                         isSaving = false,
-                        error = "發生錯誤: ${e.message}"
+                        error = "操作失敗，請檢查網絡連接後重試"
                     )
                 }
             }
@@ -342,7 +342,7 @@ class AccountViewModel : ViewModel() {
                     updateUiState { currentState: AccountUiState ->
                         currentState.copy(
                             isDeleting = false,
-                            error = "帳戶刪除失敗，請重試",
+                            error = "無法刪除帳戶，請檢查網絡連接後重試",
                             showDeleteConfirmDialog = false,
                             accountToDelete = null
                         )
@@ -352,12 +352,23 @@ class AccountViewModel : ViewModel() {
                 updateUiState { currentState: AccountUiState ->
                     currentState.copy(
                         isDeleting = false,
-                        error = "刪除失敗: ${e.message}",
+                        error = "無法刪除帳戶，請檢查網絡連接後重試",
                         showDeleteConfirmDialog = false,
                         accountToDelete = null
                     )
                 }
             }
+        }
+    }
+    
+    /**
+     * 清除錯誤訊息
+     * 
+     * 功能：清除 UI 狀態中的錯誤訊息
+     */
+    fun clearError(): Unit {
+        updateUiState { currentState: AccountUiState ->
+            currentState.copy(error = null)
         }
     }
     

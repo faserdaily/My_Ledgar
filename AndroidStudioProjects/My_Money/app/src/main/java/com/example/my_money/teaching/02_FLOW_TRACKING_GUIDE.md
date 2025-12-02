@@ -307,14 +307,14 @@
 
 ```
 【橋接層】登入成功回呼被觸發 - 帳號: "user123"
-【橋接層】顯示 Toast: "登入成功！歡迎 user123"
+【橋接層】顯示 Snackbar: "登入成功！歡迎 user123"
 ```
 
 **發生位置：** `LoginRoute.kt` - `onLoginSuccess` lambda
 
 **說明：**
 - Route 接收登入成功回呼
-- 顯示 Toast 訊息
+- 顯示 Snackbar 訊息
 
 ---
 

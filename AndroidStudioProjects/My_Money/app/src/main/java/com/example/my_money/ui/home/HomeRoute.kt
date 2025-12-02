@@ -2,10 +2,15 @@ package com.example.my_money.ui.home
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
 import com.example.my_money.data.UserSession
 import com.example.my_money.data.models.Transaction
+import kotlinx.coroutines.launch
 
 // ============================================================================
 // HomeRoute
@@ -46,13 +51,32 @@ fun HomeRoute(
         }
     )
     
+    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    
     // 每次進入首頁時刷新交易列表（確保顯示最新的交易）
     LaunchedEffect(Unit) {
         homeViewModel.refreshTransactions()
     }
     
+    // 監聽錯誤訊息並顯示 Snackbar
+    LaunchedEffect(homeViewModel.errorMessage) {
+        val error: String? = homeViewModel.errorMessage
+        if (error != null) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = error,
+                    duration = SnackbarDuration.Long
+                )
+                // 顯示後清除錯誤狀態
+                homeViewModel.clearError()
+            }
+        }
+    }
+    
     HomeScreen(
         homeTransactions = homeViewModel.transactions,
+        snackbarHostState = snackbarHostState,
         getCategoryName = { categoryId: String -> homeViewModel.getCategoryName(categoryId) },
         onNavigateToDetails = onNavigateToDetails,
         onNavigateToAccount = onNavigateToAccount,

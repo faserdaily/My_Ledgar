@@ -2,16 +2,19 @@ package com.example.my_money.ui.login
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import android.content.Context
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
+import kotlinx.coroutines.launch
 
 // ============================================================================
 // LoginRoute
@@ -35,7 +38,9 @@ fun LoginRoute(
     onCalculator: () -> Unit,
     loginViewModel: LoginViewModel = viewModel()
 ) {
-    val context: Context = LocalContext.current as Context  // Context：Android 上下文，用於顯示 Toast
+    val context: Context = LocalContext.current as Context  // Context：Android 上下文，用於 Google Sign-In
+    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     // ========================================================================
     // Google Sign-In SDK 初始化和調用
@@ -65,30 +70,55 @@ fun LoginRoute(
                 loginViewModel.onGoogleSignInClick(
                     idToken = account.idToken!!,
                     onSuccess = { displayName ->
-                        Toast.makeText(context, "Google 登入成功！歡迎 $displayName", Toast.LENGTH_SHORT).show()
-                        onLogin()
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                message = "Google 登入成功！歡迎 $displayName",
+                                duration = SnackbarDuration.Short
+                            )
+                            // Snackbar 顯示完成後再導航（延遲一小段時間確保用戶看到訊息）
+                            kotlinx.coroutines.delay(500) // 等待 0.5 秒讓用戶看到訊息
+                            onLogin()
+                        }
                     },
                     onError = { error ->
-                        Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+                        scope.launch {
+                            snackbarHostState.showSnackbar(
+                                message = error,
+                                duration = SnackbarDuration.Long
+                            )
+                        }
                     }
                 )
             }
         } catch (e: ApiException) {
-            Toast.makeText(context, "Google 登入失敗：${e.message}", Toast.LENGTH_SHORT).show()
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = "Google 登入失敗，請檢查網絡連接後重試",
+                    duration = SnackbarDuration.Long
+                )
+            }
         }
     }
     
     LoginScreen(
         loginUiState = loginViewModel.uiState,
+        snackbarHostState = snackbarHostState,
         onAccountChanged = { newValue: String -> loginViewModel.onAccountChanged(newValue) },
         onPasswordChanged = { newValue: String -> loginViewModel.onPasswordChanged(newValue) },
         onTogglePasswordVisibility = { loginViewModel.togglePasswordVisibility() },
         onLoginClick = {
             val onLoginSuccess: (String) -> Unit = { account: String ->
-                // 登入成功，顯示 Toast
-                Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
-                // 導航到主頁面
-                onLogin()
+                // 登入成功，顯示 Snackbar
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = "登入成功！歡迎 $account",
+                        duration = SnackbarDuration.Short
+                    )
+                    // Snackbar 顯示完成後再導航（延遲一小段時間確保用戶看到訊息）
+                    kotlinx.coroutines.delay(500) // 等待 0.5 秒讓用戶看到訊息
+                    // 導航到主頁面
+                    onLogin()
+                }
             }
             loginViewModel.onLoginClick(onLoginSuccess)
         },
@@ -100,10 +130,16 @@ fun LoginRoute(
         onDeleteAllUsersClick = { loginViewModel.showDeleteAllUsersDialog() },
         onConfirmDeleteAllUsers = {
             val onDeleteSuccess: (Int) -> Unit = { deleteCount: Int ->
-                if (deleteCount > 0) {
-                    Toast.makeText(context, "已刪除 $deleteCount 個帳號", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(context, "沒有帳號需要刪除", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    val message: String = if (deleteCount > 0) {
+                        "已刪除 $deleteCount 個帳號"
+                    } else {
+                        "沒有帳號需要刪除"
+                    }
+                    snackbarHostState.showSnackbar(
+                        message = message,
+                        duration = SnackbarDuration.Short
+                    )
                 }
             }
             loginViewModel.onDeleteAllUsersClick(onDeleteSuccess)
@@ -116,7 +152,12 @@ fun LoginRoute(
         },
         onFacebookSignInClick = {
             // TODO: 實現 Facebook Sign-In 邏輯
-            Toast.makeText(context, "Facebook 登入功能開發中...", Toast.LENGTH_SHORT).show()
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = "Facebook 登入功能開發中...",
+                    duration = SnackbarDuration.Short
+                )
+            }
         },
         onCalculatorClick = { onCalculator() }
     )

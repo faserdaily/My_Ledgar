@@ -18,7 +18,11 @@ Button(onClick = onLoginClick) { Text("登入") }
 // ========== 第 2 步：LoginRoute 中的 onLoginClick 被調用 ==========
 onLoginClick = {
     loginViewModel.onLoginClick { account ->
-        Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            snackbarHostState.showSnackbar("登入成功！歡迎 $account")
+            delay(500)
+            onLogin()
+        }
         onLogin()  // 導航到首頁
     }
 }
@@ -90,7 +94,11 @@ fun loginUser(account: String, password: String): User? {
 onLoginSuccess(user.account)  // 調用 LoginRoute 傳入的回調
 
 // ========== 第 6 步：LoginRoute 中的回調被調用 ==========
-Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
+scope.launch {
+    snackbarHostState.showSnackbar("登入成功！歡迎 $account")
+    delay(500)
+    onLogin()
+}
 onLogin()  // 導航到首頁
 
 // ========== 第 7 步：AppNavHost 中的導航被執行 ==========
@@ -186,7 +194,11 @@ fun LoginRoute(
             loginViewModel.onLoginClick { account ->
                 // ViewModel 調用這個回調 ↓
                 // Route 層處理結果 ↓
-                Toast.makeText(context, "登入成功！", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    snackbarHostState.showSnackbar("登入成功！")
+                    delay(500)
+                    onLogin()
+                }
                 onLogin()  // 導航
             }
         },
@@ -242,15 +254,18 @@ fun LoginRoute(
     // Google Sign-In 是 Android 特定 API
     // 應該在 Route 層初始化，不應該在 Screen 層
     
-    // ========== Android API 3：Toast ==========
+    // ========== Android API 3：Snackbar ==========
     LoginScreen(
         loginUiState = uiState,
         onLoginClick = {
             loginViewModel.onLoginClick { account ->
-                // Toast 是 Android 特定 API
+                // Snackbar 是 Android 特定 API
                 // 應該在 Route 層顯示，不應該在 Screen 層
-                Toast.makeText(context, "登入成功！", Toast.LENGTH_SHORT).show()
-                onLogin()
+                scope.launch {
+                    snackbarHostState.showSnackbar("登入成功！")
+                    delay(500)
+                    onLogin()
+                }
             }
         },
         // ...
@@ -283,7 +298,7 @@ fun LoginRoute(
    ↓
 6. Route 層回調被執行
    ├─ 可能調用 ViewModel 方法
-   ├─ 可能顯示 Toast
+   ├─ 可能顯示 Snackbar
    ├─ 可能導航到其他頁面
    └─ 可能初始化 Android API
    ↓
@@ -316,7 +331,7 @@ fun LoginRoute(
 │  ✅ 創建 ViewModel                                           │
 │  ✅ 獲取 UI 狀態                                             │
 │  ✅ 創建回調橋樑                                             │
-│  ✅ 處理 Android API（Context、Toast、Google Sign-In）      │
+│  ✅ 處理 Android API（Context、Snackbar、Google Sign-In）      │
 │  ✅ 管理導航回調                                             │
 │  ❌ 定義 UI 佈局                                             │
 │  ❌ 處理用戶輸入                                             │
@@ -332,7 +347,7 @@ fun LoginRoute(
 │  ❌ 創建 ViewModel                                           │
 │  ❌ 獲取 Context                                             │
 │  ❌ 初始化 Android API                                       │
-│  ❌ 顯示 Toast                                               │
+│  ❌ 顯示 Snackbar                                               │
 └────────────────────────┬────────────────────────────────────┘
                          │
                          ↓
@@ -707,7 +722,7 @@ fun onLoginClick(onLoginSuccess: (String) -> Unit) {
 | 層級 | 文件 | 職責 | 例子 |
 |------|------|------|------|
 | **UI 層** | LoginScreen.kt | 純 UI，無業務邏輯 | 顯示輸入框、按鈕 |
-| **橋接層** | LoginRoute.kt | 連接 Navigation 和 UI | 創建 ViewModel、處理 Toast |
+| **橋接層** | LoginRoute.kt | 連接 Navigation 和 UI | 創建 ViewModel、處理 Snackbar |
 | **業務邏輯層** | LoginViewModel.kt | 管理狀態、處理邏輯 | 驗證輸入、調用 Repository |
 | **狀態容器** | LoginUiState.kt | 定義 UI 狀態 | 帳號、密碼、錯誤訊息 |
 

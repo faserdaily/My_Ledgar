@@ -100,7 +100,7 @@ LoginScreen 顯示新的帳號值
 - **可維護性**：修改一層不影響其他層
 
 ### 2. 為什麼 LoginRoute 和 LoginScreen 分離？
-- **LoginRoute**：處理 ViewModel 取得、導航邏輯、Android 特定 API（Toast）
+- **LoginRoute**：處理 ViewModel 取得、導航邏輯、Android 特定 API（Snackbar）
 - **LoginScreen**：純 UI 組件，可重用、可測試
 - **好處**：`LoginScreen` 可以在不同場景使用（測試、預覽）
 

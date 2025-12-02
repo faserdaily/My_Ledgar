@@ -104,6 +104,12 @@
     - 數據持久化
     - UI 交互流程
 
+17. **[17_UX_IMPROVEMENTS.md](./17_UX_IMPROVEMENTS.md)** - 🎨 UX 改進指南
+    - Snackbar 統一使用（取代 Toast）
+    - 錯誤訊息優化原則
+    - 長按刪除視覺提示（震動、高亮、動畫）
+    - 實作範例和最佳實踐
+
 ---
 
 ## 🎓 推薦學習順序
@@ -151,6 +157,7 @@
 - [04_HOME_SCREEN_PROGRESS.md](./04_HOME_SCREEN_PROGRESS.md) - 首頁
 - [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md) - Google 登入
 - [16_Transaction_rule.md](./16_Transaction_rule.md) - 💰 交易功能完整邏輯
+- [17_UX_IMPROVEMENTS.md](./17_UX_IMPROVEMENTS.md) - 🎨 UX 改進指南
 
 ### 代碼規範
 - [07_VIEWMODEL_NAMING_REFACTOR.md](./07_VIEWMODEL_NAMING_REFACTOR.md) - 命名規則
@@ -188,11 +195,11 @@ A: 參考 [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md)。
 | 入門必讀 | 2 | MVVM 基本概念、架構進化 |
 | 深入理解 | 3 | 流程追蹤、ViewModel 教學 |
 | 實務開發 | 3 | **App 開發流程、功能開發、登入開發** |
-| 功能實作 | 3 | Firestore、首頁、Google 登入 |
+| 功能實作 | 4 | Firestore、首頁、Google 登入、UX 改進 |
 | 代碼規範 | 1 | ViewModel 命名規則 |
 | 架構和數據設計 | 3 | Navigation、ViewModel 命名重構、數據模型 |
 | 功能邏輯說明 | 1 | 交易功能完整邏輯 |
-| **總計** | **16** | **完整的教學文檔體系** |
+| **總計** | **17** | **完整的教學文檔體系** |
 
 ---
 
@@ -215,6 +222,14 @@ A: 參考 [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md)。
 ## 📝 更新日誌
 
 ### 2025-01-XX（最新）
+- ✅ 添加 **17_UX_IMPROVEMENTS.md** - UX 改進指南
+- ✅ 統一使用 Snackbar 取代 Toast
+- ✅ 優化所有錯誤訊息文字
+- ✅ 實作長按刪除視覺提示（震動、高亮、動畫）
+- ✅ 更新相關教學檔中的 Toast 說明改為 Snackbar
+- ✅ 更新 README.md 索引和文檔統計
+
+### 2025-01-XX
 - ✅ 添加 **16_Transaction_rule.md** - 交易功能完整邏輯說明
 - ✅ 包含交易數據模型、業務流程、驗證規則、狀態管理等完整說明
 - ✅ 更新 README.md 索引和文檔統計
@@ -247,5 +262,5 @@ A: 參考 [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md)。
 ---
 
 **最後更新**：2025-01-XX  
-**版本**：1.3  
-**文檔總數**：16 個
+**版本**：1.4  
+**文檔總數**：17 個

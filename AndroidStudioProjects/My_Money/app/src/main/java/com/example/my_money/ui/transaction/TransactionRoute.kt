@@ -2,12 +2,15 @@ package com.example.my_money.ui.transaction
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import android.content.Context
-import android.widget.Toast
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
 import com.example.my_money.data.UserSession
+import kotlinx.coroutines.launch
 
 // ============================================================================
 // TransactionRoute
@@ -61,8 +64,9 @@ fun TransactionRoute(
         }
     )
     
-    /** Android Context，用於顯示 Toast 通知 */
-    val context: Context = LocalContext.current
+    // Snackbar 狀態管理
+    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     
     // 如果是編輯模式，載入交易資料
     LaunchedEffect(transactionId) {
@@ -71,8 +75,24 @@ fun TransactionRoute(
         }
     }
     
+    // 監聽錯誤訊息並顯示 Snackbar
+    LaunchedEffect(transactionViewModel.uiState.error) {
+        val error: String? = transactionViewModel.uiState.error
+        if (error != null) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = error,
+                    duration = SnackbarDuration.Long
+                )
+                // 顯示後清除錯誤狀態
+                transactionViewModel.clearError()
+            }
+        }
+    }
+    
     TransactionScreen(
         transactionUiState = transactionViewModel.uiState,
+        snackbarHostState = snackbarHostState,
         onAmountChanged = { newValue: String ->
             transactionViewModel.onAmountChanged(newValue)
         },
@@ -102,8 +122,16 @@ fun TransactionRoute(
             val successMessage: String = if (isEditing) "交易更新成功！" else "交易新增成功！"
             
             val onSubmitSuccess: () -> Unit = {
-                Toast.makeText(context, successMessage, Toast.LENGTH_SHORT).show()
-                onSuccess()
+                scope.launch {
+                    // 顯示 Snackbar 並等待顯示完成
+                    snackbarHostState.showSnackbar(
+                        message = successMessage,
+                        duration = SnackbarDuration.Short
+                    )
+                    // Snackbar 顯示完成後再導航（延遲一小段時間確保用戶看到訊息）
+                    kotlinx.coroutines.delay(500) // 等待 0.5 秒讓用戶看到訊息
+                    onSuccess()
+                }
             }
             
             transactionViewModel.onSubmitClick(onSubmitSuccess)

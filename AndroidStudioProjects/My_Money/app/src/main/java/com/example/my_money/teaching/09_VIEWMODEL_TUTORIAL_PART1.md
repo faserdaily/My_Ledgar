@@ -196,7 +196,7 @@ class LoginViewModel(
 **職責：**
 - 連接 Navigation 層和 UI 層
 - 創建 ViewModel 實例
-- 處理 Android 特定 API（Toast、Context 等）
+- 處理 Android 特定 API（Snackbar、Context 等）
 - 連接 ViewModel 狀態與 Screen 組件
 - 管理導航回調
 
@@ -271,8 +271,12 @@ fun LoginRoute(
             // 用戶點擊登入按鈕時，調用 ViewModel 的登入方法
             loginViewModel.onLoginClick { account ->
                 // 登入成功後的回調（由 ViewModel 調用）
-                // 在這裡顯示 Toast（Android 特定 API）
-                Toast.makeText(context, "登入成功！歡迎 $account", Toast.LENGTH_SHORT).show()
+                // 在這裡顯示 Snackbar（Android 特定 API）
+                scope.launch {
+                    snackbarHostState.showSnackbar("登入成功！歡迎 $account")
+                    delay(500)
+                    onLogin()
+                }
                 // 調用導航回調，導航到首頁
                 onLogin()
             }
@@ -333,7 +337,7 @@ fun LoginRoute(
 | 創建 ViewModel | ✅ | ❌ |
 | 獲取 Android Context | ✅ | ❌ |
 | 初始化 Android API | ✅ | ❌ |
-| 顯示 Toast | ✅ | ❌ |
+| 顯示 Snackbar | ✅ | ❌ |
 | 管理導航 | ✅ | ❌ |
 | 定義 UI 佈局 | ❌ | ✅ |
 | 接收狀態 | ✅ | ✅ |

@@ -21,6 +21,8 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -68,6 +70,7 @@ val buttonList = listOf(
 fun Calculator(
     modifier: Modifier = Modifier,
     calculatorViewModel: CalculatorViewModel,           // CalculatorViewModel 實例，包含 uiState
+    snackbarHostState: SnackbarHostState,               // Snackbar 狀態管理
     onNavigateBack: (() -> Unit)? = null,
     backgroundColor: Color = CalculatorBackgroundColor
 ) {
@@ -92,6 +95,7 @@ fun Calculator(
                 )
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = backgroundColor
     ) { paddingValues ->
         CalculatorLayout(

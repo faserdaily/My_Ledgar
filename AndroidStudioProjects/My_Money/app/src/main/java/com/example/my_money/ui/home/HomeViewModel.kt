@@ -70,7 +70,7 @@ class HomeViewModel(
                 }
                 transactions = userTransactions
             } catch (e: Exception) {
-                errorMessage = "載入交易列表失敗：${e.message}"
+                errorMessage = "無法載入交易列表，請檢查網絡連接後重試"
             } finally {
                 isLoading = false
             }
@@ -169,11 +169,20 @@ class HomeViewModel(
                     // 刪除成功後刷新交易列表
                     loadTransactions()
                 } else {
-                    errorMessage = "刪除交易失敗"
+                    errorMessage = "無法刪除交易，請檢查網絡連接後重試"
                 }
             } catch (e: Exception) {
-                errorMessage = "刪除交易失敗：${e.message}"
+                errorMessage = "無法刪除交易，請檢查網絡連接後重試"
             }
         }
+    }
+    
+    /**
+     * 清除錯誤訊息
+     * 
+     * 功能：清除錯誤訊息狀態
+     */
+    fun clearError(): Unit {
+        errorMessage = null
     }
 }

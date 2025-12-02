@@ -1,8 +1,14 @@
 package com.example.my_money.ui.account
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarDuration
+import kotlinx.coroutines.launch
 
 // ============================================================================
 // AccountRoute
@@ -20,9 +26,27 @@ fun AccountRoute(
     modifier: Modifier = Modifier
 ) {
     val accountViewModel: AccountViewModel = viewModel()
+    val snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    
+    // 監聽錯誤訊息並顯示 Snackbar
+    LaunchedEffect(accountViewModel.uiState.error) {
+        val error: String? = accountViewModel.uiState.error
+        if (error != null) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    message = error,
+                    duration = SnackbarDuration.Long
+                )
+                // 顯示後清除錯誤狀態
+                accountViewModel.clearError()
+            }
+        }
+    }
     
     AccountScreen(
         accountUiState = accountViewModel.uiState,
+        snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onAccountNameChanged = accountViewModel::onAccountNameChanged,
         onAccountTypeChanged = accountViewModel::onAccountTypeChanged,

@@ -202,8 +202,8 @@ Firestore 數據庫
    ```
 
 4. **處理結果**
-   - 成功：顯示 Toast → 調用 `onSuccess()` 返回首頁
-   - 失敗：更新 `error` 狀態 → 顯示錯誤訊息
+   - 成功：顯示 Snackbar → 延遲 500ms → 調用 `onSuccess()` 返回首頁
+   - 失敗：更新 `error` 狀態 → LaunchedEffect 監聽並顯示 Snackbar 錯誤訊息
 
 ---
 

@@ -72,6 +72,7 @@ import com.example.my_money.data.models.AccountType
 @Composable
 fun AccountScreen(
     accountUiState: AccountUiState,                     // AccountViewModel 的 UI 狀態
+    snackbarHostState: SnackbarHostState,              // Snackbar 狀態管理
     onNavigateBack: () -> Unit,
     onAccountNameChanged: (String) -> Unit,
     onAccountTypeChanged: (AccountType) -> Unit,
@@ -87,7 +88,6 @@ fun AccountScreen(
     onConfirmDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
     var showAccountTypeDropdown by remember { mutableStateOf(false) }
     var showCurrencyDropdown by remember { mutableStateOf(false) }
 

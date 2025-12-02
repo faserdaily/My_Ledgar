@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -85,6 +87,7 @@ private val ButtonFontSize: Int = 16  // 按鈕字體大小
 @Composable
 fun TransactionScreen(
     transactionUiState: TransactionUiState,
+    snackbarHostState: SnackbarHostState,
     onAmountChanged: (String) -> Unit,
     onTypeChanged: (TransactionType) -> Unit,
     onCategorySelected: (Category) -> Unit,
@@ -117,6 +120,7 @@ fun TransactionScreen(
                 )
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = TransactionBackgroundColor
     ) { paddingValues ->
         Box(
@@ -724,6 +728,7 @@ private fun TransactionScreenPreview() {
     My_MoneyTheme {
         TransactionScreen(
             transactionUiState = TransactionUiState(),
+            snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() },
             onAmountChanged = {},
             onTypeChanged = {},
             onCategorySelected = {},

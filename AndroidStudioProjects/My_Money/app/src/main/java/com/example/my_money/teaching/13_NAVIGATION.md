@@ -287,7 +287,7 @@ composable(AppDestination.Login.route) {
 **特點：**
 - ✅ 取得 ViewModel 實例
 - ✅ 處理導航回呼
-- ✅ 處理 Android 特定 API（如 Toast、Context）
+- ✅ 處理 Android 特定 API（如 Snackbar、Context）
 - ✅ 連接 ViewModel 狀態與 Screen 組件
 
 **範例：**
@@ -307,7 +307,11 @@ fun LoginRoute(
         onPasswordChanged = viewModel::onPasswordChanged,
         onLoginClick = { 
             viewModel.onLoginClick { account ->
-                Toast.makeText(context, "登入成功！", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    snackbarHostState.showSnackbar("登入成功！")
+                    delay(500)
+                    onLogin()
+                }
                 onLogin()  // 觸發導航
             }
         },

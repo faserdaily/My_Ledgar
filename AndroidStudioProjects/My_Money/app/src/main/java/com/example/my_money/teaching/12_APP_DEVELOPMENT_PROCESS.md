@@ -471,7 +471,11 @@ fun TransactionRoute(
         onAccountSelected = { transactionViewModel.onAccountSelected(it) },
         onAddClick = { onSuccess ->
             transactionViewModel.onAddClick {
-                Toast.makeText(context, "交易新增成功", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    snackbarHostState.showSnackbar("交易新增成功！")
+                    delay(500)
+                    onNavigateBack?.invoke()
+                }
                 onNavigateBack?.invoke()
             }
         },

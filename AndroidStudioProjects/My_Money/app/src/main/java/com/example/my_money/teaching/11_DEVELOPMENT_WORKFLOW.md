@@ -45,12 +45,16 @@
 
 ### 原則 2：ViewModel 方法可以逐步添加
 
-不需要一開始就完整實現所有方法。可以先用 Toast 或空 lambda，後來再補充。
+不需要一開始就完整實現所有方法。可以先用 Snackbar 或空 lambda，後來再補充。
 
 **實務做法：**
 ```kotlin
-// 第 1 步：Route 中先用 Toast
-onAmountChanged = { Toast.makeText(context, "金額改變", Toast.LENGTH_SHORT).show() }
+// 第 1 步：Route 中先用 Snackbar（或空 lambda）
+onAmountChanged = { 
+    scope.launch {
+        snackbarHostState.showSnackbar("金額改變")
+    }
+}
 
 // 第 2 步：後來補寫 ViewModel 方法
 fun onAmountChanged(newAmount: String) {
@@ -327,7 +331,7 @@ class TransactionViewModel : ViewModel() {
 ```
 第 1 步：快速設計 UiState（主要字段）
     ↓
-第 2 步：寫 Screen 雛形，回調先用 Toast
+第 2 步：寫 Screen 雛形，回調先用 Snackbar（或空 lambda）
     ↓
 第 3 步：補充遺漏的狀態（例如驗證錯誤）
     ↓
