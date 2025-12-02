@@ -49,8 +49,11 @@ data class TransactionUiState(
     /** 所有可用的交易分類列表 */
     val categories: List<Category> = emptyList(),
     
-    /** 所有可用的帳戶列表 */
+    /** 所有可用的帳戶列表（完整列表） */
     val accounts: List<Account> = emptyList(),
+    
+    /** 根據付款方式過濾後的可用帳戶列表 */
+    val availableAccounts: List<Account> = emptyList(),
     
     /** 所有可用的付款方式列表 */
     val availablePaymentMethods: List<PaymentMethod> = PaymentMethod.values(),
@@ -77,7 +80,13 @@ data class TransactionUiState(
     val amountError: String? = null,
     
     /** 分類欄位的驗證錯誤信息（null 表示無錯誤） */
-    val categoryError: String? = null
+    val categoryError: String? = null,
+    
+    /** 付款方式欄位的驗證錯誤信息（null 表示無錯誤） */
+    val paymentMethodError: String? = null,
+    
+    /** 帳戶欄位的驗證錯誤信息（null 表示無錯誤，用於提示用戶創建對應類型的帳戶） */
+    val accountError: String? = null
 ) {
     companion object {
         /**

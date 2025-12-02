@@ -2,7 +2,7 @@ package com.example.my_money.data.repositories
 
 import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionType
-import com.google.firebase.Timestamp
+import com.example.my_money.utils.DateUtils
 
 // ============================================================================
 // 交易專用的 Repository (TransactionRepository)
@@ -43,13 +43,7 @@ class TransactionRepository {
         
         // 按交易日期倒序排列（最新的在上面）
         val sortedTransactions: List<Transaction> = userTransactions.sortedByDescending { transaction: Transaction ->
-            // 將交易日期轉換為 Long 時間戳進行比較
-            val transactionDate: Long = when (val dateValue = transaction.date) {
-                is Long -> dateValue
-                is Timestamp -> dateValue.toDate().time
-                else -> 0L
-            }
-            transactionDate
+            DateUtils.convertDateToLong(transaction.date)
         }
         
         return sortedTransactions
@@ -76,7 +70,11 @@ class TransactionRepository {
     // 根據 ID 取得單一交易
     suspend fun getTransaction(id: String): Transaction? {
         val data: Map<String, Any>? = firestoreRepoTransaction.getDocument(collectionName, id)
-        return data?.let { Transaction.fromMap(id, it) }
+        if (data != null) {
+            return Transaction.fromMap(id, data)
+        } else {
+            return null
+        }
     }
 
     // 更新交易（自動更新 updatedAt 時間戳記，transaction.id 不能為 null）

@@ -53,7 +53,11 @@ class ReminderRepository {
     // 根據 ID 取得單一提醒
     suspend fun getReminder(id: String): Reminder? {
         val data: Map<String, Any>? = firestoreRepoReminder.getDocument(collectionName, id)
-        return data?.let { Reminder.fromMap(id, it) }
+        if (data != null) {
+            return Reminder.fromMap(id, data)
+        } else {
+            return null
+        }
     }
 
     // 更新提醒（reminder.id 不能為 null）

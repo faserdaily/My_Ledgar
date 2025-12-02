@@ -44,21 +44,28 @@ object CategoryInitializer {
     // 初始化類別
     suspend fun initializeCategories(): Unit {
         try {
-            // 檢查是否已有類別
+            // 取得現有類別（已去重）
             val existingCategories: List<Category> = categoryRepository.getAllCategories()
             
-            if (existingCategories.isNotEmpty()) {
-                return
-            }
+            // 建立現有類別的鍵值集合（名稱 + 類型）
+            val existingKeys: Set<Pair<String, TransactionType>> = existingCategories.map { category: Category ->
+                Pair(category.name, category.type)
+            }.toSet()
             
-            // 新增支出類別
+            // 新增支出類別（只新增不存在的）
             expenseCategories.forEach { category: Category ->
-                val result: String? = categoryRepository.addCategory(category)
+                val key: Pair<String, TransactionType> = Pair(category.name, category.type)
+                if (!existingKeys.contains(key)) {
+                    val result: String? = categoryRepository.addCategory(category)
+                }
             }
             
-            // 新增收入類別
+            // 新增收入類別（只新增不存在的）
             incomeCategories.forEach { category: Category ->
-                val result: String? = categoryRepository.addCategory(category)
+                val key: Pair<String, TransactionType> = Pair(category.name, category.type)
+                if (!existingKeys.contains(key)) {
+                    val result: String? = categoryRepository.addCategory(category)
+                }
             }
         } catch (e: Exception) {
         }

@@ -55,7 +55,8 @@ class MainActivity : ComponentActivity() {
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Android 11+ (API 30+)
-            window.insetsController?.let { controller: WindowInsetsController ->
+            val controller: WindowInsetsController? = window.insetsController
+            if (controller != null) {
                 controller.hide(WindowInsetsCompat.Type.navigationBars())
                 controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             }

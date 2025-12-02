@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,8 +30,11 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -59,6 +63,7 @@ import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.ui.theme.My_MoneyTheme
+import com.example.my_money.utils.DateUtils
 import com.google.firebase.Timestamp
 
 // ============================================================================
@@ -82,9 +87,12 @@ fun HomeScreen(
     onNavigateToAddTransaction: () -> Unit = {},
     onNavigateToEditTransaction: (String) -> Unit = {},  // 導航到編輯交易頁面（參數：交易 ID）
     onNavigateToChart: () -> Unit = {},
-    onSignOut: () -> Unit = {}
+    onSignOut: () -> Unit = {},
+    onDeleteTransaction: (String) -> Unit = {}  // 刪除交易回呼（參數：交易 ID）
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+    var transactionToDelete: String? by remember { mutableStateOf(null) }
     var setMainTextColor = Color(0xFF6F6B61)
     var setMainColor = Color(0xFFEFDCB2)
 
@@ -267,11 +275,56 @@ fun HomeScreen(
                             onClick = {
                                 val transactionId: String = transaction.id ?: return@TransactionCard
                                 onNavigateToEditTransaction(transactionId)
+                            },
+                            onLongClick = {
+                                val transactionId: String = transaction.id ?: return@TransactionCard
+                                transactionToDelete = transactionId
+                                showDeleteDialog = true
                             }
                         )
                     }
                 }
             }
+        }
+        
+        // 刪除確認對話框
+        if (showDeleteDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showDeleteDialog = false
+                    transactionToDelete = null
+                },
+                title = {
+                    Text("確認刪除")
+                },
+                text = {
+                    Text("確定要刪除這筆交易嗎？此操作無法復原。")
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val transactionId: String? = transactionToDelete
+                            if (transactionId != null) {
+                                onDeleteTransaction(transactionId)
+                            }
+                            showDeleteDialog = false
+                            transactionToDelete = null
+                        }
+                    ) {
+                        Text("刪除")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showDeleteDialog = false
+                            transactionToDelete = null
+                        }
+                    ) {
+                        Text("取消")
+                    }
+                }
+            )
         }
     }
 }
@@ -281,14 +334,11 @@ fun HomeScreen(
 fun TransactionCard(
     transaction: Transaction,
     getCategoryName: (String) -> String = { it },  // 根據 categoryId 取得分類名稱的函數
-    onClick: () -> Unit = {}  // 點擊事件回呼
+    onClick: () -> Unit = {},  // 點擊事件回呼
+    onLongClick: () -> Unit = {}  // 長按事件回呼
 ) {
     // 格式化日期時間
-    val transactionDate: Long = when (val dateValue = transaction.date) {
-        is Long -> dateValue
-        is Timestamp -> dateValue.toDate().time
-        else -> System.currentTimeMillis()
-    }
+    val transactionDate: Long = DateUtils.convertDateToLong(transaction.date)
     val date: java.util.Date = java.util.Date(transactionDate)
     
     // 星期幾（中文格式：週一、週二等）
@@ -327,7 +377,10 @@ fun TransactionCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
             .border(
                 width = 2.dp,
                 color = Color.Black,

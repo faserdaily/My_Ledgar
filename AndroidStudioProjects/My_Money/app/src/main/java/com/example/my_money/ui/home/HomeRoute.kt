@@ -59,6 +59,7 @@ fun HomeRoute(
         onNavigateToAddTransaction = onNavigateToAddTransaction,
         onNavigateToEditTransaction = onNavigateToEditTransaction,
         onNavigateToChart = onNavigateToChart,
-        onSignOut = onSignOut
+        onSignOut = onSignOut,
+        onDeleteTransaction = { transactionId: String -> homeViewModel.deleteTransaction(transactionId) }
     )
 }

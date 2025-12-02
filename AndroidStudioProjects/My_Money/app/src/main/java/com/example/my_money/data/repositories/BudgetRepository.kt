@@ -50,7 +50,11 @@ class BudgetRepository {
     // 根據 ID 取得單一預算
     suspend fun getBudget(id: String): Budget? {
         val data: Map<String, Any>? = firestoreRepoBudget.getDocument(collectionName, id)
-        return data?.let { Budget.fromMap(id, it) }
+        if (data != null) {
+            return Budget.fromMap(id, data)
+        } else {
+            return null
+        }
     }
 
     // 更新預算（budget.id 不能為 null）

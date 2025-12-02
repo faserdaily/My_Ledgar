@@ -94,6 +94,16 @@
     - 屬性和用途
     - 數據結構設計
 
+16. **[16_Transaction_rule.md](./16_Transaction_rule.md)** - 💰 交易功能完整邏輯說明
+    - 交易數據模型結構
+    - 新增/編輯/刪除交易流程
+    - 表單驗證邏輯
+    - 帳戶與付款方式關聯
+    - 分類與交易類型關聯
+    - 狀態管理機制
+    - 數據持久化
+    - UI 交互流程
+
 ---
 
 ## 🎓 推薦學習順序
@@ -140,6 +150,7 @@
 - [01_FIRESTORE_SETUP.md](./01_FIRESTORE_SETUP.md) - Firestore
 - [04_HOME_SCREEN_PROGRESS.md](./04_HOME_SCREEN_PROGRESS.md) - 首頁
 - [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md) - Google 登入
+- [16_Transaction_rule.md](./16_Transaction_rule.md) - 💰 交易功能完整邏輯
 
 ### 代碼規範
 - [07_VIEWMODEL_NAMING_REFACTOR.md](./07_VIEWMODEL_NAMING_REFACTOR.md) - 命名規則
@@ -180,7 +191,8 @@ A: 參考 [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md)。
 | 功能實作 | 3 | Firestore、首頁、Google 登入 |
 | 代碼規範 | 1 | ViewModel 命名規則 |
 | 架構和數據設計 | 3 | Navigation、ViewModel 命名重構、數據模型 |
-| **總計** | **15** | **完整的教學文檔體系** |
+| 功能邏輯說明 | 1 | 交易功能完整邏輯 |
+| **總計** | **16** | **完整的教學文檔體系** |
 
 ---
 
@@ -202,7 +214,12 @@ A: 參考 [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md)。
 
 ## 📝 更新日誌
 
-### 2025-11-27（最新）
+### 2025-01-XX（最新）
+- ✅ 添加 **16_Transaction_rule.md** - 交易功能完整邏輯說明
+- ✅ 包含交易數據模型、業務流程、驗證規則、狀態管理等完整說明
+- ✅ 更新 README.md 索引和文檔統計
+
+### 2025-11-27
 - ✅ 完成 **teaching 資料夾 MD 檔案審核** - 確保所有代碼示例與實際專案一致
 - ✅ 修正 **09_VIEWMODEL_TUTORIAL_PART1.md** - 更新 LoginRoute 和 LoginScreen 參數名稱
 - ✅ 修正 **10_VIEWMODEL_TUTORIAL_PART2.md** - 更新 HomeRoute 完整代碼示例
@@ -229,6 +246,6 @@ A: 參考 [08_GOOGLE_SIGNIN_GUIDE.md](./08_GOOGLE_SIGNIN_GUIDE.md)。
 
 ---
 
-**最後更新**：2025-11-27  
-**版本**：1.2  
-**文檔總數**：15 個
+**最後更新**：2025-01-XX  
+**版本**：1.3  
+**文檔總數**：16 個

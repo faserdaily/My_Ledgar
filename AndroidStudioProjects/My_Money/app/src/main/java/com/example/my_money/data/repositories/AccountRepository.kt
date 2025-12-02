@@ -69,7 +69,11 @@ class AccountRepository {
     // 根據 ID 取得單一帳戶，不常用
     suspend fun getAccount(id: String): Account? {
         val data: Map<String, Any>? = firestoreRepoAccount.getDocument(collectionName, id)
-        return data?.let { Account.fromMap(id, it) }
+        if (data != null) {
+            return Account.fromMap(id, data)
+        } else {
+            return null
+        }
     }
 
     // 更新帳戶（account.id 不能為 null，檢查唯一性）

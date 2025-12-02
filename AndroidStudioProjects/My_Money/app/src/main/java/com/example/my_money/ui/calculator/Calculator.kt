@@ -97,8 +97,8 @@ fun Calculator(
         CalculatorLayout(
             modifier = modifier.padding(paddingValues),
             backgroundColor = backgroundColor,
-            equationText = calculatorUiState.display,
-            resultText = calculatorUiState.display,
+            equationText = calculatorUiState.equation,
+            resultText = calculatorUiState.result,
             onButtonClick = { calculatorViewModel.onButtonClick(it) }
         )
     }

@@ -11,12 +11,12 @@ package com.example.my_money.ui.calculator
 // ============================================================================
 data class CalculatorUiState(
     // 顯示狀態
-    val display: String = "0",                          // 計算器顯示的數字
+    val equation: String = "",                          // 計算過程（顯示在上方）
+    val result: String = "0",                          // 計算結果（顯示在白色底框）
     
     // 計算狀態
     val previousValue: Double? = null,                  // 上一個輸入的數值
     val currentOperation: String? = null,               // 當前操作（+、-、×、÷）
-    val result: Double? = null,                         // 計算結果
     
     // 輸入狀態
     val isNewNumber: Boolean = true,                    // 是否開始輸入新數字

@@ -146,6 +146,17 @@ sealed class PaymentMethod(
                 com.example.my_money.data.models.AccountType.Other -> listOf(Cash, CreditCard, DigitalWallet, BankTransfer, Other)
             }
         }
+        
+        // 根據付款方式取得對應的帳戶類型列表
+        fun getAccountTypesByPaymentMethod(paymentMethod: PaymentMethod): List<com.example.my_money.data.models.AccountType> {
+            return when (paymentMethod) {
+                Cash -> listOf(com.example.my_money.data.models.AccountType.Cash)
+                CreditCard -> listOf(com.example.my_money.data.models.AccountType.CreditCard)
+                DigitalWallet -> listOf(com.example.my_money.data.models.AccountType.EWallet)
+                BankTransfer -> listOf(com.example.my_money.data.models.AccountType.Bank)
+                Other -> com.example.my_money.data.models.AccountType.values() // 其他可以使用所有帳戶類型
+            }
+        }
     }
 }
 

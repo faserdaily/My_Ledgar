@@ -14,6 +14,7 @@ import com.example.my_money.data.models.TransactionType
 import com.example.my_money.data.repositories.AccountRepository
 import com.example.my_money.data.repositories.CategoryRepository
 import com.example.my_money.data.repositories.TransactionRepository
+import com.example.my_money.utils.DateUtils
 import kotlinx.coroutines.launch
 
 /**
@@ -66,11 +67,10 @@ class TransactionViewModel(
         viewModelScope.launch {
             try {
                 updateUiState { currentState: TransactionUiState ->
-                    val newState: TransactionUiState = currentState.copy(
+                    currentState.copy(
                         isLoading = true,
                         error = null
                     )
-                    newState
                 }
                 
                 val transaction: Transaction? = transactionRepository.getTransaction(transactionId)
@@ -89,14 +89,14 @@ class TransactionViewModel(
                     }
                     
                     // 轉換日期
-                    val transactionDate: Long = when (val dateValue = transaction.date) {
-                        is Long -> dateValue
-                        is com.google.firebase.Timestamp -> dateValue.toDate().time
-                        else -> System.currentTimeMillis()
-                    }
+                    val transactionDate: Long = DateUtils.convertDateToLong(transaction.date)
+                    
+                    // 根據付款方式過濾可用帳戶
+                    val (filteredAccounts: List<Account>, accountError: String?) = 
+                        filterAccountsByPaymentMethod(transaction.paymentMethod, userAccounts)
                     
                     updateUiState { currentState: TransactionUiState ->
-                        val newState: TransactionUiState = currentState.copy(
+                        currentState.copy(
                             editingTransactionId = transactionId,
                             amount = String.format("%.2f", transaction.amount),
                             type = transaction.type,
@@ -109,26 +109,26 @@ class TransactionViewModel(
                             selectedDate = transactionDate,
                             categories = allCategories.filter { it.type == transaction.type },
                             accounts = userAccounts,
+                            availableAccounts = filteredAccounts,
+                            accountError = accountError,
+                            paymentMethodError = if (filteredAccounts.isNotEmpty()) null else accountError,
                             isLoading = false
                         )
-                        newState
                     }
                 } else {
                     updateUiState { currentState: TransactionUiState ->
-                        val newState: TransactionUiState = currentState.copy(
+                        currentState.copy(
                             isLoading = false,
                             error = "找不到該交易"
                         )
-                        newState
                     }
                 }
             } catch (e: Exception) {
                 updateUiState { currentState: TransactionUiState ->
-                    val newState: TransactionUiState = currentState.copy(
+                    currentState.copy(
                         isLoading = false,
                         error = "載入交易失敗：${e.message}"
                     )
-                    newState
                 }
             }
         }
@@ -146,10 +146,7 @@ class TransactionViewModel(
             val expenseCategories: List<Category> = allCategories.filter { it.type == TransactionType.Expense }
             
             updateUiState { currentState: TransactionUiState ->
-                val newState: TransactionUiState = currentState.copy(
-                    categories = expenseCategories
-                )
-                newState
+                currentState.copy(categories = expenseCategories)
             }
         }
     }
@@ -157,18 +154,24 @@ class TransactionViewModel(
     /**
      * 載入當前用戶的帳戶列表
      * 
-     * 功能：從 AccountRepository 獲取當前用戶的所有帳戶
-     * 原理：使用 userId 進行過濾，確保只加載該用戶的帳戶
+     * 功能：從 AccountRepository 獲取當前用戶的所有帳戶，並根據當前付款方式過濾可用帳戶
+     * 原理：使用 userId 進行過濾，確保只加載該用戶的帳戶，然後根據付款方式過濾
      */
     private fun loadAccounts(): Unit {
         viewModelScope.launch {
             val userAccounts: List<Account> = accountRepository.getAccountsByUserId(userId)
             
             updateUiState { currentState: TransactionUiState ->
-                val newState: TransactionUiState = currentState.copy(
-                    accounts = userAccounts
+                // 根據當前付款方式過濾可用帳戶
+                val (filteredAccounts: List<Account>, accountError: String?) = 
+                    filterAccountsByPaymentMethod(currentState.paymentMethod, userAccounts)
+                
+                currentState.copy(
+                    accounts = userAccounts,
+                    availableAccounts = filteredAccounts,
+                    accountError = accountError,
+                    paymentMethodError = if (filteredAccounts.isNotEmpty()) null else accountError
                 )
-                newState
             }
         }
     }
@@ -195,13 +198,19 @@ class TransactionViewModel(
                     availablePaymentMethods.firstOrNull() ?: com.example.my_money.data.models.PaymentMethod.Cash
                 }
             
-            val newState: TransactionUiState = currentState.copy(
+            // 根據新的付款方式過濾可用帳戶
+            val (filteredAccounts: List<Account>, accountError: String?) = 
+                filterAccountsByPaymentMethod(newPaymentMethod, currentState.accounts)
+            
+            currentState.copy(
                 selectedAccount = account,
                 accountId = account.id ?: "",
                 paymentMethod = newPaymentMethod,
-                availablePaymentMethods = availablePaymentMethods
+                availablePaymentMethods = availablePaymentMethods,
+                availableAccounts = filteredAccounts,
+                accountError = accountError,
+                paymentMethodError = if (filteredAccounts.isNotEmpty()) null else accountError
             )
-            newState
         }
     }
     
@@ -214,11 +223,10 @@ class TransactionViewModel(
      */
     fun onAmountChanged(newAmount: String): Unit {
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
+            currentState.copy(
                 amount = newAmount,
                 amountError = null
             )
-            newState
         }
     }
     
@@ -231,11 +239,10 @@ class TransactionViewModel(
      */
     fun onTypeChanged(newType: TransactionType): Unit {
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
+            currentState.copy(
                 type = newType,
                 selectedCategory = null
             )
-            newState
         }
         loadCategoriesByType(newType)
     }
@@ -254,10 +261,7 @@ class TransactionViewModel(
             val filteredCategories: List<Category> = allCategories.filter { it.type == type }
             
             updateUiState { currentState: TransactionUiState ->
-                val newState: TransactionUiState = currentState.copy(
-                    categories = filteredCategories
-                )
-                newState
+                currentState.copy(categories = filteredCategories)
             }
         }
     }
@@ -271,27 +275,43 @@ class TransactionViewModel(
      */
     fun onCategorySelected(category: Category): Unit {
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
+            currentState.copy(
                 selectedCategory = category,
                 categoryError = null
             )
-            newState
         }
     }
     
     /**
      * 付款方式變更事件處理
      * 
-     * 功能：更新表單中的付款方式
+     * 功能：更新表單中的付款方式，並根據付款方式過濾可用帳戶
+     * 原理：不同付款方式需要對應類型的帳戶（如信用卡付款需要信用卡帳戶）
      * 
      * @param newMethod 新的付款方式
      */
     fun onPaymentMethodChanged(newMethod: PaymentMethod): Unit {
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
-                paymentMethod = newMethod
+            // 根據付款方式過濾可用帳戶
+            val (filteredAccounts: List<Account>, accountError: String?) = 
+                filterAccountsByPaymentMethod(newMethod, currentState.accounts)
+            
+            // 如果當前選擇的帳戶不在過濾後的列表中，清除選擇
+            val newSelectedAccount: Account? = if (currentState.selectedAccount != null && 
+                filteredAccounts.contains(currentState.selectedAccount)) {
+                currentState.selectedAccount
+            } else {
+                null
+            }
+            
+            currentState.copy(
+                paymentMethod = newMethod,
+                availableAccounts = filteredAccounts,
+                selectedAccount = newSelectedAccount,
+                accountId = newSelectedAccount?.id ?: "",
+                accountError = accountError,
+                paymentMethodError = if (filteredAccounts.isNotEmpty()) null else accountError
             )
-            newState
         }
     }
     
@@ -304,10 +324,7 @@ class TransactionViewModel(
      */
     fun onStatusChanged(newStatus: TransactionStatus): Unit {
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
-                status = newStatus
-            )
-            newState
+            currentState.copy(status = newStatus)
         }
     }
     
@@ -320,10 +337,7 @@ class TransactionViewModel(
      */
     fun onNotesChanged(newNotes: String): Unit {
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
-                notes = newNotes
-            )
-            newState
+            currentState.copy(notes = newNotes)
         }
     }
     
@@ -336,20 +350,49 @@ class TransactionViewModel(
      */
     fun onDateChanged(newDate: Long): Unit {
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
-                selectedDate = newDate
-            )
-            newState
+            currentState.copy(selectedDate = newDate)
+        }
+    }
+    
+    /**
+     * 根據付款方式取得帳戶類型名稱（用於錯誤訊息）
+     * 
+     * @param paymentMethod 付款方式
+     * @return 帳戶類型名稱，如果無法對應則返回空字串
+     */
+    private fun getAccountTypeName(paymentMethod: PaymentMethod): String {
+        return when (paymentMethod) {
+            PaymentMethod.Cash -> "現金"
+            PaymentMethod.CreditCard -> "信用卡"
+            PaymentMethod.DigitalWallet -> "電子支付"
+            PaymentMethod.BankTransfer -> "銀行帳戶"
+            PaymentMethod.Other -> ""
+        }
+    }
+    
+    /**
+     * 生成帳戶錯誤訊息（當沒有可用帳戶時）
+     * 
+     * @param paymentMethod 付款方式
+     * @return 錯誤訊息，如果有可用帳戶則返回 null
+     */
+    private fun getAccountErrorMessage(paymentMethod: PaymentMethod): String? {
+        val accountTypeName: String = getAccountTypeName(paymentMethod)
+        return if (accountTypeName.isNotEmpty()) {
+            "請先創建 $accountTypeName 帳戶"
+        } else {
+            null
         }
     }
     
     /**
      * 驗證表單數據
      * 
-     * 功能：檢查必填字段（金額、分類）是否有效
+     * 功能：檢查必填字段（金額、分類、付款方式）是否有效
      * 原理：
      * - 金額必須大於 0
      * - 分類必須被選擇
+     * - 付款方式必須有對應類型的帳戶可用
      * - 驗證失敗時設置相應的錯誤信息
      * 
      * @return 表單是否有效（true 表示有效，false 表示無效）
@@ -358,6 +401,7 @@ class TransactionViewModel(
         var isValid: Boolean = true
         var amountError: String? = null
         var categoryError: String? = null
+        var paymentMethodError: String? = null
         
         // 驗證金額
         val amount: Double = uiState.amount.toDoubleOrNull() ?: 0.0
@@ -372,12 +416,20 @@ class TransactionViewModel(
             isValid = false
         }
         
+        // 驗證付款方式是否有對應的帳戶
+        if (uiState.availableAccounts.isEmpty()) {
+            paymentMethodError = getAccountErrorMessage(uiState.paymentMethod)
+            if (paymentMethodError != null) {
+                isValid = false
+            }
+        }
+        
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
+            currentState.copy(
                 amountError = amountError,
-                categoryError = categoryError
+                categoryError = categoryError,
+                paymentMethodError = paymentMethodError
             )
-            newState
         }
         
         return isValid
@@ -403,11 +455,10 @@ class TransactionViewModel(
         }
         
         updateUiState { currentState: TransactionUiState ->
-            val newState: TransactionUiState = currentState.copy(
+            currentState.copy(
                 isSaving = true,
                 error = null
             )
-            newState
         }
         
         viewModelScope.launch {
@@ -436,20 +487,18 @@ class TransactionViewModel(
                     
                     if (result) {
                         updateUiState { currentState: TransactionUiState ->
-                            val newState: TransactionUiState = currentState.copy(
+                            currentState.copy(
                                 isSaving = false,
                                 successMessage = "交易更新成功！"
                             )
-                            newState
                         }
                         onSuccess()
                     } else {
                         updateUiState { currentState: TransactionUiState ->
-                            val newState: TransactionUiState = currentState.copy(
+                            currentState.copy(
                                 isSaving = false,
                                 error = "交易更新失敗，請重試"
                             )
-                            newState
                         }
                     }
                 } else {
@@ -472,34 +521,56 @@ class TransactionViewModel(
                     
                     if (result != null) {
                         updateUiState { currentState: TransactionUiState ->
-                            val newState: TransactionUiState = currentState.copy(
+                            currentState.copy(
                                 isSaving = false,
                                 successMessage = "交易新增成功！"
                             )
-                            newState
                         }
                         onSuccess()
                     } else {
                         updateUiState { currentState: TransactionUiState ->
-                            val newState: TransactionUiState = currentState.copy(
+                            currentState.copy(
                                 isSaving = false,
                                 error = "交易新增失敗，請重試"
                             )
-                            newState
                         }
                     }
                 }
             } catch (e: Exception) {
                 updateUiState { currentState: TransactionUiState ->
-                    val newState: TransactionUiState = currentState.copy(
+                    currentState.copy(
                         isSaving = false,
                         error = "發生錯誤: ${e.message}"
                     )
-                    newState
                 }
             }
         }
     }
+    
+    /**
+     * 根據付款方式過濾可用帳戶
+     * 
+     * @param paymentMethod 付款方式
+     * @param accounts 所有帳戶列表
+     * @return Pair<過濾後的帳戶列表, 錯誤訊息（如果沒有可用帳戶）>
+     */
+    private fun filterAccountsByPaymentMethod(
+        paymentMethod: PaymentMethod,
+        accounts: List<Account>
+    ): Pair<List<Account>, String?> {
+        val accountTypes: List<com.example.my_money.data.models.AccountType> = 
+            com.example.my_money.data.models.PaymentMethod.getAccountTypesByPaymentMethod(paymentMethod)
+        val filteredAccounts: List<Account> = accounts.filter { account: Account ->
+            accountTypes.contains(account.type)
+        }
+        val accountError: String? = if (filteredAccounts.isEmpty()) {
+            getAccountErrorMessage(paymentMethod)
+        } else {
+            null
+        }
+        return Pair(filteredAccounts, accountError)
+    }
+    
     
     /**
      * 更新 UI 狀態的通用方法
@@ -513,7 +584,6 @@ class TransactionViewModel(
      * @param update 狀態轉換函式（參數：當前狀態，返回值：新狀態）
      */
     private fun updateUiState(update: (TransactionUiState) -> TransactionUiState): Unit {
-        val currentState: TransactionUiState = _uiState
-        _uiState = update(currentState)
+        _uiState = update(_uiState)
     }
 }

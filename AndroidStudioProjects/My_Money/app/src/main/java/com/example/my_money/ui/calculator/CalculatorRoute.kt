@@ -28,10 +28,10 @@ fun CalculatorRoute(
     
     // 建立返回回呼，將結果存入剪貼簿
     val onNavigateBackWithResult: () -> Unit = {
-        val resultText = calculatorViewModel.uiState.display
+        val resultText: String = calculatorViewModel.uiState.result
         // 將結果存入剪貼簿（使用 Android 原生 ClipboardManager）
-        val clipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clipData = ClipData.newPlainText("計算結果", resultText)
+        val clipboardManager: ClipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clipData: ClipData = ClipData.newPlainText("計算結果", resultText)
         clipboardManager.setPrimaryClip(clipData)
         // 顯示 Toast 提示
         Toast.makeText(context, "已複製計算結果：$resultText", Toast.LENGTH_SHORT).show()

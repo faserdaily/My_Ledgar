@@ -213,13 +213,47 @@ fun TransactionScreen(
                     }
                 }
                 
+                // 支出方式（必填欄位）
+                item {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+                    ) {
+                        PaymentMethodSelector(
+                            selectedMethod = transactionUiState.paymentMethod,
+                            transactionType = transactionUiState.type,
+                            availableMethods = transactionUiState.availablePaymentMethods,
+                            onMethodChanged = onPaymentMethodChanged
+                        )
+                        if (transactionUiState.paymentMethodError != null) {
+                            Text(
+                                text = transactionUiState.paymentMethodError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                }
+                
                 // 帳戶選擇
                 item {
-                    AccountSelector(
-                        selectedAccount = transactionUiState.selectedAccount,
-                        accounts = transactionUiState.accounts,
-                        onAccountSelected = onAccountSelected
-                    )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+                    ) {
+                        AccountSelector(
+                            selectedAccount = transactionUiState.selectedAccount,
+                            accounts = transactionUiState.availableAccounts,
+                            onAccountSelected = onAccountSelected
+                        )
+                        if (transactionUiState.accountError != null) {
+                            Text(
+                                text = transactionUiState.accountError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
                 }
                 
                 // 選填欄位區域
@@ -231,16 +265,6 @@ fun TransactionScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
-                    )
-                }
-                
-                // 付款方式
-                item {
-                    PaymentMethodSelector(
-                        selectedMethod = transactionUiState.paymentMethod,
-                        transactionType = transactionUiState.type,
-                        availableMethods = transactionUiState.availablePaymentMethods,
-                        onMethodChanged = onPaymentMethodChanged
                     )
                 }
                 
@@ -501,7 +525,7 @@ private fun PaymentMethodSelector(
         }
         
         Text(
-            text = methodLabel,
+            text = "$methodLabel *",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = LabelFontSize.sp
@@ -625,6 +649,7 @@ private fun AccountSelector(
     onAccountSelected: (Account) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val hasAccounts: Boolean = accounts.isNotEmpty()
     var expanded: Boolean by remember { mutableStateOf(false) }
     
     Column(
@@ -643,29 +668,40 @@ private fun AccountSelector(
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedButton(
-                onClick = { expanded = !expanded },
-                modifier = Modifier.fillMaxWidth()
+                onClick = { 
+                    if (hasAccounts) {
+                        expanded = !expanded
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                enabled = hasAccounts
             ) {
                 Text(
-                    text = selectedAccount?.name ?: "請選擇帳戶",
+                    text = if (hasAccounts) {
+                        selectedAccount?.name ?: "請選擇帳戶"
+                    } else {
+                        "無可用帳戶"
+                    },
                     modifier = Modifier.weight(1f),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
             }
             
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.fillMaxWidth(0.9f)
-            ) {
-                accounts.forEach { account: Account ->
-                    DropdownMenuItem(
-                        text = { Text(account.name) },
-                        onClick = {
-                            onAccountSelected(account)
-                            expanded = false
-                        }
-                    )
+            if (hasAccounts) {
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.fillMaxWidth(0.9f)
+                ) {
+                    accounts.forEach { account: Account ->
+                        DropdownMenuItem(
+                            text = { Text(account.name) },
+                            onClick = {
+                                onAccountSelected(account)
+                                expanded = false
+                            }
+                        )
+                    }
                 }
             }
         }
