@@ -213,6 +213,27 @@ fun TransactionScreen(
                     }
                 }
                 
+                // 帳戶選擇（必填欄位）
+                item {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
+                    ) {
+                        AccountSelector(
+                            selectedAccount = transactionUiState.selectedAccount,
+                            accounts = transactionUiState.availableAccounts,
+                            onAccountSelected = onAccountSelected
+                        )
+                        if (transactionUiState.accountError != null) {
+                            Text(
+                                text = transactionUiState.accountError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                }
+                
                 // 支出方式（必填欄位）
                 item {
                     Column(
@@ -227,27 +248,6 @@ fun TransactionScreen(
                         if (transactionUiState.paymentMethodError != null) {
                             Text(
                                 text = transactionUiState.paymentMethodError,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
-                }
-                
-                // 帳戶選擇
-                item {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
-                    ) {
-                        AccountSelector(
-                            selectedAccount = transactionUiState.selectedAccount,
-                            accounts = transactionUiState.availableAccounts,
-                            onAccountSelected = onAccountSelected
-                        )
-                        if (transactionUiState.accountError != null) {
-                            Text(
-                                text = transactionUiState.accountError,
                                 color = MaterialTheme.colorScheme.error,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 14.sp
@@ -657,7 +657,7 @@ private fun AccountSelector(
         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
     ) {
         Text(
-            text = "帳戶",
+            text = "帳戶 *",
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = LabelFontSize.sp

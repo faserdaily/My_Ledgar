@@ -154,23 +154,21 @@ class TransactionViewModel(
     /**
      * 載入當前用戶的帳戶列表
      * 
-     * 功能：從 AccountRepository 獲取當前用戶的所有帳戶，並根據當前付款方式過濾可用帳戶
-     * 原理：使用 userId 進行過濾，確保只加載該用戶的帳戶，然後根據付款方式過濾
+     * 功能：從 AccountRepository 獲取當前用戶的所有帳戶
+     * 原理：初始載入時顯示所有帳戶，讓用戶可以先選擇帳戶，然後付款方式會自動調整
      */
     private fun loadAccounts(): Unit {
         viewModelScope.launch {
             val userAccounts: List<Account> = accountRepository.getAccountsByUserId(userId)
             
             updateUiState { currentState: TransactionUiState ->
-                // 根據當前付款方式過濾可用帳戶
-                val (filteredAccounts: List<Account>, accountError: String?) = 
-                    filterAccountsByPaymentMethod(currentState.paymentMethod, userAccounts)
-                
+                // 初始載入時顯示所有帳戶，不進行過濾
+                // 這樣用戶可以先選擇帳戶，付款方式會根據帳戶類型自動調整
                 currentState.copy(
                     accounts = userAccounts,
-                    availableAccounts = filteredAccounts,
-                    accountError = accountError,
-                    paymentMethodError = if (filteredAccounts.isNotEmpty()) null else accountError
+                    availableAccounts = userAccounts,
+                    accountError = if (userAccounts.isEmpty()) "請先創建帳戶" else null,
+                    paymentMethodError = null
                 )
             }
         }
