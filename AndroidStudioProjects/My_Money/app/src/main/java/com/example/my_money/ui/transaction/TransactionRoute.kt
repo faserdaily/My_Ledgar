@@ -79,11 +79,17 @@ fun TransactionRoute(
     LaunchedEffect(transactionViewModel.uiState.error) {
         val error: String? = transactionViewModel.uiState.error
         if (error != null) {
+            // 第一個協程：顯示 Snackbar
             scope.launch {
                 snackbarHostState.showSnackbar(
                     message = error,
-                    duration = SnackbarDuration.Long
+                    duration = SnackbarDuration.Indefinite
                 )
+            }
+            // 第二個協程：控制時間和清除錯誤
+            scope.launch {
+                kotlinx.coroutines.delay(2000) // 等待 2 秒
+                snackbarHostState.currentSnackbarData?.dismiss()
                 // 顯示後清除錯誤狀態
                 transactionViewModel.clearError()
             }
@@ -122,14 +128,18 @@ fun TransactionRoute(
             val successMessage: String = if (isEditing) "交易更新成功！" else "交易新增成功！"
             
             val onSubmitSuccess: () -> Unit = {
+                // 第一個協程：顯示 Snackbar
                 scope.launch {
-                    // 顯示 Snackbar 並等待顯示完成
                     snackbarHostState.showSnackbar(
                         message = successMessage,
-                        duration = SnackbarDuration.Short
+                        duration = SnackbarDuration.Indefinite
                     )
-                    // Snackbar 顯示完成後再導航（延遲一小段時間確保用戶看到訊息）
-                    kotlinx.coroutines.delay(500) // 等待 0.5 秒讓用戶看到訊息
+                }
+                // 第二個協程：控制時間和導航
+                scope.launch {
+                    kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    kotlinx.coroutines.delay(500) // 等待 0.5 秒確保關閉動畫完成
                     onSuccess()
                 }
             }

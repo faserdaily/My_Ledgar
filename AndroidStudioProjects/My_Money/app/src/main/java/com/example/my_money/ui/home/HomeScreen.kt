@@ -1,9 +1,10 @@
 package com.example.my_money.ui.home
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,39 +18,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.scale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -58,12 +51,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.material3.SnackbarDuration
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,7 +71,7 @@ import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.ui.theme.My_MoneyTheme
 import com.example.my_money.utils.DateUtils
-import com.google.firebase.Timestamp
+import kotlinx.coroutines.launch
 
 // ============================================================================
 // HomeScreen
@@ -87,8 +81,16 @@ import com.google.firebase.Timestamp
 // 1. 使用 zen_art 背景圖片營造禪風氛圍
 // 2. Scaffold 提供頂部導航欄和底部導航欄
 // 3. 頂部導航欄包含登出功能
-// 4. 底部導航欄提供三個主要功能：明細、新增交易、圖表
-// 5. 中央顯示歡迎訊息和提示文字
+// 4. 底部導航欄提供主要功能：帳戶、明細、新增交易
+// 5. 中央顯示交易列表或歡迎訊息
+// 6. 支援交易篩選功能（帳戶、類型、分類）
+// 7. 支援長按刪除交易功能
+// ============================================================================
+// 主要 Composable：
+//  - `HomeScreen()` - 主頁面 UI 組件
+//  - `TransactionCard()` - 交易卡片組件
+//  - `FilterDropdownBar()` - 篩選下拉選單欄組件（private）
+//  - `FilterDropdown()` - 單個篩選下拉選單組件（private）
 // ============================================================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -149,39 +151,51 @@ fun HomeScreen(
                         actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     actions = {
-                        // 測試 Snackbar 按鈕（僅用於測試，之後可以移除）
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        message = "✅ 這是成功訊息的 Snackbar 測試！",
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = "測試成功 Snackbar",
-                                tint = Color(0xFF4CAF50) // 綠色表示成功
-                            )
-                        }
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        message = "❌ 這是錯誤訊息的 Snackbar 測試！",
-                                        duration = SnackbarDuration.Long
-                                    )
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Error,
-                                contentDescription = "測試錯誤 Snackbar",
-                                tint = Color(0xFFE53935) // 紅色表示錯誤
-                            )
-                        }
+                        // 測試 Snackbar 按鈕（暫時註解掉）
+                        // IconButton(
+                        //     onClick = {
+                        //         // 第一個協程：顯示 Snackbar
+                        //         scope.launch {
+                        //             snackbarHostState.showSnackbar(
+                        //                 message = "✅ 這是成功訊息的 Snackbar 測試！",
+                        //                 duration = SnackbarDuration.Indefinite
+                        //             )
+                        //         }
+                        //         // 第二個協程：控制時間
+                        //         scope.launch {
+                        //             kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+                        //             snackbarHostState.currentSnackbarData?.dismiss()
+                        //         }
+                        //     }
+                        // ) {
+                        //     Icon(
+                        //         imageVector = Icons.Filled.CheckCircle,
+                        //         contentDescription = "測試成功 Snackbar",
+                        //         tint = Color(0xFF4CAF50) // 綠色表示成功
+                        //     )
+                        // }
+                        // IconButton(
+                        //     onClick = {
+                        //         // 第一個協程：顯示 Snackbar
+                        //         scope.launch {
+                        //             snackbarHostState.showSnackbar(
+                        //                 message = "❌ 這是錯誤訊息的 Snackbar 測試！",
+                        //                 duration = SnackbarDuration.Indefinite
+                        //             )
+                        //         }
+                        //         // 第二個協程：控制時間
+                        //         scope.launch {
+                        //             kotlinx.coroutines.delay(2000) // 等待 2 秒
+                        //             snackbarHostState.currentSnackbarData?.dismiss()
+                        //         }
+                        //     }
+                        // ) {
+                        //     Icon(
+                        //         imageVector = Icons.Filled.Error,
+                        //         contentDescription = "測試錯誤 Snackbar",
+                        //         tint = Color(0xFFE53935) // 紅色表示錯誤
+                        //     )
+                        // }
                         IconButton(onClick = { showMenu = !showMenu }) {
                             Icon(
                                 imageVector = Icons.Filled.MoreVert,
@@ -194,40 +208,53 @@ fun HomeScreen(
                             onDismissRequest = { showMenu = false },
                             modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                         ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "測試 Snackbar（成功）",
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            message = "✅ 測試成功！這是成功訊息的 Snackbar",
-                                            duration = SnackbarDuration.Short
-                                        )
-                                    }
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        "測試 Snackbar（錯誤）",
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                onClick = {
-                                    showMenu = false
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            message = "❌ 測試錯誤！這是錯誤訊息的 Snackbar",
-                                            duration = SnackbarDuration.Long
-                                        )
-                                    }
-                                }
-                            )
+                            // 測試 Snackbar 選項（暫時註解掉）
+                            // DropdownMenuItem(
+                            //     text = {
+                            //         Text(
+                            //             "測試 Snackbar（成功）",
+                            //             color = MaterialTheme.colorScheme.onSurface
+                            //         )
+                            //     },
+                            //     onClick = {
+                            //         showMenu = false
+                            //         // 第一個協程：顯示 Snackbar
+                            //         scope.launch {
+                            //             snackbarHostState.showSnackbar(
+                            //                 message = "✅ 測試成功！這是成功訊息的 Snackbar",
+                            //                 duration = SnackbarDuration.Indefinite
+                            //             )
+                            //         }
+                            //         // 第二個協程：控制時間
+                            //         scope.launch {
+                            //             kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+                            //             snackbarHostState.currentSnackbarData?.dismiss()
+                            //         }
+                            //     }
+                            // )
+                            // DropdownMenuItem(
+                            //     text = {
+                            //         Text(
+                            //             "測試 Snackbar（錯誤）",
+                            //             color = MaterialTheme.colorScheme.onSurface
+                            //         )
+                            //     },
+                            //     onClick = {
+                            //         showMenu = false
+                            //         // 第一個協程：顯示 Snackbar
+                            //         scope.launch {
+                            //             snackbarHostState.showSnackbar(
+                            //                 message = "❌ 測試錯誤！這是錯誤訊息的 Snackbar",
+                            //                 duration = SnackbarDuration.Indefinite
+                            //             )
+                            //         }
+                            //         // 第二個協程：控制時間
+                            //         scope.launch {
+                            //             kotlinx.coroutines.delay(2000) // 等待 2 秒
+                            //             snackbarHostState.currentSnackbarData?.dismiss()
+                            //         }
+                            //     }
+                            // )
                             DropdownMenuItem(
                                 text = {
                                     Text(
@@ -300,18 +327,19 @@ fun HomeScreen(
                         onClick = onNavigateToAddTransaction,
                         colors = navigationBarItemColors
                     )
-                    NavigationBarItem(
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Outlined.BarChart,
-                                contentDescription = "圖表"
-                            )
-                        },
-                        label = { Text("圖表", fontSize = 20.sp) },
-                        selected = false,
-                        onClick = onNavigateToChart,
-                        colors = navigationBarItemColors
-                    )
+                    // 圖表功能暫時註解掉
+                    // NavigationBarItem(
+                    //     icon = {
+                    //         Icon(
+                    //             imageVector = Icons.Outlined.BarChart,
+                    //             contentDescription = "圖表"
+                    //         )
+                    //     },
+                    //     label = { Text("圖表", fontSize = 20.sp) },
+                    //     selected = false,
+                    //     onClick = onNavigateToChart,
+                    //     colors = navigationBarItemColors
+                    // )
                 }
             },
             containerColor = Color.Transparent

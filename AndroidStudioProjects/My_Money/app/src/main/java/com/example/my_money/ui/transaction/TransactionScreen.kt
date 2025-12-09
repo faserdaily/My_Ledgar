@@ -52,6 +52,23 @@ import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.ui.theme.My_MoneyTheme
 
+// ============================================================================
+// TransactionScreen
+// ============================================================================
+// 新增/編輯交易頁面 UI 組件
+// 設計原理：
+// 1. 使用 Scaffold 提供頂部導航欄和 Snackbar 支援
+// 2. LazyColumn 管理表單欄位，支援滾動
+// 3. 分離必填和選填欄位，提升 UX
+// 4. 所有事件透過回呼傳遞，保持組件純淨
+// 5. 支援新增和編輯兩種模式
+// ============================================================================
+// 主要 Composable：
+//  - `TransactionScreen()` - 交易表單主組件
+//  - `TransactionFormField()` - 表單欄位組件（private）
+//  - `TransactionDropdownField()` - 下拉選單欄位組件（private）
+// ============================================================================
+
 // 樣式常數
 private val TransactionBackgroundColor: Color = Color(0xFFECDABF)
 private val FormPadding: Int = 16
@@ -62,15 +79,10 @@ private val ButtonFontSize: Int = 16  // 按鈕字體大小
 
 @OptIn(ExperimentalMaterial3Api::class)
 /**
- * 新增交易的主要 UI 組件
+ * 新增/編輯交易的主要 UI 組件
  * 
- * 設計原理：
- * 1. 使用 Scaffold 提供頂部導航欄
- * 2. LazyColumn 管理表單欄位，支援滾動
- * 3. 分離必填和選填欄位，提升 UX
- * 4. 所有事件透過回呼傳遞，保持組件純淨
- * 
- * @param uiState TransactionViewModel 的 UI 狀態（包含表單數據、驗證錯誤、加載狀態等）
+ * @param transactionUiState TransactionViewModel 的 UI 狀態（包含表單數據、驗證錯誤、加載狀態等）
+ * @param snackbarHostState Snackbar 狀態管理
  * @param onAmountChanged 金額變更回呼（參數：新金額字符串）
  * @param onTypeChanged 交易類型變更回呼（參數：新交易類型）
  * @param onCategorySelected 分類選擇回呼（參數：選中的分類）

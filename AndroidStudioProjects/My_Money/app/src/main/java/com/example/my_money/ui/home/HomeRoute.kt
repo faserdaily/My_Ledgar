@@ -63,11 +63,17 @@ fun HomeRoute(
     LaunchedEffect(homeViewModel.errorMessage) {
         val error: String? = homeViewModel.errorMessage
         if (error != null) {
+            // 第一個協程：顯示 Snackbar
             scope.launch {
                 snackbarHostState.showSnackbar(
                     message = error,
-                    duration = SnackbarDuration.Long
+                    duration = SnackbarDuration.Indefinite
                 )
+            }
+            // 第二個協程：控制時間和清除錯誤
+            scope.launch {
+                kotlinx.coroutines.delay(2000) // 等待 2 秒
+                snackbarHostState.currentSnackbarData?.dismiss()
                 // 顯示後清除錯誤狀態
                 homeViewModel.clearError()
             }

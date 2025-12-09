@@ -70,32 +70,49 @@ fun LoginRoute(
                 loginViewModel.onGoogleSignInClick(
                     idToken = account.idToken!!,
                     onSuccess = { displayName ->
+                        // 第一個協程：顯示 Snackbar
                         scope.launch {
                             snackbarHostState.showSnackbar(
                                 message = "Google 登入成功！歡迎 $displayName",
-                                duration = SnackbarDuration.Short
+                                duration = SnackbarDuration.Indefinite
                             )
-                            // Snackbar 顯示完成後再導航（延遲一小段時間確保用戶看到訊息）
-                            kotlinx.coroutines.delay(500) // 等待 0.5 秒讓用戶看到訊息
+                        }
+                        // 第二個協程：控制時間和導航
+                        scope.launch {
+                            kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            kotlinx.coroutines.delay(500) // 等待 0.5 秒確保關閉動畫完成
                             onLogin()
                         }
                     },
                     onError = { error ->
+                        // 第一個協程：顯示 Snackbar
                         scope.launch {
                             snackbarHostState.showSnackbar(
                                 message = error,
-                                duration = SnackbarDuration.Long
+                                duration = SnackbarDuration.Indefinite
                             )
+                        }
+                        // 第二個協程：控制時間
+                        scope.launch {
+                            kotlinx.coroutines.delay(2000) // 等待 2 秒
+                            snackbarHostState.currentSnackbarData?.dismiss()
                         }
                     }
                 )
             }
         } catch (e: ApiException) {
+            // 第一個協程：顯示 Snackbar
             scope.launch {
                 snackbarHostState.showSnackbar(
                     message = "Google 登入失敗，請檢查網絡連接後重試",
-                    duration = SnackbarDuration.Long
+                    duration = SnackbarDuration.Indefinite
                 )
+            }
+            // 第二個協程：控制時間
+            scope.launch {
+                kotlinx.coroutines.delay(2000) // 等待 2 秒
+                snackbarHostState.currentSnackbarData?.dismiss()
             }
         }
     }
@@ -108,15 +125,18 @@ fun LoginRoute(
         onTogglePasswordVisibility = { loginViewModel.togglePasswordVisibility() },
         onLoginClick = {
             val onLoginSuccess: (String) -> Unit = { account: String ->
-                // 登入成功，顯示 Snackbar
+                // 第一個協程：顯示 Snackbar
                 scope.launch {
                     snackbarHostState.showSnackbar(
                         message = "登入成功！歡迎 $account",
-                        duration = SnackbarDuration.Short
+                        duration = SnackbarDuration.Indefinite
                     )
-                    // Snackbar 顯示完成後再導航（延遲一小段時間確保用戶看到訊息）
-                    kotlinx.coroutines.delay(500) // 等待 0.5 秒讓用戶看到訊息
-                    // 導航到主頁面
+                }
+                // 第二個協程：控制時間和導航
+                scope.launch {
+                    kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    kotlinx.coroutines.delay(500) // 等待 0.5 秒確保關閉動畫完成
                     onLogin()
                 }
             }
@@ -130,16 +150,22 @@ fun LoginRoute(
         onDeleteAllUsersClick = { loginViewModel.showDeleteAllUsersDialog() },
         onConfirmDeleteAllUsers = {
             val onDeleteSuccess: (Int) -> Unit = { deleteCount: Int ->
+                val message: String = if (deleteCount > 0) {
+                    "已刪除 $deleteCount 個帳號"
+                } else {
+                    "沒有帳號需要刪除"
+                }
+                // 第一個協程：顯示 Snackbar
                 scope.launch {
-                    val message: String = if (deleteCount > 0) {
-                        "已刪除 $deleteCount 個帳號"
-                    } else {
-                        "沒有帳號需要刪除"
-                    }
                     snackbarHostState.showSnackbar(
                         message = message,
-                        duration = SnackbarDuration.Short
+                        duration = SnackbarDuration.Indefinite
                     )
+                }
+                // 第二個協程：控制時間
+                scope.launch {
+                    kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+                    snackbarHostState.currentSnackbarData?.dismiss()
                 }
             }
             loginViewModel.onDeleteAllUsersClick(onDeleteSuccess)
@@ -152,11 +178,17 @@ fun LoginRoute(
         },
         onFacebookSignInClick = {
             // TODO: 實現 Facebook Sign-In 邏輯
+            // 第一個協程：顯示 Snackbar
             scope.launch {
                 snackbarHostState.showSnackbar(
                     message = "Facebook 登入功能開發中...",
-                    duration = SnackbarDuration.Short
+                    duration = SnackbarDuration.Indefinite
                 )
+            }
+            // 第二個協程：控制時間
+            scope.launch {
+                kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+                snackbarHostState.currentSnackbarData?.dismiss()
             }
         },
         onCalculatorClick = { onCalculator() }

@@ -39,15 +39,18 @@ fun CalculatorRoute(
         val clipboardManager: ClipboardManager = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clipData: ClipData = ClipData.newPlainText("計算結果", resultText)
         clipboardManager.setPrimaryClip(clipData)
-        // 顯示 Snackbar 提示並等待顯示完成後再導航
+        // 第一個協程：顯示 Snackbar
         scope.launch {
             snackbarHostState.showSnackbar(
                 message = "已複製計算結果：$resultText",
-                duration = SnackbarDuration.Short
+                duration = SnackbarDuration.Indefinite
             )
-            // Snackbar 顯示完成後再導航（延遲一小段時間確保用戶看到訊息）
-            kotlinx.coroutines.delay(500) // 等待 0.5 秒讓用戶看到訊息
-            // 執行返回導航
+        }
+        // 第二個協程：控制時間和導航
+        scope.launch {
+            kotlinx.coroutines.delay(1500) // 等待 1.5 秒
+            snackbarHostState.currentSnackbarData?.dismiss()
+            kotlinx.coroutines.delay(500) // 等待 0.5 秒確保關閉動畫完成
             onNavigateBack()
         }
     }

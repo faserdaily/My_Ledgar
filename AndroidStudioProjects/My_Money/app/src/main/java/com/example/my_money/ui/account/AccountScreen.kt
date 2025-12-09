@@ -72,7 +72,7 @@ import com.example.my_money.data.models.AccountType
 @Composable
 fun AccountScreen(
     accountUiState: AccountUiState,                     // AccountViewModel 的 UI 狀態
-    snackbarHostState: SnackbarHostState,              // Snackbar 狀態管理
+    snackbarHostState: SnackbarHostState,               // Snackbar 狀態管理
     onNavigateBack: () -> Unit,
     onAccountNameChanged: (String) -> Unit,
     onAccountTypeChanged: (AccountType) -> Unit,
