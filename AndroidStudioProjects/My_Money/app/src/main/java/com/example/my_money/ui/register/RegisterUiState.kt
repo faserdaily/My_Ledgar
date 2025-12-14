@@ -9,11 +9,14 @@ package com.example.my_money.ui.register
 // 2. 管理加載、成功、錯誤狀態
 // 3. 提供字段級驗證錯誤信息
 // ============================================================================
+import com.example.my_money.data.models.PasswordType
+
 data class RegisterUiState(
     // 表單輸入
     val account: String = "",                           // 帳號
     val password: String = "",                          // 密碼
     val confirmPassword: String = "",                   // 確認密碼
+    val passwordType: PasswordType = PasswordType.PLAIN, // 密碼類型（明碼或暗碼）
     
     // 操作狀態
     val isLoading: Boolean = false,                     // 是否正在註冊

@@ -16,7 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import com.example.my_money.data.models.PasswordType
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,6 +65,7 @@ fun RegisterRoute(
         onAccountChanged = viewModel::onAccountChanged,
         onPasswordChanged = viewModel::onPasswordChanged,
         onConfirmPasswordChanged = viewModel::onConfirmPasswordChanged,
+        onPasswordTypeChanged = viewModel::onPasswordTypeChanged,
         onRegisterClick = viewModel::onRegisterClick,
         onNavigateBack = onNavigateBack
     )
@@ -81,6 +86,7 @@ fun RegisterScreen(
     onAccountChanged: (String) -> Unit,
     onPasswordChanged: (String) -> Unit,
     onConfirmPasswordChanged: (String) -> Unit,
+    onPasswordTypeChanged: (PasswordType) -> Unit,
     onRegisterClick: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -132,6 +138,44 @@ fun RegisterScreen(
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
+
+                // 密碼類型選擇（明碼/暗碼）
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "密碼類型：",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
+                    
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = uiState.passwordType == PasswordType.PLAIN,
+                            onClick = { onPasswordTypeChanged(PasswordType.PLAIN) }
+                        )
+                        Text(
+                            text = "明",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(end = 16.dp)
+                        )
+                        
+                        RadioButton(
+                            selected = uiState.passwordType == PasswordType.ENCRYPTED,
+                            onClick = { onPasswordTypeChanged(PasswordType.ENCRYPTED) }
+                        )
+                        Text(
+                            text = "暗",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
 
                 OutlinedTextField(
                     value = uiState.confirmPassword,

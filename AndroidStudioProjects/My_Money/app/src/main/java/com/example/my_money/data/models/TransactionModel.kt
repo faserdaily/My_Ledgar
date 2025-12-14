@@ -6,7 +6,6 @@ import com.google.firebase.firestore.FieldValue
 // 交易資料模型 (Transaction)
 // ============================================================================
 // 記帳應用程式的核心資料模型，代表每一筆收入或支出記錄
-// 資料關聯：Transaction.categoryId → Category.id, Transaction.accountId → Account.id
 // ============================================================================
 //** toMap()                - 將物件轉為Map
 //** fromMap()              - 將Map轉為物件
@@ -15,7 +14,7 @@ data class Transaction(
     val id: String? = null,                                     // 交易唯一識別碼（Firestore 文件 ID）
     val userId: String = "",                                    // 使用者 ID，關聯到 User 表（用於多用戶隔離）
     val userAccount: String = "",                               // 使用者帳號（用於 Firestore 中顯示用戶帳號）
-    val amount: Double,                                         // 交易金額（正數表示實際金額，符號由 type 決定）
+    val amount: Double,                                         // 交易金額（金額必需>0，符號由 type 決定）
     val type: TransactionType,                                  // 交易類型（收入或支出）
     val categoryId: String,                                     // 分類 ID，關聯到 Category 表
     val accountId: String? = null,                              // 帳戶 ID，關聯到 Account 表（null 表示未指定帳戶）
@@ -95,8 +94,8 @@ sealed class TransactionType(
     val value: String,
     val description: String
 ) {
-    object Income : TransactionType("INCOME", "收入：增加資產的交易，如薪資、獎金、投資收益")
-    object Expense : TransactionType("EXPENSE", "支出：減少資產的交易，如餐飲、交通、購物")
+    object Income : TransactionType("INCOME", "收入：增加資產的交易")
+    object Expense : TransactionType("EXPENSE", "支出：減少資產的交易")
 
     companion object {
         fun fromValue(raw: String?): TransactionType = when (raw?.uppercase()) {
@@ -136,7 +135,7 @@ sealed class PaymentMethod(
 
         fun values(): List<PaymentMethod> = listOf(Cash, CreditCard, DigitalWallet, BankTransfer, Other)
         
-        // 根據帳戶類型取得對應的支出方式
+        // 根據支出方式取得對應的帳戶類型列表
         fun getPaymentMethodsByAccountType(accountType: com.example.my_money.data.models.AccountType): List<PaymentMethod> {
             return when (accountType) {
                 com.example.my_money.data.models.AccountType.Cash -> listOf(Cash)
@@ -154,7 +153,7 @@ sealed class PaymentMethod(
                 CreditCard -> listOf(com.example.my_money.data.models.AccountType.CreditCard)
                 DigitalWallet -> listOf(com.example.my_money.data.models.AccountType.EWallet)
                 BankTransfer -> listOf(com.example.my_money.data.models.AccountType.Bank)
-                Other -> com.example.my_money.data.models.AccountType.values() // 其他可以使用所有帳戶類型
+                Other -> com.example.my_money.data.models.AccountType.values()
             }
         }
     }
@@ -170,10 +169,10 @@ sealed class TransactionStatus(
     val value: String,
     val description: String
 ) {
-    object Pending : TransactionStatus("PENDING", "待處理：尚未結清或確認")
+    object Pending : TransactionStatus("PENDING", "待處理：尚未結清")
     object Cleared : TransactionStatus("CLEARED", "已結清：已確認")
     object Overdue : TransactionStatus("OVERDUE", "逾期：已超過應付款日")
-    object Cancelled : TransactionStatus("CANCELLED", "已取消：交易作廢或撤銷")
+    object Cancelled : TransactionStatus("CANCELLED", "已取消：交易作廢")
 
     companion object {
         fun fromValue(raw: String?): TransactionStatus = when (raw?.uppercase()) {

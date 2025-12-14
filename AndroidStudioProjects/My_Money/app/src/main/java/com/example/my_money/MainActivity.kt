@@ -119,6 +119,11 @@ private fun MyMoneyAppPreview() {
         val onDeleteAllUsersClick: () -> Unit = {}  // () -> Unit：無參數，無返回值
         val onConfirmDeleteAllUsers: () -> Unit = {}  // () -> Unit：無參數，無返回值
         val onDismissDeleteAllUsersDialog: () -> Unit = {}  // () -> Unit：無參數，無返回值
+        val onSoftDeleteClick: () -> Unit = {}  // () -> Unit：無參數，無返回值
+        val onSoftDeleteAccountChanged: (String) -> Unit = { _: String -> }  // (String) -> Unit：接收一個 String 參數，無返回值
+        val onSoftDeleteConfirm: () -> Unit = {}  // () -> Unit：無參數，無返回值
+        val onRestoreClick: () -> Unit = {}  // () -> Unit：無參數，無返回值
+        val onDismissSoftDeleteDialog: () -> Unit = {}  // () -> Unit：無參數，無返回值
         
         LoginScreen(
             loginUiState = uiState,
@@ -134,7 +139,12 @@ private fun MyMoneyAppPreview() {
             onDismissForgotPasswordDialog = onDismissForgotPasswordDialog,
             onDeleteAllUsersClick = onDeleteAllUsersClick,
             onConfirmDeleteAllUsers = onConfirmDeleteAllUsers,
-            onDismissDeleteAllUsersDialog = onDismissDeleteAllUsersDialog
+            onDismissDeleteAllUsersDialog = onDismissDeleteAllUsersDialog,
+            onSoftDeleteClick = onSoftDeleteClick,
+            onSoftDeleteAccountChanged = onSoftDeleteAccountChanged,
+            onSoftDeleteConfirm = onSoftDeleteConfirm,
+            onRestoreClick = onRestoreClick,
+            onDismissSoftDeleteDialog = onDismissSoftDeleteDialog
         )
     }
 }

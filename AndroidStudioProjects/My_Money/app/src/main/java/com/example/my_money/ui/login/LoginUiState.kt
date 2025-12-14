@@ -22,6 +22,12 @@ data class LoginUiState(                                // 主要屬性 ========
     val forgotPasswordSuccessMessage: String? = null,   //  - `forgotPasswordSuccessMessage` - 重設密碼成功訊息
     val isResettingPassword: Boolean = false,           //  - `isResettingPassword` - 是否正在重設密碼
     val showDeleteAllUsersDialog: Boolean = false,      //  - `showDeleteAllUsersDialog` - 是否顯示刪除所有使用者對話框
-    val isDeletingAllUsers: Boolean = false             //  - `isDeletingAllUsers` - 是否正在刪除所有使用者
+    val isDeletingAllUsers: Boolean = false,           //  - `isDeletingAllUsers` - 是否正在刪除所有使用者
+    val showSoftDeleteDialog: Boolean = false,          //  - `showSoftDeleteDialog` - 是否顯示軟刪除對話框
+    val softDeleteAccount: String = "",                //  - `softDeleteAccount` - 軟刪除對話框中的帳號輸入
+    val softDeleteError: String? = null,               //  - `softDeleteError` - 軟刪除錯誤訊息
+    val softDeleteSuccessMessage: String? = null,       //  - `softDeleteSuccessMessage` - 軟刪除成功訊息
+    val isSoftDeleting: Boolean = false,                //  - `isSoftDeleting` - 是否正在執行軟刪除
+    val isRestoring: Boolean = false                    //  - `isRestoring` - 是否正在復原帳號
 )                                                       // =============================================================
 

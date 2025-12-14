@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.my_money.data.UserSession
 import com.example.my_money.data.models.User
+import com.example.my_money.data.models.PasswordType
 import com.example.my_money.data.repositories.UserRepository
 import kotlinx.coroutines.launch
 
@@ -52,6 +53,10 @@ class RegisterViewModel(
 
     fun onConfirmPasswordChanged(newValue: String) {
         updateState { copy(confirmPassword = newValue, error = null, confirmPasswordError = null) }
+    }
+
+    fun onPasswordTypeChanged(passwordType: PasswordType) {
+        updateState { copy(passwordType = passwordType) }
     }
 
     fun onRegisterClick() {
@@ -100,7 +105,11 @@ class RegisterViewModel(
 
         viewModelScope.launch {
             try {
-                val user: User = userRepository.registerUser(account, password)  // User：註冊成功的使用者物件
+                val user: User = userRepository.registerUser(
+                    account = account,
+                    password = password,
+                    passwordType = uiState.passwordType
+                )  // User：註冊成功的使用者物件
                 android.util.Log.d("RegisterViewModel", "註冊成功 - user.id: ${user.id}, user.account: ${user.account}")
                 // 設置當前用戶會話（註冊後自動登入）
                 UserSession.setCurrentUser(user.id ?: "", user.account)

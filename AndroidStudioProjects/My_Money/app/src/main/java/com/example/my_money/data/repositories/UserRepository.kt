@@ -1,6 +1,8 @@
 package com.example.my_money.data.repositories
 
 import com.example.my_money.data.models.User
+import com.example.my_money.data.models.PasswordType
+import com.example.my_money.utils.PasswordUtils
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -64,7 +66,13 @@ class UserRepository(
     }
 
     // 註冊使用者（檢查帳號唯一性、驗證格式、檢查已刪除帳號）
+    // 向後相容：預設使用明碼
     suspend fun registerUser(account: String, password: String): User {
+        return registerUser(account, password, PasswordType.PLAIN)
+    }
+    
+    // 註冊使用者（支援指定密碼類型）
+    suspend fun registerUser(account: String, password: String, passwordType: PasswordType): User {
         return try {
             // 驗證格式（失敗時拋出異常）
             validateAccountAndPassword(
@@ -97,8 +105,24 @@ class UserRepository(
                 throw IllegalStateException("帳號已被刪除，無法重新註冊")
             }
 
+            // 根據密碼類型處理密碼
+            val passwordToStore: String = when (passwordType) {
+                PasswordType.PLAIN -> {
+                    // 明碼：直接儲存
+                    password
+                }
+                PasswordType.ENCRYPTED -> {
+                    // 暗碼：雜湊後儲存
+                    PasswordUtils.hashPassword(password)
+                }
+            }
+
             // 建立 User 並寫入 Firestore
-            val user: User = User(account = account, password = password)
+            val user: User = User(
+                account = account,
+                password = passwordToStore,
+                passwordType = passwordType
+            )
             val docRef: DocumentReference = db.collection(collectionName)
                 .add(user.toMap())
                 .await()
@@ -164,10 +188,24 @@ class UserRepository(
                 if (storedPassword == null) {
                     null
                 } else {
-                    // 驗證密碼（直接比對明碼）
-                    if (password == storedPassword) {
+                    // 取得密碼類型（向後相容：如果沒有該欄位，預設為明碼）
+                    val passwordTypeStr = userData["passwordType"] as? String ?: "PLAIN"
+                    val passwordType = try {
+                        PasswordType.valueOf(passwordTypeStr)
+                    } catch (e: IllegalArgumentException) {
+                        PasswordType.PLAIN  // 如果格式錯誤，預設為明碼
+                    }
+                    
+                    // 根據密碼類型驗證密碼
+                    val isValid = PasswordUtils.verifyPassword(
+                        inputPassword = password,
+                        storedPassword = storedPassword,
+                        passwordType = passwordType
+                    )
+                    
+                    if (isValid) {
                         val user: User = User.fromMap(document.id, userData)
-                        android.util.Log.d("UserRepository", "登入成功 - document.id: ${document.id}, user.id: ${user.id}")
+                        android.util.Log.d("UserRepository", "登入成功 - document.id: ${document.id}, user.id: ${user.id}, passwordType: ${passwordType}")
                         user
                     } else {
                         null
@@ -179,7 +217,7 @@ class UserRepository(
         }
     }
 
-    // 重設密碼為 "1111"
+    // 重設密碼為 "1111"（保留原有的密碼類型）
     suspend fun resetPassword(account: String): Boolean {
         return try {
             val querySnapshot: QuerySnapshot = db.collection(collectionName)
@@ -193,10 +231,32 @@ class UserRepository(
             } else {
                 val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
                 val userId: String = document.id
-
+                val userData: Map<String, Any>? = document.data
+                
+                // 取得原有的密碼類型（向後相容：如果沒有該欄位，預設為明碼）
+                val passwordTypeStr = userData?.get("passwordType") as? String ?: "PLAIN"
+                val passwordType = try {
+                    PasswordType.valueOf(passwordTypeStr)
+                } catch (e: IllegalArgumentException) {
+                    PasswordType.PLAIN  // 如果格式錯誤，預設為明碼
+                }
+                
+                // 根據密碼類型處理新密碼
+                val newPassword: String = when (passwordType) {
+                    PasswordType.PLAIN -> {
+                        // 明碼：直接儲存 "1111"
+                        "1111"
+                    }
+                    PasswordType.ENCRYPTED -> {
+                        // 暗碼：雜湊後儲存
+                        PasswordUtils.hashPassword("1111")
+                    }
+                }
+                
+                // 更新密碼（保留原有的密碼類型）
                 db.collection(collectionName)
                     .document(userId)
-                    .update("password", "1111")
+                    .update("password", newPassword)
                     .await()
 
                 true
@@ -277,12 +337,63 @@ class UserRepository(
         }
     }
     
+    // 軟刪除單一使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
+    suspend fun softDeleteUser(account: String): Boolean {
+        return try {
+            // 查詢該帳號
+            val querySnapshot: QuerySnapshot = db.collection(collectionName)
+                .whereEqualTo("account", account)
+                .limit(1)
+                .get()
+                .await()
+            
+            if (querySnapshot.isEmpty) {
+                false
+            } else {
+                val document: QueryDocumentSnapshot = querySnapshot.documents.first() as QueryDocumentSnapshot
+                val userData: Map<String, Any>? = document.data
+                
+                if (userData == null) {
+                    false
+                } else {
+                    val originalAccount: String = userData["account"] as? String ?: ""
+                    
+                    // 檢查是否已被軟刪除
+                    if (originalAccount.startsWith("del_")) {
+                        false  // 已經被軟刪除
+                    } else {
+                        // 建立軟刪除的 User 物件
+                        val deletedAccount: String = "del_$originalAccount"
+                        val deletedUser: User = User.fromMap(document.id, userData).copy(
+                            account = deletedAccount
+                        )
+                        
+                        db.collection(collectionName)
+                            .document(document.id)
+                            .set(deletedUser.toMap())
+                            .await()
+                        
+                        true
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+    
     // 復原已刪除的使用者帳號（移除 "del_" 前綴）
     suspend fun restoreUser(deletedAccount: String): Boolean {
         return try {
-            // 查詢已刪除的帳號
+            // 查詢已刪除的帳號（支援帶或不帶 del_ 前綴）
+            val accountToQuery: String = if (deletedAccount.startsWith("del_")) {
+                deletedAccount
+            } else {
+                "del_$deletedAccount"
+            }
+            
             val querySnapshot: QuerySnapshot = db.collection(collectionName)
-                .whereEqualTo("account", deletedAccount)
+                .whereEqualTo("account", accountToQuery)
                 .limit(1)
                 .get()
                 .await()
@@ -297,11 +408,7 @@ class UserRepository(
                     false
                 } else {
                     // 移除 "del_" 前綴，恢復原帳號名稱
-                    val restoredAccount: String = if (deletedAccount.startsWith("del_")) {
-                        deletedAccount.substring(4)  // 移除前 4 個字元 "del_"
-                    } else {
-                        deletedAccount
-                    }
+                    val restoredAccount: String = accountToQuery.substring(4)  // 移除前 4 個字元 "del_"
                     
                     // 建立復原的 User 物件
                     val restoredUser: User = User.fromMap(document.id, userData).copy(

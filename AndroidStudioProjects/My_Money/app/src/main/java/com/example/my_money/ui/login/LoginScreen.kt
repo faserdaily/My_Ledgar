@@ -85,6 +85,11 @@ fun LoginScreen(
     onDeleteAllUsersClick: () -> Unit,                  // 當使用者點擊「刪除所有帳號」按鈕時觸發，顯示確認刪除對話框
     onConfirmDeleteAllUsers: () -> Unit,                // 當使用者在確認對話框中點擊「確定刪除」時觸發，執行刪除所有使用者邏輯
     onDismissDeleteAllUsersDialog: () -> Unit,          // 當使用者關閉刪除所有使用者對話框時觸發（點擊外部或取消按鈕）
+    onSoftDeleteClick: () -> Unit,                       // 當使用者點擊「軟刪除」按鈕時觸發，顯示軟刪除對話框
+    onSoftDeleteAccountChanged: (String) -> Unit,      // 當使用者在軟刪除對話框中輸入帳號時觸發，參數為新的帳號值
+    onSoftDeleteConfirm: () -> Unit,                    // 當使用者在軟刪除對話框中點擊「軟刪除」按鈕時觸發，執行軟刪除邏輯
+    onRestoreClick: () -> Unit,                          // 當使用者在軟刪除對話框中點擊「復原」按鈕時觸發，執行復原邏輯
+    onDismissSoftDeleteDialog: () -> Unit,               // 當使用者關閉軟刪除對話框時觸發（點擊外部或取消按鈕）
     onGoogleSignInClick: () -> Unit = {},               // 當使用者點擊 Google 登入按鈕時觸發
     onFacebookSignInClick: () -> Unit = {},             // 當使用者點擊 Facebook 登入按鈕時觸發
     onCalculatorClick: () -> Unit = {},                 // 當使用者點擊計算器按鈕時觸發，導航到計算器頁面
@@ -407,6 +412,14 @@ fun LoginScreen(
                             )
                         }
 
+                        TextButton(onClick = onSoftDeleteClick) {
+                            Text(
+                                "軟刪除",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
                         TextButton(
                             onClick = {
                                 onDeleteAllUsersClick()
@@ -448,6 +461,18 @@ fun LoginScreen(
                 onDismissDialog = {
                     onDismissDeleteAllUsersDialog()
                 }
+            )
+        }
+
+        // 軟刪除對話框
+        // 功能：顯示軟刪除和復原帳號的對話框
+        if (loginUiState.showSoftDeleteDialog) {
+            SoftDeleteDialog(
+                loginUiState = loginUiState,
+                onSoftDeleteAccountChanged = onSoftDeleteAccountChanged,
+                onSoftDeleteConfirm = onSoftDeleteConfirm,
+                onRestoreClick = onRestoreClick,
+                onDismissDialog = onDismissSoftDeleteDialog
             )
         }
         }
@@ -665,6 +690,172 @@ private fun DeleteAllUsersDialog(
 }
 
 // ============================================================================
+// SoftDeleteDialog
+// ============================================================================
+// 軟刪除對話框 Composable
+// 功能：顯示軟刪除和復原帳號的對話框
+// 原理：
+// 1. 提供帳號輸入框
+// 2. 提供「軟刪除」和「復原」兩個按鈕
+// 3. 根據狀態顯示不同內容（輸入階段或成功階段）
+// 4. 成功階段只能點擊「確定」關閉，不允許點擊外部關閉
+// ============================================================================
+@Composable
+private fun SoftDeleteDialog(
+    loginUiState: LoginUiState,
+    onSoftDeleteAccountChanged: (String) -> Unit,
+    onSoftDeleteConfirm: () -> Unit,
+    onRestoreClick: () -> Unit,
+    onDismissDialog: () -> Unit
+) {
+    val isSuccessState: Boolean = loginUiState.softDeleteSuccessMessage != null  // Boolean：是否為成功狀態
+    val isProcessing: Boolean = loginUiState.isSoftDeleting || loginUiState.isRestoring  // Boolean：是否正在處理
+
+    AlertDialog(
+        onDismissRequest = if (isSuccessState) {
+            // 成功階段：不允許點擊外部關閉，只能點擊「確定」
+            {}
+        } else {
+            // 輸入階段：允許點擊外部關閉
+            onDismissDialog
+        },
+        title = {
+            Text(
+                "軟刪除 / 復原帳號",
+                fontSize = (MaterialTheme.typography.headlineSmall.fontSize.value + 4).sp,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            SoftDeleteDialogContent(
+                loginUiState = loginUiState,
+                onSoftDeleteAccountChanged = onSoftDeleteAccountChanged,
+                onSoftDeleteConfirm = onSoftDeleteConfirm,
+                onRestoreClick = onRestoreClick,
+                isProcessing = isProcessing
+            )
+        },
+        confirmButton = {
+            if (isSuccessState) {
+                Button(onClick = onDismissDialog) {
+                    Text(
+                        "確定",
+                        fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            if (!isSuccessState) {
+                OutlinedButton(
+                    onClick = onDismissDialog,
+                    enabled = !isProcessing
+                ) {
+                    Text(
+                        "取消",
+                        fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    )
+}
+
+// ============================================================================
+// SoftDeleteDialogContent
+// ============================================================================
+// 軟刪除對話框內容
+// 功能：根據狀態顯示輸入欄位或成功訊息
+// 原理：使用條件判斷切換顯示內容，保持 UI 一致性
+// ============================================================================
+@Composable
+private fun SoftDeleteDialogContent(
+    loginUiState: LoginUiState,
+    onSoftDeleteAccountChanged: (String) -> Unit,
+    onSoftDeleteConfirm: () -> Unit,
+    onRestoreClick: () -> Unit,
+    isProcessing: Boolean
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        if (loginUiState.softDeleteSuccessMessage != null) {
+            // 成功階段：顯示成功訊息
+            Text(
+                text = loginUiState.softDeleteSuccessMessage,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = (MaterialTheme.typography.bodyMedium.fontSize.value + 4).sp,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+        } else {
+            // 輸入階段：顯示帳號輸入欄位和錯誤訊息
+            OutlinedTextField(
+                value = loginUiState.softDeleteAccount,
+                onValueChange = onSoftDeleteAccountChanged,
+                label = {
+                    Text(
+                        "帳號",
+                        fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                textStyle = TextStyle(
+                    fontSize = (MaterialTheme.typography.bodyLarge.fontSize.value + 4).sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                singleLine = true,
+                enabled = !isProcessing,
+                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (loginUiState.softDeleteError != null) {
+                Text(
+                    text = loginUiState.softDeleteError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = (MaterialTheme.typography.bodySmall.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+
+            // 操作按鈕區域
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onSoftDeleteConfirm,
+                    enabled = !isProcessing && loginUiState.softDeleteAccount.isNotBlank(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = if (loginUiState.isSoftDeleting) "軟刪除中..." else "軟刪除",
+                        fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Button(
+                    onClick = onRestoreClick,
+                    enabled = !isProcessing && loginUiState.softDeleteAccount.isNotBlank(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = if (loginUiState.isRestoring) "復原中..." else "復原",
+                        fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
 // Preview
 // ============================================================================
 @Preview(showBackground = true, name = "Login Screen")
@@ -685,6 +876,11 @@ private fun LoginScreenPreview() {
         onDeleteAllUsersClick = {},
         onConfirmDeleteAllUsers = {},
         onDismissDeleteAllUsersDialog = {},
+        onSoftDeleteClick = {},
+        onSoftDeleteAccountChanged = { _: String -> },
+        onSoftDeleteConfirm = {},
+        onRestoreClick = {},
+        onDismissSoftDeleteDialog = {},
         onGoogleSignInClick = {},
         onFacebookSignInClick = {},
         onCalculatorClick = {}

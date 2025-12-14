@@ -171,6 +171,11 @@ fun LoginRoute(
             loginViewModel.onDeleteAllUsersClick(onDeleteSuccess)
         },
         onDismissDeleteAllUsersDialog = { loginViewModel.dismissDeleteAllUsersDialog() },
+        onSoftDeleteClick = { loginViewModel.showSoftDeleteDialog() },
+        onSoftDeleteAccountChanged = loginViewModel::onSoftDeleteAccountChanged,
+        onSoftDeleteConfirm = loginViewModel::onSoftDeleteClick,
+        onRestoreClick = loginViewModel::onRestoreClick,
+        onDismissSoftDeleteDialog = loginViewModel::dismissSoftDeleteDialog,
         onGoogleSignInClick = {
             // 啟動 Google Sign-In 流程
             val signInIntent = googleSignInClient.signInIntent

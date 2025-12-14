@@ -214,6 +214,127 @@ class LoginViewModel(
         }
     }
 
+    // ========================================================================
+    // 軟刪除功能
+    // ========================================================================
+    
+    // 重置軟刪除相關狀態
+    private fun resetSoftDeleteState() {
+        _uiState = _uiState.copy(
+            softDeleteAccount = "",
+            softDeleteError = null,
+            softDeleteSuccessMessage = null,
+            isSoftDeleting = false,
+            isRestoring = false
+        )
+    }
+
+    // 顯示軟刪除對話框
+    fun showSoftDeleteDialog() {
+        resetSoftDeleteState()
+        _uiState = _uiState.copy(showSoftDeleteDialog = true)
+    }
+
+    // 關閉軟刪除對話框
+    fun dismissSoftDeleteDialog() {
+        resetSoftDeleteState()
+        _uiState = _uiState.copy(showSoftDeleteDialog = false)
+    }
+
+    // 更新軟刪除對話框中的帳號輸入
+    fun onSoftDeleteAccountChanged(account: String) {
+        _uiState = _uiState.copy(
+            softDeleteAccount = account,
+            softDeleteError = null
+        )
+    }
+
+    // 執行軟刪除（將帳號名稱改為 "del_" + 原帳號）
+    fun onSoftDeleteClick() {
+        if (_uiState.softDeleteAccount.isBlank()) {
+            _uiState = _uiState.copy(softDeleteError = "帳號不能為空，請輸入帳號")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState = _uiState.copy(isSoftDeleting = true, softDeleteError = null)
+
+            try {
+                // 使用 UserRepository 的軟刪除方法
+                val success: Boolean = userRepository.softDeleteUser(_uiState.softDeleteAccount)
+
+                if (success) {
+                    _uiState = _uiState.copy(
+                        softDeleteSuccessMessage = "帳號已軟刪除，可透過復原功能恢復",
+                        softDeleteError = null,
+                        isSoftDeleting = false
+                    )
+                } else {
+                    // 檢查是否已被軟刪除或不存在
+                    val deletedAccount: String = "del_${_uiState.softDeleteAccount}"
+                    val deletedUser: User? = userRepository.loginUser(deletedAccount, "dummy")
+                    
+                    if (deletedUser != null) {
+                        _uiState = _uiState.copy(
+                            softDeleteError = "此帳號已被軟刪除",
+                            softDeleteSuccessMessage = null,
+                            isSoftDeleting = false
+                        )
+                    } else {
+                        _uiState = _uiState.copy(
+                            softDeleteError = "此帳號不存在",
+                            softDeleteSuccessMessage = null,
+                            isSoftDeleting = false
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiState = _uiState.copy(
+                    softDeleteError = "軟刪除失敗：${e.message}",
+                    softDeleteSuccessMessage = null,
+                    isSoftDeleting = false
+                )
+            }
+        }
+    }
+
+    // 執行復原帳號（移除 "del_" 前綴）
+    fun onRestoreClick() {
+        if (_uiState.softDeleteAccount.isBlank()) {
+            _uiState = _uiState.copy(softDeleteError = "帳號不能為空，請輸入帳號")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState = _uiState.copy(isRestoring = true, softDeleteError = null)
+
+            try {
+                // restoreUser 方法會自動處理帶或不帶 "del_" 前綴的情況
+                val success: Boolean = userRepository.restoreUser(_uiState.softDeleteAccount)
+
+                if (success) {
+                    _uiState = _uiState.copy(
+                        softDeleteSuccessMessage = "帳號已復原成功",
+                        softDeleteError = null,
+                        isRestoring = false
+                    )
+                } else {
+                    _uiState = _uiState.copy(
+                        softDeleteError = "復原失敗，請確認帳號是否已被軟刪除",
+                        softDeleteSuccessMessage = null,
+                        isRestoring = false
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState = _uiState.copy(
+                    softDeleteError = "復原失敗：${e.message}",
+                    softDeleteSuccessMessage = null,
+                    isRestoring = false
+                )
+            }
+        }
+    }
+
     // 執行登出
     fun onSignOut() {
         // 清除當前用戶會話

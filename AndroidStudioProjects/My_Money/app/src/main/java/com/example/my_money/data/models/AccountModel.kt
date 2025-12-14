@@ -19,7 +19,6 @@ data class Account(
     val balance: Double = 0.0,                          // 帳戶餘額，用於追蹤資產
     val currency: String = "TWD",                       // 貨幣代碼（預設為新台幣 TWD）
     val creditLimit: Double? = null,                    // 信用額度（僅適用於信用卡帳戶，null 表示不適用）
-    val billingCycle: BillingCycle? = null,             // 帳單週期資訊（僅適用於信用卡帳戶，包含帳單日和繳款日）
     val notes: String? = null,                          // 帳戶備註（如銀行名稱、卡號末四碼、特殊說明等）
     val createdAt: Any = FieldValue.serverTimestamp()   // 帳戶創建時間（只有此時間之後的交易才影響餘額）
 ) {
@@ -38,9 +37,6 @@ data class Account(
         
         if (creditLimit != null) {
             map["creditLimit"] = creditLimit
-        }
-        if (billingCycle != null) {
-            map["billingCycle"] = billingCycle.toMap()
         }
         
         return map
@@ -65,7 +61,6 @@ data class Account(
                 balance = (data["balance"] as? Number)?.toDouble() ?: 0.0,
                 currency = data["currency"] as? String ?: "TWD",
                 creditLimit = (data["creditLimit"] as? Number)?.toDouble(),
-                billingCycle = BillingCycle.fromMap(data["billingCycle"] as? Map<String, Any>),
                 notes = data["notes"] as? String,
                 createdAt = createdAtValue
             )
@@ -103,48 +98,3 @@ sealed class AccountType(
     }
 }
 
-// ============================================================================
-// 帳單週期 (BillingCycle)
-// ============================================================================
-// 用於信用卡或循環信用
-// ============================================================================
-//** toMap()                - 將物件轉為Map
-//** fromMap()              - 將Map轉為物件
-// ============================================================================
-data class BillingCycle(
-    val statementDay: Int,                      // 帳單日（每月幾號出帳單，如 1-31）
-    val paymentDueDay: Int? = null,             // 繳款截止日（null 表示未設定，通常為帳單日後 20-25 天）
-    val cycleLengthInDays: Int? = null          // 帳單週期長度（天數，null 表示預設 30 天）
-) {
-        // 轉換為 Firestore Map 格式
-        fun toMap(): Map<String, Any> {
-            val map: MutableMap<String, Any> = mutableMapOf()
-            
-            map["statementDay"] = statementDay
-            
-            if(paymentDueDay != null) {
-                map["paymentDueDay"] = paymentDueDay
-            }
-
-            if(cycleLengthInDays != null) {
-                map["cycleLengthInDays"] = cycleLengthInDays
-            }
-            
-            return map
-        }
-
-    companion object {
-        fun fromMap(data: Map<String, Any>?): BillingCycle? {
-            if (data == null) {
-                return null
-            }
-            val statement: Int? = (data["statementDay"] as? Number)?.toInt()
-            if (statement == null) {
-                return null
-            }
-            val due: Int? = (data["paymentDueDay"] as? Number)?.toInt()
-            val length: Int? = (data["cycleLengthInDays"] as? Number)?.toInt()
-            return BillingCycle(statementDay = statement, paymentDueDay = due, cycleLengthInDays = length)
-        }
-    }
-}
