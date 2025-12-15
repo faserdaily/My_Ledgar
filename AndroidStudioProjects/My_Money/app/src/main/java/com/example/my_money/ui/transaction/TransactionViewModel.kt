@@ -12,7 +12,7 @@ import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.data.repositories.AccountRepository
-import com.example.my_money.data.repositories.CategoryRepository
+import com.example.my_money.data.repositories.DefaultCategories
 import com.example.my_money.data.repositories.TransactionRepository
 import com.example.my_money.utils.DateUtils
 import kotlinx.coroutines.launch
@@ -47,8 +47,6 @@ class TransactionViewModel(
     /** 交易數據倉庫（負責與 Firestore 交互） */
     private val transactionRepository: TransactionRepository = TransactionRepository()
     
-    /** 分類數據倉庫（負責加載分類列表） */
-    private val categoryRepository: CategoryRepository = CategoryRepository()
     
     /** 帳戶數據倉庫（負責加載用戶帳戶列表） */
     private val accountRepository: AccountRepository = AccountRepository()
@@ -88,7 +86,7 @@ class TransactionViewModel(
                 
                 if (transaction != null) {
                     // 載入分類和帳戶列表（確保選項可用）
-                    val allCategories: List<Category> = categoryRepository.getAllCategories()
+                    val allCategories: List<Category> = DefaultCategories.getAllCategories()
                     val userAccounts: List<Account> = accountRepository.getAccountsByUserId(userId)
                     
                     // 找到對應的分類和帳戶
@@ -148,17 +146,14 @@ class TransactionViewModel(
     /**
      * 載入所有交易分類列表
      * 
-     * 功能：從 CategoryRepository 獲取所有分類，過濾出支出分類
-     * 原理：使用 viewModelScope.launch 在後台線程執行，避免阻塞 UI
+     * 功能：從 DefaultCategories 獲取所有分類，過濾出支出分類
+     * 原理：直接使用硬編碼的預設分類，無需資料庫查詢
      */
     private fun loadCategories(): Unit {
-        viewModelScope.launch {
-            val allCategories: List<Category> = categoryRepository.getAllCategories()
-            val expenseCategories: List<Category> = allCategories.filter { it.type == TransactionType.Expense }
-            
-            updateUiState { currentState: TransactionUiState ->
-                currentState.copy(categories = expenseCategories)
-            }
+        val expenseCategories: List<Category> = DefaultCategories.EXPENSE_CATEGORIES
+        
+        updateUiState { currentState: TransactionUiState ->
+            currentState.copy(categories = expenseCategories)
         }
     }
     
@@ -259,19 +254,16 @@ class TransactionViewModel(
     /**
      * 根據交易類型載入分類列表
      * 
-     * 功能：從 CategoryRepository 獲取指定類型的分類
-     * 原理：使用 viewModelScope.launch 在後台線程執行
+     * 功能：從 DefaultCategories 獲取指定類型的分類
+     * 原理：直接使用硬編碼的預設分類，無需資料庫查詢
      * 
      * @param type 交易類型（收入或支出）
      */
     private fun loadCategoriesByType(type: TransactionType): Unit {
-        viewModelScope.launch {
-            val allCategories: List<Category> = categoryRepository.getAllCategories()
-            val filteredCategories: List<Category> = allCategories.filter { it.type == type }
-            
-            updateUiState { currentState: TransactionUiState ->
-                currentState.copy(categories = filteredCategories)
-            }
+        val filteredCategories: List<Category> = DefaultCategories.getCategoriesByType(type)
+        
+        updateUiState { currentState: TransactionUiState ->
+            currentState.copy(categories = filteredCategories)
         }
     }
     

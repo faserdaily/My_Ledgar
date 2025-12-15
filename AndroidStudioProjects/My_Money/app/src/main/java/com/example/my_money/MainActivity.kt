@@ -22,8 +22,6 @@ import com.example.my_money.ui.login.LoginScreen
 import com.example.my_money.ui.login.LoginUiState
 import com.example.my_money.ui.theme.My_MoneyTheme
 import androidx.lifecycle.lifecycleScope
-import com.example.my_money.data.repositories.CategoryInitializer
-import kotlinx.coroutines.launch
 
 // ============================================================================
 // MainActivity
@@ -37,11 +35,6 @@ class MainActivity : ComponentActivity() {
         
         // 隱藏系統導航欄
         hideSystemNavigationBar()
-
-        // 初始化類別資料
-        lifecycleScope.launch {
-            CategoryInitializer.initializeCategories()
-        }
         
         setContent {
             My_MoneyTheme {

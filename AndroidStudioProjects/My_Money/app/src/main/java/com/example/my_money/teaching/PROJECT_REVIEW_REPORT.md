@@ -37,21 +37,17 @@
 ```
 My_Money/
 ├── data/                          # 📊 數據層
-│   ├── models/                    # 7 個數據模型
-│   │   ├── User.kt ✓              # 使用者模型
+│   ├── models/                    # 5 個數據模型
+│   │   ├── User.kt ✓              # 使用者模型（支援明碼/暗碼）
 │   │   ├── Transaction.kt ✓       # 交易模型（含 userId）
 │   │   ├── Account.kt ✓           # 帳戶模型（含 userId）
 │   │   ├── Category.kt ✓          # 分類模型
-│   │   ├── Budget.kt ✓            # 預算模型
-│   │   ├── Reminder.kt ✓          # 提醒模型
-│   │   └── BillingCycle.kt ✓      # 帳單週期模型
-│   ├── repositories/              # 9 個數據倉庫
-│   │   ├── UserRepository.kt ✓    # 用戶認證、軟/硬刪除
+│   │   └── GoogleSignInResult.kt ✓ # Google 登入結果
+│   ├── repositories/              # 7 個數據倉庫
+│   │   ├── UserRepository.kt ✓    # 用戶認證、軟/硬刪除、復原
 │   │   ├── TransactionRepository.kt ✓  # 交易 CRUD + userId 過濾
 │   │   ├── AccountRepository.kt ✓      # 帳戶 CRUD + userId 過濾
 │   │   ├── CategoryRepository.kt ✓     # 分類 CRUD
-│   │   ├── BudgetRepository.kt ✓       # 預算 CRUD
-│   │   ├── ReminderRepository.kt ✓     # 提醒 CRUD
 │   │   ├── CategoryInitializer.kt ✓    # 預設分類初始化
 │   │   ├── FirestoreRepository.kt ✓    # Firestore 基礎操作
 │   │   └── GoogleAuthRepository.kt ✓   # Google Sign-In
@@ -537,7 +533,7 @@ AccountRepository 保存到 Firestore
 
 | 層級 | 文件數 | 說明 |
 |------|--------|------|
-| 數據層 | 14 | 7 models + 9 repositories |
+| 數據層 | 12 | 5 models + 7 repositories |
 | 表現層 | 16+ | 7 modules × 2-3 files each |
 | 導航層 | 2 | AppDestination + AppNavHost |
 | 工具層 | 2 | Logger + DateUtils |
@@ -620,15 +616,7 @@ AccountRepository 保存到 Firestore
 
 ### 中期改進 (建議)
 
-1. **預算管理** - 實現 Budget 模塊的 UI
-   - 理由: 已有完整的數據模型和 Repository
-   - 工作量: 中 (6-8 小時)
-
-2. **提醒功能** - 實現 Reminder 模塊的 UI 和通知
-   - 理由: 已有完整的數據模型和 Repository
-   - 工作量: 中 (6-8 小時)
-
-3. **圖表統計** - 實現交易統計和圖表展示
+1. **圖表統計** - 實現交易統計和圖表展示
    - 理由: 首頁已預留 `onNavigateToChart` 回呼
    - 工作量: 中 (6-8 小時)
 

@@ -11,7 +11,7 @@ import com.example.my_money.data.models.Transaction
 import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.data.repositories.AccountRepository
-import com.example.my_money.data.repositories.CategoryRepository
+import com.example.my_money.data.repositories.DefaultCategories
 import com.example.my_money.data.repositories.TransactionRepository
 import com.example.my_money.utils.DateUtils
 import kotlinx.coroutines.launch
@@ -30,7 +30,6 @@ class HomeViewModel(
     private val userAccount: String = ""
 ) : ViewModel() {
     private val transactionRepository: TransactionRepository = TransactionRepository()
-    private val categoryRepository: CategoryRepository = CategoryRepository()
     private val accountRepository: AccountRepository = AccountRepository()
     
     // 交易列表狀態（原始數據）
@@ -106,16 +105,9 @@ class HomeViewModel(
     
     // 載入所有分類
     fun loadCategories(): Unit {
-        viewModelScope.launch {
-            try {
-                val allCategories: List<Category> = categoryRepository.getAllCategories()
-                categories = allCategories
-                // 載入分類 ID 映射表（用於處理重複分類的情況）
-                categoryIdMapping = categoryRepository.getCategoryIdMapping()
-            } catch (e: Exception) {
-                // 分類載入失敗不影響主要功能，靜默處理
-            }
-        }
+        // 直接使用硬編碼的預設分類，無需資料庫查詢
+        val allCategories: List<Category> = DefaultCategories.getAllCategories()
+        categories = allCategories
     }
     
     // 載入所有帳戶

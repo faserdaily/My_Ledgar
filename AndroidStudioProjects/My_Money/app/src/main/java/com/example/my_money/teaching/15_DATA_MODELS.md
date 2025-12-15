@@ -10,17 +10,16 @@ data/
 │   ├── TransactionModel.kt      - 交易資料模型
 │   ├── CategoryModel.kt         - 類別資料模型
 │   ├── AccountModel.kt          - 帳戶資料模型
-│   ├── BudgetModel.kt           - 預算資料模型
-│   ├── ReminderModel.kt         - 提醒資料模型
-│   └── UserModel.kt             - 使用者資料模型
+│   ├── UserModel.kt             - 使用者資料模型（支援明碼/暗碼）
+│   └── GoogleSignInResult.kt    - Google 登入結果
 ├── repositories/            # Repository
 │   ├── FirestoreRepository.kt   - 通用 Firestore 操作
 │   ├── TransactionRepository.kt - 交易 Repository
 │   ├── CategoryRepository.kt    - 類別 Repository
 │   ├── AccountRepository.kt     - 帳戶 Repository
-│   ├── BudgetRepository.kt      - 預算 Repository
-│   ├── ReminderRepository.kt    - 提醒 Repository
-│   └── UserRepository.kt        - 使用者 Repository
+│   ├── CategoryInitializer.kt   - 預設分類初始化
+│   ├── GoogleAuthRepository.kt - Google 登入 Repository
+│   └── UserRepository.kt        - 使用者 Repository（軟/硬刪除、復原）
 └── UserSession.kt          # 用戶會話管理（單例模式）
 ```
 
@@ -150,12 +149,18 @@ data/
 
 **欄位：**
 - `id: String?` - 主鍵
-- `account: String` - 使用者帳號
-- `password: String` - 密碼（明碼儲存，僅用於開發/專題展示）
+- `account: String` - 使用者帳號（軟刪除時會改為 "del_" + 原帳號）
+- `password: String` - 密碼（可能是明碼或暗碼，取決於 passwordType）
+- `passwordType: PasswordType` - 密碼類型（PLAIN 或 ENCRYPTED）
+
+**PasswordType（enum）**
+- `PLAIN` - 明碼：直接儲存原始密碼（用於開發/展示）
+- `ENCRYPTED` - 暗碼：使用 SHA-256 雜湊後儲存（提高安全性）
 
 **注意事項：**
-- 密碼以明碼儲存於 Firestore，僅用於開發/專題展示目的
-- 生產環境應使用 Firebase Authentication 或密碼雜湊
+- 支援明碼和暗碼並存，不同使用者可以使用不同的密碼類型
+- 預設為明碼（向後相容舊資料）
+- 暗碼使用 SHA-256 雜湊，無法還原原始密碼
 
 **Firestore 集合：** `users`
 

@@ -21,11 +21,13 @@ import kotlinx.coroutines.tasks.await
 // ============================================================================
 //** registerUser()         - 註冊使用者（檢查帳號唯一性、驗證格式、檢查已刪除帳號）
 //** loginUser()            - 登入驗證（同時查詢原帳號和 del_ 前綴帳號，檢查是否已刪除）
-//** resetPassword()        - 重設密碼為 "1111"
-//** deleteAllUsers()       - 軟刪除所有使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
+//** resetPassword()        - 重設密碼為 "1111"（保留原有的密碼類型）
 //** hardDeleteAllUsers()   - 硬刪除所有使用者（完全刪除帳號和相關數據，用於首頁清空）
-//** restoreUser()          - 復原已刪除的使用者帳號（移除 "del_" 前綴）
+//** softDeleteUser()       - 軟刪除單一使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
+//** restoreUser()          - 復原已刪除的使用者帳號（移除 "del_" 前綴，支援帶或不帶前綴）
+//** createOrUpdateUser()   - 創建或更新使用者（用於 Google Sign-In）
 // ============================================================================
+
 class UserRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
@@ -266,48 +268,6 @@ class UserRepository(
         }
     }
 
-    // 軟刪除所有使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
-    suspend fun deleteAllUsers(): Int {
-        
-        return try {
-            val querySnapshot: QuerySnapshot = db.collection(collectionName)
-                .get()
-                .await()
-
-            if (querySnapshot.isEmpty) {
-                0
-            } else {
-                val batch: WriteBatch = db.batch()
-                var deleteCount: Int = 0
-                
-                val documents: List<DocumentSnapshot> = querySnapshot.documents
-                documents.forEach { document: DocumentSnapshot ->
-                    val userData: Map<String, Any>? = document.data
-                    if (userData != null) {
-                        val originalAccount: String = userData["account"] as? String ?: ""
-                        // 跳過已刪除的帳號（已有 del_ 前綴）
-                        if (!originalAccount.startsWith("del_")) {
-                            val deletedAccount: String = "del_$originalAccount"  // 帳號前綴加上 "del_"
-                            
-                            // 建立軟刪除的 User 物件
-                            val deletedUser: User = User.fromMap(document.id, userData).copy(
-                                account = deletedAccount
-                            )
-                            
-                            val documentReference: DocumentReference = document.reference
-                            batch.set(documentReference, deletedUser.toMap())
-                            deleteCount++
-                        }
-                    }
-                }
-                
-                batch.commit().await()
-                deleteCount
-            }
-        } catch (e: Exception) {
-            0
-        }
-    }
     
     // 硬刪除所有使用者（完全刪除帳號和相關數據，用於首頁清空）
     suspend fun hardDeleteAllUsers(): Int {
@@ -337,7 +297,18 @@ class UserRepository(
         }
     }
     
-    // 軟刪除單一使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
+    /**
+     * 軟刪除單一使用者（改帳號名稱為 "del_" + 原帳號，保留數據）
+     * 
+     * 功能說明：
+     * - 將指定帳號的帳號名稱改為 "del_" + 原帳號
+     * - 保留所有數據（交易記錄、帳戶等），只是標記為已刪除
+     * - 如果帳號已被軟刪除，返回 false
+     * - 軟刪除後無法用原帳號登入，但可以透過 restoreUser 復原
+     * 
+     * @param account 要軟刪除的使用者帳號
+     * @return true 表示軟刪除成功，false 表示失敗（帳號不存在或已被軟刪除）
+     */
     suspend fun softDeleteUser(account: String): Boolean {
         return try {
             // 查詢該帳號
@@ -382,7 +353,18 @@ class UserRepository(
         }
     }
     
-    // 復原已刪除的使用者帳號（移除 "del_" 前綴）
+    /**
+     * 復原已刪除的使用者帳號（移除 "del_" 前綴）
+     * 
+     * 功能說明：
+     * - 將已軟刪除的帳號恢復為正常狀態
+     * - 移除帳號名稱的 "del_" 前綴，恢復原帳號名稱
+     * - 支援帶或不帶 "del_" 前綴的輸入（自動處理）
+     * - 復原後可以正常登入
+     * 
+     * @param deletedAccount 已刪除的帳號（可以帶 "del_" 前綴，也可以不帶）
+     * @return true 表示復原成功，false 表示失敗（帳號不存在或未被軟刪除）
+     */
     suspend fun restoreUser(deletedAccount: String): Boolean {
         return try {
             // 查詢已刪除的帳號（支援帶或不帶 del_ 前綴）
@@ -428,13 +410,18 @@ class UserRepository(
         }
     }
 
-    // ========================================================================
-    // 創建或更新使用者（用於 Google Sign-In）
-    // ========================================================================
-    // 用途：Google Sign-In 登入時，如果用戶已存在則更新，否則創建
-    // 參數：user - User 物件（包含 id、account、password）
-    // 返回：Boolean - 操作是否成功
-    // ========================================================================
+    /**
+     * 創建或更新使用者（用於 Google Sign-In）
+     * 
+     * 功能說明：
+     * - Google Sign-In 登入時，如果用戶已存在則更新，否則創建
+     * - 如果 user.id 為空，則創建新用戶
+     * - 如果 user.id 不為空，則更新現有用戶
+     * - 用於統一處理 Google 登入的用戶資料同步
+     * 
+     * @param user User 物件（包含 id、account、password）
+     * @return true 表示操作成功，false 表示操作失敗
+     */
     suspend fun createOrUpdateUser(user: User): Boolean {
         return try {
             if (user.id.isNullOrBlank()) {

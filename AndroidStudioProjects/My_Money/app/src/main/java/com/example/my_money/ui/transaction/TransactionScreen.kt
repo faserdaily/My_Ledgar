@@ -236,7 +236,7 @@ fun TransactionScreen(
                     ) {
                         AccountSelector(
                             selectedAccount = transactionUiState.selectedAccount,
-                            accounts = transactionUiState.availableAccounts,
+                            accounts = transactionUiState.accounts,
                             onAccountSelected = onAccountSelected
                         )
                         if (transactionUiState.accountError != null) {
