@@ -52,50 +52,15 @@ import com.example.my_money.data.models.TransactionStatus
 import com.example.my_money.data.models.TransactionType
 import com.example.my_money.ui.theme.My_MoneyTheme
 
-// ============================================================================
-// TransactionScreen
-// ============================================================================
-// 新增/編輯交易頁面 UI 組件
-// 設計原理：
-// 1. 使用 Scaffold 提供頂部導航欄和 Snackbar 支援
-// 2. LazyColumn 管理表單欄位，支援滾動
-// 3. 分離必填和選填欄位，提升 UX
-// 4. 所有事件透過回呼傳遞，保持組件純淨
-// 5. 支援新增和編輯兩種模式
-// ============================================================================
-// 主要 Composable：
-//  - `TransactionScreen()` - 交易表單主組件
-//  - `TransactionFormField()` - 表單欄位組件（private）
-//  - `TransactionDropdownField()` - 下拉選單欄位組件（private）
-// ============================================================================
-
-// 樣式常數
 private val TransactionBackgroundColor: Color = Color(0xFFECDABF)
 private val FormPadding: Int = 16
 private val SectionSpacing: Int = 16
 private val FieldSpacing: Int = 12
-private val LabelFontSize: Int = 16  // 標籤字體大小（適合老年用戶）
-private val ButtonFontSize: Int = 16  // 按鈕字體大小
+private val LabelFontSize: Int = 16
+private val ButtonFontSize: Int = 16
 
 @OptIn(ExperimentalMaterial3Api::class)
-/**
- * 新增/編輯交易的主要 UI 組件
- * 
- * @param transactionUiState TransactionViewModel 的 UI 狀態（包含表單數據、驗證錯誤、加載狀態等）
- * @param snackbarHostState Snackbar 狀態管理
- * @param onAmountChanged 金額變更回呼（參數：新金額字符串）
- * @param onTypeChanged 交易類型變更回呼（參數：新交易類型）
- * @param onCategorySelected 分類選擇回呼（參數：選中的分類）
- * @param onAccountSelected 帳戶選擇回呼（參數：選中的帳戶）
- * @param onPaymentMethodChanged 付款方式變更回呼（參數：新付款方式）
- * @param onStatusChanged 交易狀態變更回呼（參數：新交易狀態）
- * @param onNotesChanged 備註變更回呼（參數：新備註文本）
- * @param onDateChanged 日期變更回呼（參數：新日期時間戳）
- * @param onSubmitClick 提交按鈕點擊回呼（參數：成功回呼函式）
- * @param onNavigateBack 返回按鈕點擊回呼（可選）
- * @param onCalculator 計算機按鈕點擊回呼（可選）
- * @param modifier Compose 修飾符，用於自定義佈局
- */
+
 @Composable
 fun TransactionScreen(
     transactionUiState: TransactionUiState,
@@ -147,7 +112,7 @@ fun TransactionScreen(
                     .padding(FormPadding.dp),
                 verticalArrangement = Arrangement.spacedBy(SectionSpacing.dp)
             ) {
-                // 必填欄位區域
+
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -161,7 +126,7 @@ fun TransactionScreen(
                                 fontSize = 18.sp
                             )
                         )
-                        
+
                         if (onCalculator != null) {
                             IconButton(
                                 onClick = onCalculator
@@ -175,8 +140,7 @@ fun TransactionScreen(
                         }
                     }
                 }
-                
-                // 金額欄位
+
                 item {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -200,16 +164,14 @@ fun TransactionScreen(
                         }
                     }
                 }
-                
-                // 交易類型選擇
+
                 item {
                     TransactionTypeSelector(
                         selectedType = transactionUiState.type,
                         onTypeChanged = onTypeChanged
                     )
                 }
-                
-                // 類別選擇
+
                 item {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -228,8 +190,7 @@ fun TransactionScreen(
                         }
                     }
                 }
-                
-                // 帳戶選擇（必填欄位）
+
                 item {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -249,8 +210,7 @@ fun TransactionScreen(
                         }
                     }
                 }
-                
-                // 支出方式（必填欄位）
+
                 item {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -271,8 +231,7 @@ fun TransactionScreen(
                         }
                     }
                 }
-                
-                // 選填欄位區域
+
                 item {
                     Spacer(modifier = Modifier.height(SectionSpacing.dp))
                     Text(
@@ -283,8 +242,7 @@ fun TransactionScreen(
                         )
                     )
                 }
-                
-                // 交易狀態
+
                 item {
                     TransactionStatusSelector(
                         selectedStatus = transactionUiState.status,
@@ -292,8 +250,7 @@ fun TransactionScreen(
                         onStatusChanged = onStatusChanged
                     )
                 }
-                
-                // 備註
+
                 item {
                     OutlinedTextField(
                         value = transactionUiState.notes,
@@ -306,8 +263,7 @@ fun TransactionScreen(
                         textStyle = androidx.compose.material3.LocalTextStyle.current.copy(fontSize = 16.sp)
                     )
                 }
-                
-                // 錯誤訊息
+
                 if (transactionUiState.error != null) {
                     item {
                         Text(
@@ -326,8 +282,7 @@ fun TransactionScreen(
                         )
                     }
                 }
-                
-                // 提交按鈕
+
                 item {
                     Row(
                         modifier = Modifier
@@ -343,7 +298,7 @@ fun TransactionScreen(
                         ) {
                             Text("取消", fontSize = ButtonFontSize.sp)
                         }
-                        
+
                         Button(
                             onClick = { onSubmitClick { onNavigateBack?.invoke() } },
                             enabled = !transactionUiState.isSaving,
@@ -368,15 +323,6 @@ fun TransactionScreen(
     }
 }
 
-/**
- * 交易類型選擇器子組件
- * 
- * 功能：顯示交易類型的按鈕組（收入/支出），用戶可點擊切換
- * 
- * @param selectedType 當前選中的交易類型
- * @param onTypeChanged 類型變更回呼（參數：新交易類型）
- * @param modifier Compose 修飾符，用於自定義佈局
- */
 @Composable
 private fun TransactionTypeSelector(
     selectedType: TransactionType,
@@ -399,7 +345,7 @@ private fun TransactionTypeSelector(
         ) {
             TransactionType.values().forEach { type: TransactionType ->
                 val isSelected: Boolean = selectedType == type
-                
+
                 if (isSelected) {
                     Button(
                         onClick = { onTypeChanged(type) },
@@ -437,16 +383,6 @@ private fun TransactionTypeSelector(
     }
 }
 
-/**
- * 分類選擇器子組件
- * 
- * 功能：顯示分類下拉菜單，用戶可選擇交易分類
- * 
- * @param selectedCategory 當前選中的分類（null 表示未選擇）
- * @param categories 可用的分類列表
- * @param onCategorySelected 分類選擇回呼（參數：選中的分類）
- * @param modifier Compose 修飾符，用於自定義佈局
- */
 @Composable
 private fun CategorySelector(
     selectedCategory: Category?,
@@ -455,7 +391,7 @@ private fun CategorySelector(
     modifier: Modifier = Modifier
 ) {
     var expanded: Boolean by remember { mutableStateOf(false) }
-    
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -467,7 +403,7 @@ private fun CategorySelector(
                 fontSize = LabelFontSize.sp
             )
         )
-        
+
         Box(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -481,7 +417,7 @@ private fun CategorySelector(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
             }
-            
+
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
@@ -501,17 +437,6 @@ private fun CategorySelector(
     }
 }
 
-/**
- * 付款方式選擇器子組件
- * 
- * 功能：顯示付款方式下拉菜單，根據交易類型動態調整標籤文字
- * 
- * @param selectedMethod 當前選中的付款方式
- * @param transactionType 交易類型（用於調整標籤文字：支出方式/收入方式）
- * @param availableMethods 可用的付款方式列表
- * @param onMethodChanged 付款方式變更回呼（參數：新付款方式）
- * @param modifier Compose 修飾符，用於自定義佈局
- */
 @Composable
 private fun PaymentMethodSelector(
     selectedMethod: PaymentMethod,
@@ -521,8 +446,7 @@ private fun PaymentMethodSelector(
     modifier: Modifier = Modifier
 ) {
     var expanded: Boolean by remember { mutableStateOf(false) }
-    
-    // 根據交易類型返回動態顯示文字
+
     fun getMethodLabel(method: PaymentMethod): String {
         val baseLabel: String = method.description.split("（")[0]
         return when (transactionType) {
@@ -530,7 +454,7 @@ private fun PaymentMethodSelector(
             TransactionType.Income -> baseLabel.replace("付款", "")
         }
     }
-    
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -539,7 +463,7 @@ private fun PaymentMethodSelector(
             TransactionType.Expense -> "支出方式"
             TransactionType.Income -> "收入方式"
         }
-        
+
         Text(
             text = "$methodLabel *",
             style = MaterialTheme.typography.bodyMedium.copy(
@@ -547,7 +471,7 @@ private fun PaymentMethodSelector(
                 fontSize = LabelFontSize.sp
             )
         )
-        
+
         Box(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -561,7 +485,7 @@ private fun PaymentMethodSelector(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
             }
-            
+
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
@@ -581,16 +505,6 @@ private fun PaymentMethodSelector(
     }
 }
 
-/**
- * 交易狀態選擇器子組件
- * 
- * 功能：顯示交易狀態下拉菜單，根據付款方式動態過濾可用狀態
- * 
- * @param selectedStatus 當前選中的交易狀態
- * @param paymentMethod 付款方式（用於過濾可用狀態）
- * @param onStatusChanged 交易狀態變更回呼（參數：新交易狀態）
- * @param modifier Compose 修飾符，用於自定義佈局
- */
 @Composable
 private fun TransactionStatusSelector(
     selectedStatus: TransactionStatus,
@@ -599,10 +513,9 @@ private fun TransactionStatusSelector(
     modifier: Modifier = Modifier
 ) {
     var expanded: Boolean by remember { mutableStateOf(false) }
-    
-    // 根據付款方式取得可用的交易狀態
+
     val availableStatuses: List<TransactionStatus> = TransactionUiState.getAvailableStatusesByPaymentMethod(paymentMethod)
-    
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -614,7 +527,7 @@ private fun TransactionStatusSelector(
                 fontSize = LabelFontSize.sp
             )
         )
-        
+
         Box(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -628,7 +541,7 @@ private fun TransactionStatusSelector(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
             }
-            
+
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
@@ -648,16 +561,6 @@ private fun TransactionStatusSelector(
     }
 }
 
-/**
- * 帳戶選擇器子組件
- * 
- * 功能：顯示帳戶下拉菜單，用戶可選擇交易所屬帳戶
- * 
- * @param selectedAccount 當前選中的帳戶（null 表示未選擇）
- * @param accounts 可用的帳戶列表
- * @param onAccountSelected 帳戶選擇回呼（參數：選中的帳戶）
- * @param modifier Compose 修飾符，用於自定義佈局
- */
 @Composable
 private fun AccountSelector(
     selectedAccount: Account?,
@@ -667,7 +570,7 @@ private fun AccountSelector(
 ) {
     val hasAccounts: Boolean = accounts.isNotEmpty()
     var expanded: Boolean by remember { mutableStateOf(false) }
-    
+
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(FieldSpacing.dp)
@@ -679,12 +582,12 @@ private fun AccountSelector(
                 fontSize = LabelFontSize.sp
             )
         )
-        
+
         Box(
             modifier = Modifier.fillMaxWidth()
         ) {
             OutlinedButton(
-                onClick = { 
+                onClick = {
                     if (hasAccounts) {
                         expanded = !expanded
                     }
@@ -702,7 +605,7 @@ private fun AccountSelector(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Start
                 )
             }
-            
+
             if (hasAccounts) {
                 DropdownMenu(
                     expanded = expanded,
@@ -725,16 +628,7 @@ private fun AccountSelector(
 }
 
 @Preview(showBackground = true, name = "交易新增畫面")
-// ============================================================================
-// TransactionScreen
-// ============================================================================
-// 新增交易的主要 UI 組件
-// 設計原理：
-// 1. 使用 Scaffold 提供頂部導航欄
-// 2. LazyColumn 管理表單欄位，支援滾動
-// 3. 分離必填和選填欄位，提升 UX
-// 4. 所有事件透過回呼傳遞，保持組件純淨
-// ============================================================================
+
 @Composable
 private fun TransactionScreenPreview() {
     My_MoneyTheme {

@@ -59,20 +59,11 @@ import com.example.my_money.R
 import com.example.my_money.data.models.Account
 import com.example.my_money.data.models.AccountType
 
-// ============================================================================
-// AccountScreen
-// ============================================================================
-// 帳戶管理頁面 UI 組件
-// 設計原理：
-// 1. 上方為帳戶列表
-// 2. 下方為新增/編輯帳戶表單
-// 3. 支持新增、編輯、刪除帳戶
-// ============================================================================
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountScreen(
-    accountUiState: AccountUiState,                     // AccountViewModel 的 UI 狀態
-    snackbarHostState: SnackbarHostState,               // Snackbar 狀態管理
+    accountUiState: AccountUiState,
+    snackbarHostState: SnackbarHostState,
     onNavigateBack: () -> Unit,
     onAccountNameChanged: (String) -> Unit,
     onAccountTypeChanged: (AccountType) -> Unit,
@@ -94,7 +85,7 @@ fun AccountScreen(
     Box(
         modifier = modifier.fillMaxSize()
     ) {
-        // 背景圖
+
         Image(
             painter = painterResource(id = R.drawable.zen_art),
             contentDescription = "背景圖",
@@ -102,7 +93,6 @@ fun AccountScreen(
             contentScale = ContentScale.Crop
         )
 
-        // 內容層
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -130,7 +120,7 @@ fun AccountScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                // 帳戶列表
+
                 if (accountUiState.isLoading) {
                     Box(
                         modifier = Modifier
@@ -179,7 +169,6 @@ fun AccountScreen(
                     }
                 }
 
-                // 分隔線
                 Spacer(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -187,7 +176,6 @@ fun AccountScreen(
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
 
-                // 新增/編輯表單
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -201,7 +189,6 @@ fun AccountScreen(
                         )
                     }
 
-                    // 帳戶名稱
                     item {
                         OutlinedTextField(
                             value = accountUiState.accountName,
@@ -225,7 +212,6 @@ fun AccountScreen(
                         )
                     }
 
-                    // 帳戶類型
                     item {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedTextField(
@@ -269,7 +255,6 @@ fun AccountScreen(
                         }
                     }
 
-                    // 餘額
                     item {
                         OutlinedTextField(
                             value = accountUiState.balance,
@@ -294,7 +279,6 @@ fun AccountScreen(
                         )
                     }
 
-                    // 貨幣代碼
                     item {
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedTextField(
@@ -338,7 +322,6 @@ fun AccountScreen(
                         }
                     }
 
-                    // 信用額度（僅信用卡帳戶顯示）
                     if (accountUiState.accountType == AccountType.CreditCard) {
                         item {
                             OutlinedTextField(
@@ -365,7 +348,6 @@ fun AccountScreen(
                         }
                     }
 
-                    // 備註
                     item {
                         OutlinedTextField(
                             value = accountUiState.notes,
@@ -383,7 +365,6 @@ fun AccountScreen(
                         )
                     }
 
-                    // 按鈕
                     item {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -392,7 +373,7 @@ fun AccountScreen(
                             Button(
                                 onClick = {
                                     onSubmitClick {
-                                        // 成功後的回調
+
                                     }
                                 },
                                 modifier = Modifier
@@ -429,7 +410,6 @@ fun AccountScreen(
                         }
                     }
 
-                    // 錯誤消息
                     if (accountUiState.error != null) {
                         item {
                             Card(
@@ -447,7 +427,6 @@ fun AccountScreen(
                         }
                     }
 
-                    // 成功消息
                     if (accountUiState.successMessage != null) {
                         item {
                             Card(
@@ -472,7 +451,6 @@ fun AccountScreen(
             }
         }
 
-        // 刪除確認對話框
         if (accountUiState.showDeleteConfirmDialog) {
             AlertDialog(
                 onDismissRequest = onHideDeleteConfirm,
@@ -503,7 +481,6 @@ fun AccountScreen(
     }
 }
 
-// 帳戶卡片組件
 @Composable
 private fun AccountCard(
     account: Account,
@@ -613,7 +590,6 @@ private fun AccountCard(
     }
 }
 
-// AccountType 的顯示名稱擴展
 private val AccountType.displayName: String
     get() = when (this) {
         is AccountType.Cash -> "現金"

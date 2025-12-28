@@ -43,7 +43,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// 樣式常數
 private val CalculatorBackgroundColor = Color(0xFFECDABF)
 private val BoxBorderWidth = 4.dp
 private val BoxBorderColor = Color.Gray
@@ -61,30 +60,12 @@ val buttonList = listOf(
     "AC", "0", ".", "="
 )
 
-// ============================================================================
-// Calculator
-// ============================================================================
-// 計算機 UI 組件
-// 設計原理：
-// 1. 使用 Scaffold 提供頂部導航欄和 Snackbar 支援
-// 2. 分離顯示區域（表達式和結果）與按鈕區域
-// 3. 使用 LazyVerticalGrid 實現按鈕網格佈局
-// 4. 支援禪風配色方案，提升視覺體驗
-// ============================================================================
-// 主要 Composable：
-//  - `Calculator()` - 計算機主組件，包含 Scaffold 和導航欄
-//  - `CalculatorLayout()` - 計算機布局組件（可重用）
-//  - `CalculatorDisplayBox()` - 顯示框組件（表達式和結果）
-//  - `CalculatorButtonsArea()` - 按鈕區域組件
-//  - `CalculatorButton()` - 單個按鈕組件
-// ============================================================================
-//TopAppBar	  實驗性	   Material Design 3 的新 API，仍在演進中
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Calculator(
     modifier: Modifier = Modifier,
-    calculatorViewModel: CalculatorViewModel,           // CalculatorViewModel 實例，包含 uiState
-    snackbarHostState: SnackbarHostState,               // Snackbar 狀態管理
+    calculatorViewModel: CalculatorViewModel,
+    snackbarHostState: SnackbarHostState,
     onNavigateBack: (() -> Unit)? = null,
     backgroundColor: Color = CalculatorBackgroundColor
 ) {
@@ -122,9 +103,6 @@ fun Calculator(
     }
 }
 
-/**
- * 計算機布局組件（可重用）
- */
 @Composable
 internal fun CalculatorLayout(
     modifier: Modifier = Modifier,
@@ -146,7 +124,6 @@ internal fun CalculatorLayout(
         ) {
             Spacer(modifier = Modifier.height(50.dp))
 
-            // 過程區（表達式顯示區）
             CalculatorDisplayBox(
                 text = equationText,
                 fontSize = equationFontSize,
@@ -157,7 +134,6 @@ internal fun CalculatorLayout(
             Spacer(modifier = Modifier.height(16.dp))
             Spacer(modifier = Modifier.weight(1f))
 
-            // 結果區
             CalculatorDisplayBox(
                 text = resultText,
                 fontSize = resultFontSize,
@@ -168,7 +144,6 @@ internal fun CalculatorLayout(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 按鈕區
             CalculatorButtonsArea(
                 onButtonClick = onButtonClick
             )
@@ -178,9 +153,6 @@ internal fun CalculatorLayout(
     }
 }
 
-/**
- * 計算機顯示框組件（可重用）
- */
 @Composable
 private fun CalculatorDisplayBox(
     text: String,
@@ -226,9 +198,6 @@ private fun CalculatorDisplayBox(
     }
 }
 
-/**
- * 計算機按鈕區域組件（可重用）
- */
 @Composable
 private fun CalculatorButtonsArea(
     onButtonClick: (String) -> Unit,
@@ -276,17 +245,14 @@ fun CalculatorButton(btn: String, onClick: () -> Unit) {
 
 fun getColorZen(btn: String): Color {
     return when (btn) {
-        "C", "AC" -> Color(0xFF948B76) // 柔和灰褐，重設等功能
-        "(", ")" -> Color(0xFF7C9C94) // 輕卡其，特殊符號
-        "/", "*", "+", "-" -> Color(0xFF725F35) // 主色 深藍灰，運算子
-        "=" -> Color(0xCE211C1C) // 主深色，等號特別凸顯
-        else -> Color(0xFFB18F5B) // 主要背景米色
+        "C", "AC" -> Color(0xFF948B76)
+        "(", ")" -> Color(0xFF7C9C94)
+        "/", "*", "+", "-" -> Color(0xFF725F35)
+        "=" -> Color(0xCE211C1C)
+        else -> Color(0xFFB18F5B)
     }
 }
 
-/**
- * Preview 專用的計算機組件
- */
 @Composable
 private fun CalculatorPreviewContent(
     modifier: Modifier = Modifier

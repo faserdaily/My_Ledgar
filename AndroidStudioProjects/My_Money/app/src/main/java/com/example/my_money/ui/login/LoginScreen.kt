@@ -52,57 +52,40 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.my_money.R
 
-// ============================================================================
-// LoginScreen
-// ============================================================================
-// 純 UI Composer，僅負責布局與狀態回傳。
-// 設計原理：
-// 1. 使用 Column + spacing 建構簡潔排版，適合日後插入 logo 或版權資訊
-// 2. FocusManager 在按下登入時自動收起鍵盤
-// 3. 所有行為透過回呼傳遞，保持組件可測試與可重用
-// 4. 包含重設密碼對話框 UI
-// ============================================================================
-// 主要 Composable：
-//  - `LoginScreen()` -                 登入畫面 UI，包含輸入欄位和按鈕
-//  - `ForgotPasswordDialog()` -        重設密碼對話框（private）
-//  - `ForgotPasswordDialogContent()` - 重設密碼對話框內容（private）
-//  - `DeleteAllUsersDialog()` -        刪除所有使用者確認對話框（private）
-//  - `LoginScreenPreview()` -          預覽用的 Composable
-// ============================================================================
 @Composable
 fun LoginScreen(
-    loginUiState: LoginUiState,                         // LoginViewModel 的 UI 狀態，包含帳號、密碼、錯誤訊息、載入狀態等所有畫面需要的資料
-    snackbarHostState: SnackbarHostState,              // Snackbar 狀態管理
-    onAccountChanged: (String) -> Unit,                 // 當使用者在帳號欄位輸入時觸發，參數為新的帳號值
-    onPasswordChanged: (String) -> Unit,                // 當使用者在密碼欄位輸入時觸發，參數為新的密碼值
-    onTogglePasswordVisibility: () -> Unit,             // 當使用者點擊密碼顯示/隱藏按鈕時觸發
-    onLoginClick: () -> Unit,                           // 當使用者點擊登入按鈕時觸發，執行登入驗證邏輯
-    onRegisterClick: () -> Unit,                        // 當使用者點擊註冊按鈕時觸發，導航到註冊頁面
-    onForgotPasswordClick: () -> Unit,                  // 當使用者點擊「重設密碼」按鈕時觸發，顯示重設密碼對話框
-    onForgotPasswordAccountChanged: (String) -> Unit,   // 當使用者在重設密碼對話框中輸入帳號時觸發，參數為新的帳號值
-    onResetPasswordClick: () -> Unit,                   // 當使用者在重設密碼對話框中點擊「重設密碼」按鈕時觸發，執行密碼重設邏輯
-    onDismissForgotPasswordDialog: () -> Unit,          // 當使用者關閉重設密碼對話框時觸發（點擊外部、取消按鈕或確定按鈕）
-    onDeleteAllUsersClick: () -> Unit,                  // 當使用者點擊「刪除所有帳號」按鈕時觸發，顯示確認刪除對話框
-    onConfirmDeleteAllUsers: () -> Unit,                // 當使用者在確認對話框中點擊「確定刪除」時觸發，執行刪除所有使用者邏輯
-    onDismissDeleteAllUsersDialog: () -> Unit,          // 當使用者關閉刪除所有使用者對話框時觸發（點擊外部或取消按鈕）
-    onSoftDeleteClick: () -> Unit,                       // 當使用者點擊「軟刪除」按鈕時觸發，顯示軟刪除對話框
-    onSoftDeleteAccountChanged: (String) -> Unit,      // 當使用者在軟刪除對話框中輸入帳號時觸發，參數為新的帳號值
-    onSoftDeleteConfirm: () -> Unit,                    // 當使用者在軟刪除對話框中點擊「軟刪除」按鈕時觸發，執行軟刪除邏輯
-    onRestoreClick: () -> Unit,                          // 當使用者在軟刪除對話框中點擊「復原」按鈕時觸發，執行復原邏輯
-    onDismissSoftDeleteDialog: () -> Unit,               // 當使用者關閉軟刪除對話框時觸發（點擊外部或取消按鈕）
-    onGoogleSignInClick: () -> Unit = {},               // 當使用者點擊 Google 登入按鈕時觸發
-    onFacebookSignInClick: () -> Unit = {},             // 當使用者點擊 Facebook 登入按鈕時觸發
-    onCalculatorClick: () -> Unit = {},                 // 當使用者點擊計算器按鈕時觸發，導航到計算器頁面
-    modifier: Modifier = Modifier                       // Compose 修飾符，用於調整 UI 組件的樣式、大小、位置等屬性
+    loginUiState: LoginUiState,
+    snackbarHostState: SnackbarHostState,
+    onAccountChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onTogglePasswordVisibility: () -> Unit,
+    onLoginClick: () -> Unit,
+    onRegisterClick: () -> Unit,
+    onForgotPasswordClick: () -> Unit,
+    onForgotPasswordAccountChanged: (String) -> Unit,
+    onResetPasswordClick: () -> Unit,
+    onDismissForgotPasswordDialog: () -> Unit,
+    onDeleteAllUsersClick: () -> Unit,
+    onConfirmDeleteAllUsers: () -> Unit,
+    onDismissDeleteAllUsersDialog: () -> Unit,
+    onSoftDeleteClick: () -> Unit,
+    onSoftDeleteAccountChanged: (String) -> Unit,
+    onSoftDeleteConfirm: () -> Unit,
+    onRestoreClick: () -> Unit,
+    onDismissSoftDeleteDialog: () -> Unit,
+    onGoogleSignInClick: () -> Unit = {},
+    onFacebookSignInClick: () -> Unit = {},
+    onCalculatorClick: () -> Unit = {},
+    modifier: Modifier = Modifier
 ) {
 
-    val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
+    val focusManager: FocusManager = LocalFocusManager.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent
     ) { paddingValues ->
-        // 使用 Box 來疊加背景圖和內容
+
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -112,10 +95,9 @@ fun LoginScreen(
             painter = painterResource(id = R.drawable.zen_art),
             contentDescription = "背景圖",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop            // 填滿整個畫面，可能會裁切
+            contentScale = ContentScale.Crop
         )
 
-        // 內容層（登入表單）
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -228,7 +210,6 @@ fun LoginScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        // 顯示登入錯誤訊息
                         if (loginUiState.loginError != null) {
                             Text(
                                 text = loginUiState.loginError,
@@ -248,7 +229,7 @@ fun LoginScreen(
                             focusManager.clearFocus()
                             onLoginClick()
                         },
-                        enabled = !loginUiState.isLoggingIn, // 登入中時禁用按鈕
+                        enabled = !loginUiState.isLoggingIn,
                         modifier = Modifier
                             .width(320.dp),
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
@@ -286,7 +267,6 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // 分隔線 + 文字 + 分隔線
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -316,7 +296,6 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // 社交登入按鈕
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -324,7 +303,7 @@ fun LoginScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Google 登入按鈕
+
                         OutlinedButton(
                             onClick = {
                                 focusManager.clearFocus()
@@ -357,7 +336,6 @@ fun LoginScreen(
                             }
                         }
 
-                        // Facebook 登入按鈕
                         OutlinedButton(
                             onClick = {
                                 focusManager.clearFocus()
@@ -392,7 +370,6 @@ fun LoginScreen(
                     }
                 }
 
-                // 按鈕區域
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -434,13 +411,10 @@ fun LoginScreen(
 
                     }
 
-
                 }
             }
         }
 
-        // 重設密碼對話框
-        // 功能：根據狀態顯示重設密碼對話框
         if (loginUiState.showForgotPasswordDialog) {
             ForgotPasswordDialog(
                 loginUiState = loginUiState,
@@ -450,8 +424,6 @@ fun LoginScreen(
             )
         }
 
-        // 刪除所有使用者對話框
-        // 功能：顯示確認刪除所有使用者的對話框
         if (loginUiState.showDeleteAllUsersDialog) {
             DeleteAllUsersDialog(
                 loginUiState = loginUiState,
@@ -464,8 +436,6 @@ fun LoginScreen(
             )
         }
 
-        // 軟刪除對話框
-        // 功能：顯示軟刪除和復原帳號的對話框
         if (loginUiState.showSoftDeleteDialog) {
             SoftDeleteDialog(
                 loginUiState = loginUiState,
@@ -479,16 +449,6 @@ fun LoginScreen(
     }
 }
 
-// ============================================================================
-// ForgotPasswordDialog
-// ============================================================================
-// 重設密碼對話框 Composable
-// 功能：顯示重設密碼對話框，讓使用者輸入帳號並重設密碼
-// 原理：
-// 1. 根據 uiState 顯示不同內容（輸入階段或成功階段）
-// 2. 成功階段只能點擊「確定」關閉，不允許點擊外部關閉
-// 3. 輸入階段可以點擊外部或「取消」關閉
-// ============================================================================
 @Composable
 private fun ForgotPasswordDialog(
     loginUiState: LoginUiState,
@@ -496,14 +456,14 @@ private fun ForgotPasswordDialog(
     onResetPasswordClick: () -> Unit,
     onDismissForgotPasswordDialog: () -> Unit
 ) {
-    val isSuccessState: Boolean = loginUiState.forgotPasswordSuccessMessage != null  // Boolean：是否為成功狀態
+    val isSuccessState: Boolean = loginUiState.forgotPasswordSuccessMessage != null
 
     AlertDialog(
         onDismissRequest = if (isSuccessState) {
-            // 成功階段：不允許點擊外部關閉，只能點擊「確定」
+
             {}
         } else {
-            // 輸入階段：允許點擊外部關閉
+
             onDismissForgotPasswordDialog
         },
         title = {
@@ -514,7 +474,7 @@ private fun ForgotPasswordDialog(
             )
         },
         text = {
-            ForgotPasswordDialogContent(                // 輸入帳號作確認
+            ForgotPasswordDialogContent(
                 loginUiState = loginUiState,
                 onForgotPasswordAccountChanged = onForgotPasswordAccountChanged
             )
@@ -523,7 +483,7 @@ private fun ForgotPasswordDialog(
             if (isSuccessState) {
                 Button(onClick = onDismissForgotPasswordDialog) {
                     Text(
-                        "確定",                   // 當修改密碼成功後的按鈕
+                        "確定",
                         fontSize = (MaterialTheme.typography.labelLarge.fontSize.value + 4).sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -531,7 +491,7 @@ private fun ForgotPasswordDialog(
             } else {
                 Button(
                     onClick = onResetPasswordClick,
-                    enabled = !loginUiState.isResettingPassword         // 輸入帳號正確時，按鈕變灰(值為false)
+                    enabled = !loginUiState.isResettingPassword
                 ) {
                     Text(
                         text = if (loginUiState.isResettingPassword) "處理中..." else "重設密碼",
@@ -558,13 +518,6 @@ private fun ForgotPasswordDialog(
     )
 }
 
-// ============================================================================
-// ForgotPasswordDialogContent
-// ============================================================================
-// 重設密碼對話框內容
-// 功能：根據狀態顯示輸入欄位或成功訊息
-// 原理：使用條件判斷切換顯示內容，保持 UI 一致性
-// ============================================================================
 @Composable
 private fun ForgotPasswordDialogContent(
     loginUiState: LoginUiState,
@@ -574,7 +527,7 @@ private fun ForgotPasswordDialogContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (loginUiState.forgotPasswordSuccessMessage != null) {
-            // 成功階段：顯示成功訊息
+
             Text(
                 text = loginUiState.forgotPasswordSuccessMessage,
                 style = MaterialTheme.typography.bodyMedium.copy(
@@ -583,7 +536,7 @@ private fun ForgotPasswordDialogContent(
                 )
             )
         } else {
-            // 輸入階段：顯示帳號輸入欄位和錯誤訊息
+
             OutlinedTextField(
                 value = loginUiState.forgotPasswordAccount,
                 onValueChange = onForgotPasswordAccountChanged,
@@ -618,18 +571,6 @@ private fun ForgotPasswordDialogContent(
     }
 }
 
-
-
-// ============================================================================
-// DeleteAllUsersDialog
-// ============================================================================
-// 刪除所有使用者確認對話框
-// 功能：顯示確認刪除所有使用者的對話框
-// 原理：
-// 1. 警告使用者這是危險操作
-// 2. 顯示刪除中的狀態
-// 3. 確認後執行刪除操作
-// ============================================================================
 @Composable
 private fun DeleteAllUsersDialog(
     loginUiState: LoginUiState,
@@ -689,17 +630,6 @@ private fun DeleteAllUsersDialog(
     )
 }
 
-// ============================================================================
-// SoftDeleteDialog
-// ============================================================================
-// 軟刪除對話框 Composable
-// 功能：顯示軟刪除和復原帳號的對話框
-// 原理：
-// 1. 提供帳號輸入框
-// 2. 提供「軟刪除」和「復原」兩個按鈕
-// 3. 根據狀態顯示不同內容（輸入階段或成功階段）
-// 4. 成功階段只能點擊「確定」關閉，不允許點擊外部關閉
-// ============================================================================
 @Composable
 private fun SoftDeleteDialog(
     loginUiState: LoginUiState,
@@ -708,15 +638,15 @@ private fun SoftDeleteDialog(
     onRestoreClick: () -> Unit,
     onDismissDialog: () -> Unit
 ) {
-    val isSuccessState: Boolean = loginUiState.softDeleteSuccessMessage != null  // Boolean：是否為成功狀態
-    val isProcessing: Boolean = loginUiState.isSoftDeleting || loginUiState.isRestoring  // Boolean：是否正在處理
+    val isSuccessState: Boolean = loginUiState.softDeleteSuccessMessage != null
+    val isProcessing: Boolean = loginUiState.isSoftDeleting || loginUiState.isRestoring
 
     AlertDialog(
         onDismissRequest = if (isSuccessState) {
-            // 成功階段：不允許點擊外部關閉，只能點擊「確定」
+
             {}
         } else {
-            // 輸入階段：允許點擊外部關閉
+
             onDismissDialog
         },
         title = {
@@ -763,13 +693,6 @@ private fun SoftDeleteDialog(
     )
 }
 
-// ============================================================================
-// SoftDeleteDialogContent
-// ============================================================================
-// 軟刪除對話框內容
-// 功能：根據狀態顯示輸入欄位或成功訊息
-// 原理：使用條件判斷切換顯示內容，保持 UI 一致性
-// ============================================================================
 @Composable
 private fun SoftDeleteDialogContent(
     loginUiState: LoginUiState,
@@ -782,7 +705,7 @@ private fun SoftDeleteDialogContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (loginUiState.softDeleteSuccessMessage != null) {
-            // 成功階段：顯示成功訊息
+
             Text(
                 text = loginUiState.softDeleteSuccessMessage,
                 style = MaterialTheme.typography.bodyMedium.copy(
@@ -791,7 +714,7 @@ private fun SoftDeleteDialogContent(
                 )
             )
         } else {
-            // 輸入階段：顯示帳號輸入欄位和錯誤訊息
+
             OutlinedTextField(
                 value = loginUiState.softDeleteAccount,
                 onValueChange = onSoftDeleteAccountChanged,
@@ -823,7 +746,6 @@ private fun SoftDeleteDialogContent(
                 )
             }
 
-            // 操作按鈕區域
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -855,9 +777,6 @@ private fun SoftDeleteDialogContent(
     }
 }
 
-// ============================================================================
-// Preview
-// ============================================================================
 @Preview(showBackground = true, name = "Login Screen")
 @Composable
 private fun LoginScreenPreview() {
@@ -886,5 +805,3 @@ private fun LoginScreenPreview() {
         onCalculatorClick = {}
     )
 }
-// ===========================================================================
-

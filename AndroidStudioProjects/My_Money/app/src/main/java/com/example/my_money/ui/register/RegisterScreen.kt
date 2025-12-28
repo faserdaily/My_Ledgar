@@ -33,25 +33,12 @@ import androidx.compose.ui.unit.dp
 import com.example.my_money.R
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-// ============================================================================
-// RegisterRoute
-// ============================================================================
-// 註冊畫面入口，提供給 NavHost 使用。
-// 設計原理：
-// 1. 將導航事件透過 lambda 傳入，保持 UI 與導航解耦
-// 2. 註冊成功後觸發 onRegistrationSuccess 用以返回登入或導向主畫面
-// 3. resetSuccessFlag 讓 ViewModel 重置 success 旗標，避免重新組成後重複觸發
-// ============================================================================
-// 主要 Composable：
-//  - `RegisterRoute()` - 註冊畫面入口，連接 ViewModel 和 UI
-//  - `RegisterScreen()` - 註冊畫面 UI，包含輸入欄位和按鈕
-// ============================================================================
 @Composable
 fun RegisterRoute(
     onNavigateBack: () -> Unit,
     viewModel: RegisterViewModel = viewModel()
 ) {
-    val uiState: RegisterUiState = viewModel.uiState  // RegisterUiState：註冊畫面的 UI 狀態
+    val uiState: RegisterUiState = viewModel.uiState
 
     LaunchedEffect(uiState.registrationSuccess) {
         if (uiState.registrationSuccess) {
@@ -71,15 +58,6 @@ fun RegisterRoute(
     )
 }
 
-// ============================================================================
-// RegisterScreen
-// ============================================================================
-// 註冊頁面 UI，負責顯示表單與錯誤訊息。
-// 設計原理：
-// 1. 集中處理輸入欄位與驗證訊息顯示
-// 2. 保持無狀態 (stateless)，所有狀態由 ViewModel 傳入
-// 3. 用 LocalFocusManager 在送出時收起鍵盤
-// ============================================================================
 @Composable
 fun RegisterScreen(
     uiState: RegisterUiState,
@@ -91,21 +69,19 @@ fun RegisterScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val focusManager: FocusManager = LocalFocusManager.current  // FocusManager：管理鍵盤焦點的物件
+    val focusManager: FocusManager = LocalFocusManager.current
 
-    // 使用 Box 來疊加背景圖和內容
     Box(
         modifier = modifier.fillMaxSize()
     ) {
-        // 背景圖
+
         Image(
             painter = painterResource(id = R.drawable.zen_art),
             contentDescription = "背景圖",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop  // 填滿整個畫面，可能會裁切
+            contentScale = ContentScale.Crop
         )
-        
-        // 內容層（註冊表單）
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -139,7 +115,6 @@ fun RegisterScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                // 密碼類型選擇（明碼/暗碼）
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Start,
@@ -150,7 +125,7 @@ fun RegisterScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(end = 8.dp)
                     )
-                    
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -164,7 +139,7 @@ fun RegisterScreen(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(end = 16.dp)
                         )
-                        
+
                         RadioButton(
                             selected = uiState.passwordType == PasswordType.ENCRYPTED,
                             onClick = { onPasswordTypeChanged(PasswordType.ENCRYPTED) }
@@ -219,4 +194,3 @@ fun RegisterScreen(
         }
     }
 }
-
